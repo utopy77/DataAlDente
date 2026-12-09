@@ -1,0 +1,39 @@
+{
+  "steps": {
+    "intro": {
+      "label": "Chicago's 77 community areas"
+    },
+    "rhythms": {
+      "label": "Loop, Lincoln Park and Hyde Park",
+      "highlight": [32, 7, 41]
+    },
+    "flow-morning": {
+      "label": "Weekday morning rush",
+      "todo": "stationary distribution, weekday morning rush (2013–2019)"
+    },
+    "flow-evening": {
+      "label": "Weekday evening rush",
+      "todo": "stationary distribution, weekday evening rush (2013–2019)"
+    },
+    "profiles": {
+      "label": "Mobility profiles",
+      "todo": "K-means cluster of each area"
+    },
+    "income": {
+      "label": "Median household income",
+      "todo": "population-weighted median income per area"
+    },
+    "trips-income": {
+      "label": "Trips per 1,000 residents",
+      "todo": "trips per 1,000 residents per area"
+    },
+    "rain": {
+      "label": "Drop in rides when it rains",
+      "todo": "relative drop in rides on rainy hours per area"
+    },
+    "stations": {
+      "label": "Empty or full stations",
+      "todo": "share of hours with empty or full stations per area"
+    }
+  }
+}

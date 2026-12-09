@@ -1,0 +1,22 @@
+title: "Profiling Chicago's neighborhoods through bike-sharing movements"
+description: "A data story about how Chicago moves by bike, 2013–2019. ADA 2026 project by team DataAlDente."
+
+# The site is served from https://utopy77.github.io/DataAlDente/
+# baseurl MUST match the repository name, otherwise CSS, images and data break.
+# Always link to files with {{ '/assets/...' | relative_url }}.
+url: "https://utopy77.github.io"
+baseurl: "/DataAlDente"
+
+team: "Ilias, Leonardo, Niccolò, Gabriel and Lionel"
+analysis_repo: "https://github.com/epfl-ada/ada2026-ada-2026-project-group-58"
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  math_engine: mathjax
+
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor

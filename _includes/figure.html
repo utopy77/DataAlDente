@@ -1,0 +1,17 @@
+{% comment %}
+Usage (in index.md, wrapped in the usual Liquid tag delimiters):
+  A static image exported with save_figure(fig, "name"):
+    include figure.html src="/assets/figures/weekly_profile.png" alt="..." caption="..."
+  An interactive Plotly figure (the .html written by save_figure):
+    include figure.html iframe="/assets/figures/clusters_map.html" height="650" caption="..."
+  Add wide=true to let a figure use the full page width.
+{% endcomment %}
+<figure class="figure{% if include.wide %} figure--wide{% endif %}">
+  {% if include.iframe %}
+  <iframe src="{{ include.iframe | relative_url }}" height="{{ include.height | default: 600 }}"
+          loading="lazy" title="{{ include.alt | default: include.caption }}"></iframe>
+  {% else %}
+  <img src="{{ include.src | relative_url }}" alt="{{ include.alt | default: include.caption }}" loading="lazy">
+  {% endif %}
+  {% if include.caption %}<figcaption>{{ include.caption }}</figcaption>{% endif %}
+</figure>

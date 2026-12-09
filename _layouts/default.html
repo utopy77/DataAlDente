@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+  <meta name="description" content="{{ page.description | default: site.description }}">
+  <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+  <script>window.SITE_BASEURL = "{{ site.baseurl }}";</script>
+  {% if page.math %}
+  <script>window.MathJax = { tex: { inlineMath: [["$", "$"], ["\\(", "\\)"]] } };</script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  {% endif %}
+</head>
+<body>
+  <header class="hero">
+    <div class="hero__inner">
+      <p class="hero__kicker">{{ page.kicker | default: "ADA 2026 · Team DataAlDente" }}</p>
+      <h1>{{ page.headline | default: site.title }}</h1>
+      {% if page.subtitle %}<p class="hero__subtitle">{{ page.subtitle }}</p>{% endif %}
+    </div>
+  </header>
+
+  <main class="story">
+    {{ content }}
+  </main>
+
+  <footer class="site-footer">
+    <p>By {{ site.team }}. The methods, code and full analysis are in the
+      <a href="{{ site.analysis_repo }}">project repository</a>.</p>
+    <p>Data: Divvy trips and station availability, and community area boundaries (City of Chicago Data Portal);
+      2014–2018 American Community Survey (U.S. Census Bureau); hourly weather at Chicago Midway (NOAA ISD).</p>
+  </footer>
+
+  {% if page.scrolly %}
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/scrollama@3"></script>
+  <script src="{{ '/assets/js/scrolly-map.js' | relative_url }}"></script>
+  {% endif %}
+</body>
+</html>
