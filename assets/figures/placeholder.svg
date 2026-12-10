@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 320" role="img" aria-label="Figure placeholder">
-  <rect width="680" height="320" fill="#f6f7f9" stroke="#d0d4da" stroke-dasharray="6 6"/>
-  <text x="340" y="160" text-anchor="middle" dominant-baseline="middle"
-        font-family="-apple-system, Helvetica, Arial, sans-serif" font-size="18" fill="#5c5f66">
-    Figure placeholder: export with save_figure() and put it in assets/figures/
-  </text>
-</svg>

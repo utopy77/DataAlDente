@@ -9,4 +9,6 @@ vendor/
 .bundle/
 Gemfile.lock
 
+_prompt/
+
 .DS_Store
