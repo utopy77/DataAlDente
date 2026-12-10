@@ -10,6 +10,27 @@ across the city, finds one result at each stop, and locks the bike at night.
 This repo only contains the website. Data and analysis stay in the project repo; here we only keep
 small JSON files with the numbers the page shows.
 
+## Storyboard
+
+The storyboard lives at `/DataAlDente/storyboard/` on GitHub Pages. To open it locally, run
+`python -m http.server 8765` from this repository and visit <http://localhost:8765/storyboard/>.
+
+Select a numbered stop on the map or in the list. Use the order controls to move it earlier or
+later, or use **Edit stop** to change its title, time, and location. Choose a community area or
+pick a precise location by clicking the map. New stops go at the end of the list.
+Use **Move unlock** or **Move lockup**, or select a hollow endpoint marker on the map, to move
+the start or finish of the ride. Endpoint locations are included when you download a draft.
+
+Drag the map to pan, scroll or pinch to zoom, and use the fit button to see the entire city again.
+Hover over a community area or tap it to see its population and estimated median household income.
+The tooltip reads `assets/data/community_demographics.json`, which applies the analysis notebook’s
+`summarize_area_income` function to all 77 community areas using the 2014–2018 ACS tract data.
+
+The map starts with the original seven story stops and the unlock and lockup points from
+`assets/data/route.json`. Existing legs keep their original waypoints while newly connected
+stops are joined with dashed lines. Edits save in the current browser. Download the draft as
+JSON to share it, and use **Import draft** to open it in another browser.
+
 ## Where things are
 
 | File | What it is | Who edits it |
