@@ -52,10 +52,8 @@
   }
 
   const json = (file) => d3.json(`${BASE}/assets/data/${file}`);
-  const routeRequest = stage.dataset.rideRoute ? d3.json(stage.dataset.rideRoute) : json("route.json");
-  const storyExtras = stage.dataset.rideData ? d3.json(stage.dataset.rideData) : null;
-  Promise.all([json("community_areas.geojson"), routeRequest, json("story_data.json"), json("stations.json"), storyExtras])
-    .then(([geo, route, data, stations, extras]) => start(geo, route, { ...data, ...extras }, stations))
+  Promise.all([json("community_areas.geojson"), json("route.json"), json("story_data.json"), json("stations.json")])
+    .then(([geo, route, data, stations]) => start(geo, route, data, stations))
     .catch((err) => {
       console.error("Could not start the ride", err);
       fail("The map could not be loaded.");
@@ -251,20 +249,12 @@
      *   legend       HTML for the bottom-left corner
      *   tip(id)      extra line in the tooltip of an area
      */
-    const stopsByKey = new Map(stops.map((stop) => [stop.key, stop]));
-    const focusAreas = (key, fallback) => stopsByKey.get(key)?.highlight || fallback;
-    const defaultGroup = stopsByKey.get("groups")?.group || "A";
-    const stationFocus = (key, fallback) => {
-      const ids = focusAreas(key, fallback);
-      return { stations: true, outline: ids, labels: ids.map((id) => ({ id })), legend: "" };
-    };
-
     const MAP_STATES = {
       hero: () => ({ stations: false, legend: "" }),
 
       unlock: () => ({
         stations: true,
-        labels: focusAreas("unlock", [7]).map((id) => ({ id })),
+        labels: [{ id: 7 }],
         legend: `<div class="legend-items">
           <span class="legend-item"><span class="legend-swatch is-land"></span>${data.trips.areasWithTrips} areas with trips</span>
           <span class="legend-item"><span class="legend-swatch is-empty"></span>${data.trips.areasTotal - data.trips.areasWithTrips} without</span>
@@ -313,7 +303,7 @@
       },
 
       groups: (arg) => {
-        const g = arg || defaultGroup;
+        const g = arg || "A";
         const members = data.areas.filter((a) => a.group === g);
         const priority = [32, 7, 29, 3, 24, 28, 27, 41, 6, 8];
         const rank = (a) => { const i = priority.indexOf(a.id); return i < 0 ? 99 : i; };
@@ -331,7 +321,7 @@
         return {
           stations: false,
           fill: (id) => (areaData.get(id) ? seq(clamp(areaData.get(id).income / 120000, 0, 1)) : null),
-          labels: focusAreas("income", [32, 28, 27]).map((id) => ({ id, value: fmt.usd(areaData.get(id).income) })),
+          labels: [32, 28, 27].map((id) => ({ id, value: fmt.usd(areaData.get(id).income) })),
           tip: (id) => (areaData.get(id) ? `${fmt.usd(areaData.get(id).income)} household income · ${fmt.int(areaData.get(id).population)} residents` : null),
           legend: `<div class="legend-title">Household income</div>
             <div class="legend-ramp" style="background:linear-gradient(to right, ${d3.range(0, 1.01, 0.1).map(seq).join(",")})"></div>
@@ -339,9 +329,9 @@
         };
       },
 
-      trips: () => stationFocus("trips", [41]),
+      trips: () => ({ stations: true, outline: [41], labels: [{ id: 41 }], legend: "" }),
 
-      rain: () => stationFocus("rain", [33]),
+      rain: () => ({ stations: true, outline: [33], labels: [{ id: 33 }], legend: "" }),
 
       stations: () => ({
         stations: true,
@@ -650,7 +640,7 @@
     // ---------------------------------------------------------------- what the charts can use
 
     const api = {
-      d3, data, route, geo, areas, areaData, stations, samples, stops, totalKm, dock, defaultGroup,
+      d3, data, route, geo, areas, areaData, stations, samples, stops, totalKm, dock,
       fmt, tip, escapeHtml, displayName, groupName, cssVar,
       isReduced: () => reduced,
       isMobile: () => MOBILE.matches,
