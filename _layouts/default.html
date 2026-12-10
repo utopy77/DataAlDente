@@ -13,7 +13,7 @@
 
   <div class="ride">
     {% comment %} The map that stays with the reader. Everything inside is drawn by assets/js/ride.js. {% endcomment %}
-    <div class="stage" data-ride-stage>
+    <div class="stage" data-ride-stage{% if page.ride_route %} data-ride-route="{{ page.ride_route | relative_url }}"{% endif %}{% if page.ride_data %} data-ride-data="{{ page.ride_data | relative_url }}"{% endif %}>
       <svg class="map" role="img" aria-label="Map of Chicago's community areas. A bike follows a route across the city as you scroll."></svg>
 
       <div class="computer" aria-hidden="true">

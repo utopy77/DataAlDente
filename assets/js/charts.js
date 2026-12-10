@@ -331,7 +331,8 @@
     const { d3, data, geo } = ride;
     const letters = Array.from(new Set(data.areas.map((a) => a.group))).sort();
     const groupOf = new Map(data.areas.map((a) => [a.id, a.group]));
-    let selected = letters[0];
+    const firstGroup = ride.defaultGroup || letters[0];
+    let selected = firstGroup;
 
     const body = frame(root, {
       title: "The seven groups, one map each",
@@ -368,7 +369,7 @@
     }
     ride.onLook((key) => {
       const [base, arg] = key.split("-");
-      if (base === "groups") select(arg && buttons[arg] ? arg : letters[0]);
+      if (base === "groups") select(arg && buttons[arg] ? arg : firstGroup);
     });
     select(selected);
 
@@ -578,12 +579,75 @@
     }]);
   };
 
-  // ---------------------------------------------------------------- stop 6: rain and rider types
+  charts.riderHours = function (root, ride) {
+    const { d3, data, fmt, tip } = ride;
+    const riders = Object.keys(RIDERS);
+    const profiles = Object.entries(data.riderRhythms);
+    const hours = d3.range(24);
+    const clock = (h) => `${String(h).padStart(2, "0")}:00`;
+    const maximum = d3.max(profiles, ([, series]) => d3.max(riders, (rider) => d3.max(series[rider])));
+    const body = frame(root, {
+      title: "When Subscribers and Customers start their rides",
+      sub: "Average trip starts per hour of a weekday or weekend day. Both ends of the trip are in Chicago.",
+    });
+    body.appendChild(el("div", "chart__legend", riders.map((rider) =>
+      `<span class="legend-item"><span class="legend-swatch is-${RIDERS[rider]}"></span>${rider}s</span>`).join("")));
+    const panels = el("div", "panels panels--two");
+    body.appendChild(panels);
+
+    profiles.forEach(([period, series]) => {
+      const panel = el("div", "panel");
+      panel.appendChild(el("p", "panel__title", period));
+      const plot = el("div");
+      panel.appendChild(plot);
+      panels.appendChild(panel);
+
+      responsive(plot, (width) => {
+        const left = 35, right = 8, top = 9, bottom = 26, height = 156;
+        const svg = svgIn(d3, plot, width, height, `${period} trip starts by rider type and hour. Exact values follow in the table.`);
+        const x = d3.scaleLinear().domain([0, 23]).range([left, width - right]);
+        const y = d3.scaleLinear().domain([0, maximum]).nice().range([height - bottom, top]);
+
+        y.ticks(3).forEach((value) => {
+          svg.append("line").attr("class", value ? "grid" : "axis")
+            .attr("x1", left).attr("x2", width - right).attr("y1", y(value)).attr("y2", y(value));
+          svg.append("text").attr("class", "tick-label").attr("x", left - 4).attr("y", y(value))
+            .attr("dy", "0.35em").attr("text-anchor", "end").text(fmt.int(value));
+        });
+        [0, 8, 16, 23].forEach((h) => {
+          svg.append("text").attr("class", "tick-label").attr("x", x(h)).attr("y", height - 7)
+            .attr("text-anchor", h === 0 ? "start" : h === 23 ? "end" : "middle").text(clock(h));
+        });
+        const line = d3.line().x((_, h) => x(h)).y((value) => y(value));
+        riders.forEach((rider) => svg.append("path").attr("class", `line s-${RIDERS[rider]}`).attr("d", line(series[rider])));
+        const cursor = svg.append("line").attr("class", "s-neutral").attr("y1", top).attr("y2", height - bottom).attr("opacity", 0);
+        svg.append("rect").attr("class", "hit").attr("x", left).attr("y", top)
+          .attr("width", width - left - right).attr("height", height - top - bottom)
+          .on("pointermove pointerdown", (event) => {
+            const hour = Math.round(x.clamp(true).invert(d3.pointer(event)[0]));
+            cursor.attr("x1", x(hour)).attr("x2", x(hour)).attr("opacity", 1);
+            tip.show(`<strong>${period} at ${clock(hour)}</strong>` +
+              riders.map((rider) => `<br>${fmt.int(series[rider][hour])} ${rider} trips per hour`).join(""), event);
+          })
+          .on("pointerleave", () => { cursor.attr("opacity", 0); tip.hide(); });
+      });
+    });
+
+    tableView(root, profiles.map(([period, series]) => ({
+      caption: period,
+      columns: [{ label: "Hour" }, ...riders.map((rider) => ({ label: rider + " trips/hour", num: true }))],
+      rows: hours.map((hour) => [clock(hour), ...riders.map((rider) => series[rider][hour].toFixed(1))]),
+    })));
+  };
+
+  // ---------------------------------------------------------------- rain and rider types
 
   charts.rain = function (root, ride) {
     const { d3, data, tip } = ride;
-    const titles = { "Overall": "All hours", "Weekday rush": "Weekday rush hours", "Weekend same hours": "The same hours on weekends" };
-    const periods = Array.from(new Set(data.rain.map((r) => r.period)));
+    const local = data.rainByArea?.[root.dataset.area];
+    const readings = local ? [...local, ...data.rain.filter((r) => r.period === "Overall")] : data.rain;
+    const titles = { "Overall": local ? "All 45 areas" : "All hours", "Weekday rush": "Weekday rush hours", "Weekend same hours": "The same hours on weekends" };
+    const periods = Array.from(new Set(readings.map((r) => r.period)));
     const riders = ["Customer", "Subscriber"];
 
     const body = frame(root, {
@@ -592,11 +656,11 @@
     });
     body.appendChild(el("div", "chart__legend", riders.map((r) =>
       `<span class="legend-item"><span class="legend-swatch is-${RIDERS[r]}"></span>${r}s</span>`).join("")));
-    const panels = el("div", "panels");
+    const panels = el("div", local ? "panels panels--two" : "panels");
     body.appendChild(panels);
 
     periods.forEach((period, pi) => {
-      const rows = riders.map((rider) => data.rain.find((r) => r.period === period && r.rider === rider)).filter(Boolean);
+      const rows = riders.map((rider) => readings.find((r) => r.period === period && r.rider === rider)).filter(Boolean);
       const panel = el("div", "panel");
       panel.appendChild(el("p", "panel__title", titles[period] || period));
       const plot = el("div");
@@ -632,8 +696,8 @@
     });
 
     tableView(root, [{
-      columns: [{ label: "Hours" }, { label: "Rider type" }, { label: "Dry rides/hour", num: true }, { label: "Rainy rides/hour", num: true }, { label: "Drop", num: true }],
-      rows: data.rain.map((r) => [titles[r.period] || r.period, r.rider, r.dry, r.rainy, `${r.drop.toFixed(1)}%`]),
+      columns: [{ label: local ? "Community areas" : "Hours" }, { label: "Rider type" }, { label: "Dry rides/hour", num: true }, { label: "Rainy rides/hour", num: true }, { label: "Drop", num: true }],
+      rows: readings.map((r) => [titles[r.period] || r.period, r.rider, r.dry, r.rainy, `${r.drop.toFixed(1)}%`]),
     }]);
   };
 
