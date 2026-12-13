@@ -5,7 +5,7 @@
  * What goes where
  *   index.md                     the text. Each <section class="stop" data-stop="KEY"> is one stop.
  *   assets/data/route.json       where each stop is, the way there, what the map frames, the light.
- *   assets/data/story_data.json  the numbers (blocks marked "placeholder": true are stand-ins).
+ *   assets/data/story_data.json  the exported notebook results.
  *   assets/js/charts.js          the chart of each stop (<div class="chart" data-chart="NAME">).
  *
  * How scrolling drives the page
@@ -65,8 +65,6 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
   const fmt = {
-    pct: (v) => (v < 0.005 ? "<1%" : `${Math.round(v * 100)}%`),
-    pct1: (v) => `${(v * 100).toFixed(1)}%`,
     usd: (v) => `$${Math.round(v / 1000)}k`,
     int: d3.format(","),
     clock: (minutes) => {
@@ -103,7 +101,7 @@
       const d = areaData.get(id) || null;
       areas.set(id, {
         id, feature: f, data: d,
-        name: d ? d.name : f.properties.area_name,
+        name: f.properties.area_name,
         hasTrips: !!d,
         centroid: path.centroid(f),
         bounds: path.bounds(f),
@@ -127,12 +125,10 @@
       .attr("d", (d) => path(d.feature));
     const stationPath = cam.append("path").attr("class", "stations")
       .attr("d", stations.map((s) => `M${s.xy[0].toFixed(2)},${s.xy[1].toFixed(2)}l0.001,0`).join(""));
-    const dockRadius = cam.append("circle").attr("class", "dock-radius dock-layer");
     const ghost = cam.append("path").attr("class", "route-ghost");
     const done = cam.append("path").attr("class", "route-done");
 
     const overlay = svg.append("g").attr("class", "overlay");
-    const dockLayer = overlay.append("g").attr("class", "dock-layer");
     const stopDots = overlay.append("g");
     const labelLayer = overlay.append("g");
     const bike = overlay.append("g").attr("class", "bike");
@@ -179,7 +175,6 @@
       probe.remove();
       ghost.attr("d", "M" + samples.map((s) => `${s.x.toFixed(2)},${s.y.toFixed(2)}`).join("L"));
     })();
-    const totalKm = samples[samples.length - 1].km;
 
     function pointAt(pos) { // pos: fractional index into samples
       const i = clamp(Math.floor(pos), 0, samples.length - 1);
@@ -196,8 +191,9 @@
       const el = document.querySelector(`.stop[data-stop="${stop.key}"]`);
       if (!el) { console.warn(`route.json has a stop "${stop.key}" but index.md has no section with data-stop="${stop.key}".`); return; }
       if (!el.id) el.id = stop.key;
-      const [h, m] = stop.time.split(":").map(Number);
-      stops.push({ ...stop, el, routeIndex, pos: stopSample[routeIndex], minutes: h * 60 + m, subs: Array.from(el.querySelectorAll("[data-map]")) });
+      const time = stop.time ? stop.time.split(":").map(Number) : null;
+      const minutes = time ? time[0] * 60 + time[1] : null;
+      stops.push({ ...stop, el, pos: stopSample[routeIndex], minutes, subs: Array.from(el.querySelectorAll("[data-map]")) });
     });
     document.querySelectorAll(".stop[data-stop]").forEach((el) => {
       if (!route.stops.some((s) => s.key === el.dataset.stop)) console.warn(`index.md has a stop "${el.dataset.stop}" that is not in route.json.`);
@@ -205,182 +201,95 @@
     if (!stops.length) { fail("No stops found."); return; }
 
     stops.forEach((s, i) => {
-      // "07:30 · Lincoln Park" above each stop, from route.json
       const when = document.createElement("p");
       when.className = "stop__when";
-      when.textContent = `${s.time} · ${s.place}`;
+      when.textContent = [s.time, s.place].filter(Boolean).join(" · ");
       s.el.insertBefore(when, s.el.firstChild);
+      const title = s.el.querySelector("h2")?.textContent || s.place;
       const a = document.createElement("a");
       a.href = `#${s.el.id}`;
-      a.innerHTML = `<span>${escapeHtml(s.time)} · ${escapeHtml(s.place)}</span>`;
-      a.setAttribute("aria-label", `${i === 0 ? "Start" : i === stops.length - 1 ? "End" : "Stop " + i}: ${s.time}, ${s.place}`);
+      const label = document.createElement("span");
+      label.textContent = `${i + 1}. ${title}`;
+      a.appendChild(label);
+      a.setAttribute("aria-label", `${label.textContent}, ${when.textContent}`);
       navEl.appendChild(a);
       s.nav = a;
     });
     const dotSel = stopDots.selectAll("circle").data(stops).join("circle").attr("class", "stop-dot").attr("r", 4);
 
-    // ---------------------------------------------------------------- the stop-7 illustration
-
-    const dock = (function () {
-      const cfg = route.dock || {};
-      const full = stations.find((s) => s.name === cfg.station);
-      if (!full) return null;
-      const radius = cfg.radiusMeters || 500;
-      const near = stations.filter((s) => s !== full && d3.geoDistance([s.lon, s.lat], [full.lon, full.lat]) * 6371000 <= radius);
-      dockRadius.attr("cx", full.xy[0]).attr("cy", full.xy[1]).attr("r", (radius / 1000) * unitsPerKm);
-      const nearSel = dockLayer.selectAll("circle").data(near).join("circle").attr("class", "dock-near").attr("r", 6.5);
-      const fullSel = dockLayer.append("rect").attr("class", "dock-full").attr("width", 28).attr("height", 28).attr("rx", 6);
-      return { full, near, radius, nearSel, fullSel };
-    })();
-
-    // ---------------------------------------------------------------- map looks, one per stop
+    // ---------------------------------------------------------------- map looks
 
     const seq = d3.interpolateRgbBasis(SEQUENTIAL);
-    const groupNames = data.groupNames || {};
-    const groupName = (g) => groupNames[g] || `Group ${g}`;
-    const ids = (list) => new Set((list || []).map(Number));
+    const ramp = d3.range(0, 1.01, 0.1).map(seq).join(",");
+    function scaleLegend(title, min, max) {
+      return `<div class="legend-title">${title}</div>
+        <div class="legend-ramp" style="background:linear-gradient(to right, ${ramp})"></div>
+        <div class="legend-ticks"><span>${min}</span><span>${max}</span></div>`;
+    }
 
-    /*
-     * Each look returns what the map should show:
-     *   fill(id)     a color for the area, or null for the default (filled if it has trips, empty if not)
-     *   labels       [{ id | at: [lon, lat], text, value }]  names written on the map, most important first
-     *   outline      [ids] drawn with a dark border
-     *   stations     true to show the station dots
-     *   legend       HTML for the bottom-left corner
-     *   tip(id)      extra line in the tooltip of an area
-     */
     const MAP_STATES = {
-      hero: () => ({ stations: false, legend: "" }),
+      hero: () => ({}),
 
       unlock: () => ({
         stations: true,
-        labels: [{ id: 7 }],
         legend: `<div class="legend-items">
-          <span class="legend-item"><span class="legend-swatch is-land"></span>${data.trips.areasWithTrips} areas with trips</span>
+          <span class="legend-item"><span class="legend-swatch is-land"></span>${data.trips.areasWithTrips} areas with trip starts</span>
           <span class="legend-item"><span class="legend-swatch is-empty"></span>${data.trips.areasTotal - data.trips.areasWithTrips} without</span>
           <span class="legend-item"><span class="legend-swatch is-dot"></span>station</span></div>`,
       }),
 
-      rhythms: (arg, params) => {
-        const series = data.rhythm.areas;
-        const hour = params && params.hour != null ? params.hour : 104; // Friday 08:00
-        const land = cssVar("--land");
-        const tint = (v) => d3.interpolateRgb(land, cssVar(v >= 0 ? "--blue" : "--orange"))(clamp(Math.abs(v) / 0.5, 0, 1));
+      flow: (arg) => {
+        const period = arg === "evening" ? "evening" : "morning";
+        const share = new Map(data.flow.map((row) => [row.id, row[`model_${period}`]]));
+        const top = Array.from(share).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const percent = (value) => `${value.toFixed(1)}%`;
         return {
-          stations: false,
-          fill: (id) => (series[id] ? tint(series[id][hour]) : null),
-          labels: Object.keys(series).map((id) => ({ id: +id })),
-          legend: `<div class="legend-items">
-            <span class="legend-item"><span class="legend-swatch is-blue"></span>more bikes arriving</span>
-            <span class="legend-item"><span class="legend-swatch is-orange"></span>more bikes leaving</span></div>
-            ${data.rhythm.placeholder ? '<p class="legend-note">Placeholder curves, not our results yet.</p>' : ""}`,
-        };
-      },
-
-      flow: (arg, params) => {
-        const win = arg || "morning";
-        const year = params && params.year && params.year !== "all" ? String(params.year) : null;
-        const w = data.flow.windows[win];
-        const byYear = (data.flow.byYear || {})[win] || {};
-        const share = year ? byYear[year] : w && w.share;
-        const title = `Long-run share · ${w ? w.label.toLowerCase() : win}${year ? `, ${year}` : ""}`;
-        if (!share) {
-          return { stations: false, legend: `<div class="legend-title">${title}</div><p class="legend-note">Not exported from the notebook yet.</p>` };
-        }
-        const top = Object.entries(share).sort((a, b) => b[1] - a[1]);
-        const max = 0.45;
-        const missing = data.trips.areasWithTrips - top.length;
-        return {
-          stations: false,
-          fill: (id) => (share[id] != null ? seq(clamp(share[id] / max, 0, 1)) : null),
-          labels: top.slice(0, 4).map(([id, v]) => ({ id: +id, value: fmt.pct(v) })),
-          tip: (id) => (share[id] != null ? `${fmt.pct1(share[id])} of bikes in the long run` : areas.get(id).hasTrips ? "Share not exported yet" : null),
-          legend: `<div class="legend-title">${title}</div>
-            <div class="legend-ramp" style="background:linear-gradient(to right, ${d3.range(0, 1.01, 0.1).map(seq).join(",")})"></div>
-            <div class="legend-ticks"><span>0%</span><span>45% of bikes</span></div>
-            ${missing > 0 ? `<p class="legend-note">Shown for the ${top.length} areas we have exported; ${missing} more to come.</p>` : ""}`,
-        };
-      },
-
-      groups: (arg) => {
-        const g = arg || "A";
-        const members = data.areas.filter((a) => a.group === g);
-        const priority = [32, 7, 29, 3, 24, 28, 27, 41, 6, 8];
-        const rank = (a) => { const i = priority.indexOf(a.id); return i < 0 ? 99 : i; };
-        return {
-          stations: false,
-          fill: (id) => (areaData.get(id) && areaData.get(id).group === g ? cssVar("--blue") : null),
-          labels: members.slice().sort((a, b) => rank(a) - rank(b) || b.population - a.population).map((a) => ({ id: a.id })),
-          tip: (id) => (areaData.get(id) ? groupName(areaData.get(id).group) : null),
-          legend: `<div class="legend-items"><span class="legend-item"><span class="legend-swatch is-blue"></span><strong>${groupName(g)}</strong>&nbsp;· ${members.length} areas</span></div>`,
+          fill: (id) => share.has(id) ? seq(share.get(id) / 45) : null,
+          labels: top.map(([id, value]) => ({ id, value: percent(value) })),
+          tip: (id) => share.has(id) ? `${percent(share.get(id))} of bikes in the long run` : null,
+          legend: scaleLegend(`Modeled bike share · ${period} rush`, "0%", "45%") +
+            `<p class="legend-note">Six areas compared in the notebook.</p>`,
         };
       },
 
       income: () => {
-        const max = d3.max(data.areas, (a) => a.income);
+        const max = Math.ceil(d3.max(data.areas, (area) => area.income) / 20000) * 20000;
         return {
-          stations: false,
-          fill: (id) => (areaData.get(id) ? seq(clamp(areaData.get(id).income / 120000, 0, 1)) : null),
-          labels: [32, 28, 27].map((id) => ({ id, value: fmt.usd(areaData.get(id).income) })),
-          tip: (id) => (areaData.get(id) ? `${fmt.usd(areaData.get(id).income)} household income · ${fmt.int(areaData.get(id).population)} residents` : null),
-          legend: `<div class="legend-title">Household income</div>
-            <div class="legend-ramp" style="background:linear-gradient(to right, ${d3.range(0, 1.01, 0.1).map(seq).join(",")})"></div>
-            <div class="legend-ticks"><span>$0</span><span>$${Math.ceil(max / 20000) * 20}k</span></div>`,
+          fill: (id) => areaData.has(id) ? seq(areaData.get(id).income / max) : null,
+          tip: (id) => areaData.has(id)
+            ? `${fmt.usd(areaData.get(id).income)} estimated household income · ${fmt.int(areaData.get(id).population)} residents`
+            : null,
+          legend: scaleLegend("Estimated household income", "$0", fmt.usd(max)),
         };
       },
-
-      trips: () => ({ stations: true, outline: [41], labels: [{ id: 41 }], legend: "" }),
-
-      rain: () => ({ stations: true, outline: [33], labels: [{ id: 33 }], legend: "" }),
-
-      stations: () => ({
-        stations: true,
-        dock: true,
-        labels: dock ? [{ at: [dock.full.lon, dock.full.lat], text: "Full dock", dy: -30 }] : [],
-        legend: dock ? `<div class="legend-items">
-          <span class="legend-item"><span class="legend-swatch is-dock"></span>the full dock</span>
-          <span class="legend-item"><span class="legend-swatch is-blue" style="border-radius:50%"></span>${dock.near.length} stations within ${dock.radius} m</span></div>
-          <p class="legend-note">An illustration: the stations are real, the full dock is part of the story.</p>` : "",
-      }),
-
-      lockup: () => ({ stations: true, legend: "" }),
     };
 
     let look = {};          // what the map currently shows
     let lookKey = "";       // e.g. "flow-evening"
-    let lookParams = null;
-    let labels = [];        // [{ x, y (map units), text, value, el, dy }]
+    let labels = [];        // [{ x, y (map units), text, value, el }]
 
-    function applyLook(key, params) {
+    function applyLook(key) {
       const [base, ...rest] = key.split("-");
       const arg = rest.join("-") || null;
       const stop = stops.find((s) => s.key === base);
-      let next;
-      if (MAP_STATES[base]) next = MAP_STATES[base](arg, params) || {};
-      else {
-        // a stop added by a teammate with no look of its own: highlight what route.json asks for
-        const hi = ids(stop && stop.highlight);
-        next = { stations: true, fill: (id) => (hi.has(id) ? cssVar("--blue") : null), labels: Array.from(hi).map((id) => ({ id })) };
-      }
+      const next = MAP_STATES[base]?.(arg) || {};
+      const highlight = stop?.highlight || [];
       look = next;
       lookKey = key;
-      lookParams = params || null;
       svg.attr("data-state", base);
-      const outline = ids(next.outline);
+      const outline = new Set(highlight);
       areaSel
         .style("fill", (d) => (next.fill ? next.fill(d.id) : null) || null)
         .classed("is-outlined", (d) => outline.has(d.id));
       areaSel.filter((d) => outline.has(d.id)).raise();
       stationPath.style("opacity", next.stations ? cssVar("--station-opacity") : 0);
-      dockRadius.classed("is-on", !!next.dock);
-      dockLayer.classed("is-on", !!next.dock);
       if (legendEl.dataset.html !== (next.legend || "")) {
         legendEl.dataset.html = next.legend || "";
         legendEl.innerHTML = next.legend || "";
       }
-      labels = (next.labels || []).map((l) => {
-        const xy = l.at ? projection(l.at) : areas.get(l.id).centroid;
-        return { x: xy[0], y: xy[1], text: l.text || displayName(l.id), value: l.value || "", dy: l.dy || 0 };
+      labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "" }) => {
+        const [x, y] = areas.get(id).centroid;
+        return { x, y, text: displayName(id), value };
       });
       const sel = labelLayer.selectAll("text").data(labels).join("text").attr("class", "map-label");
       sel.each(function (d) {
@@ -390,8 +299,8 @@
         d.el = this;
         d.w = (d.text.length + (d.value ? d.value.length + 1 : 0)) * 6.9 + 8;
       });
-      drawFrame(true);
-      listeners.forEach((fn) => fn(key, lookParams));
+      drawFrame();
+      listeners.forEach((fn) => fn(key));
     }
 
     // tooltips on the map
@@ -409,7 +318,6 @@
     let views = [];        // per stop: [cx, cy, width in map units]
     let heroView = null;
     let zooms = new Map();
-    let camNow = { k: 1, tx: 0, ty: 0 };
 
     function pads() {
       return MOBILE.matches ? { t: 50, r: 14, b: 34, l: 14 } : { t: 88, r: 52, b: 78, l: 32 };
@@ -456,10 +364,9 @@
 
     let frame = { pos: 0, view: null, minutes: 0 };
 
-    function drawFrame(force) {
+    function drawFrame() {
       if (!frame.view) return;
       const c = cameraFor(frame.view);
-      camNow = c;
       cam.attr("transform", `translate(${c.tx},${c.ty}) scale(${c.k})`);
       const sx = (x) => x * c.k + c.tx;
       const sy = (y) => y * c.k + c.ty;
@@ -477,11 +384,6 @@
       dotSel
         .attr("cx", (s) => sx(samples[s.pos].x)).attr("cy", (s) => sy(samples[s.pos].y))
         .classed("is-passed", (s) => s.pos <= frame.pos + 0.01);
-      if (dock) {
-        dock.nearSel.attr("cx", (s) => sx(s.xy[0])).attr("cy", (s) => sy(s.xy[1]));
-        dock.fullSel.attr("x", sx(dock.full.xy[0]) - 14).attr("y", sy(dock.full.xy[1]) - 14);
-      }
-
       // labels: most important first, skip the ones that would overlap or leave the map
       const bikeBox = { x0: sx(p.x) - 13, x1: sx(p.x) + 13, y0: sy(p.y) - 13, y1: sy(p.y) + 13 };
       const hits = (a, b) => !(a.x1 < b.x0 || a.x0 > b.x1 || a.y1 < b.y0 || a.y0 > b.y1);
@@ -490,7 +392,7 @@
         const ax = sx(l.x);
         // keep a name on the map when its area is only partly in view
         const x = ax > 0 && ax < size.w ? clamp(ax, l.w / 2 + 6, size.w - l.w / 2 - 6) : ax;
-        let y = sy(l.y) + l.dy;
+        let y = sy(l.y);
         let box = { x0: x - l.w / 2, x1: x + l.w / 2, y0: y - 9, y1: y + 9 };
         if (hits(box, bikeBox)) { // the bike is parked on the name: write it just underneath
           y = bikeBox.y1 + 12;
@@ -506,7 +408,8 @@
       });
 
       // the bike computer
-      timeEl.textContent = `${route.day || ""} ${fmt.clock(frame.minutes)}`.trim();
+      timeEl.textContent = frame.minutes == null ? "" : [route.day, fmt.clock(frame.minutes)].filter(Boolean).join(" ");
+      timeEl.hidden = frame.minutes == null;
       placeEl.textContent = displayName(p.areaId) || stops[0].place;
       kmEl.textContent = `${p.km.toFixed(1)} km`;
     }
@@ -516,7 +419,6 @@
     let active = -2;
     let scrollKey = "";
     const listeners = [];
-    const activeListeners = [];
     const ease = d3.easeSinInOut;
 
     function readingLine() {
@@ -539,9 +441,14 @@
       const e = ease(p);
       const from = Math.max(0, entering - 1);
       const to = Math.max(0, entering);
+      const firstMinute = stops[from].minutes;
+      const lastMinute = stops[to].minutes;
+      const minutes = firstMinute != null && lastMinute != null
+        ? lerp(firstMinute, lastMinute, e)
+        : act < 0 ? stops[0].minutes : stops[act].minutes;
       frame = {
         pos: lerp(stops[from].pos, stops[to].pos, e),
-        minutes: lerp(stops[from].minutes, stops[to].minutes, e),
+        minutes,
         view: entering < 0 ? heroView : zoomBetween(entering - 1, entering)(e),
       };
 
@@ -558,14 +465,13 @@
           if (i === act) s.nav.setAttribute("aria-current", "step"); else s.nav.removeAttribute("aria-current");
           s.el.classList.toggle("is-active", i === act);
         });
-        activeListeners.forEach((fn) => fn(act < 0 ? null : stops[act].key));
         rain.toggle(document.body.dataset.light === "rain");
         // colors come from the light, so wait for the new light before painting
         scrollKey = "";
       }
       if (key !== scrollKey) {
         scrollKey = key;
-        applyLook(key, null);
+        applyLook(key);
       } else drawFrame();
     }
 
@@ -640,20 +546,12 @@
     // ---------------------------------------------------------------- what the charts can use
 
     const api = {
-      d3, data, route, geo, areas, areaData, stations, samples, stops, totalKm, dock,
-      fmt, tip, escapeHtml, displayName, groupName, cssVar,
-      isReduced: () => reduced,
-      isMobile: () => MOBILE.matches,
-      /** Change the look of the map from a chart control. Ignored unless that stop is on screen. */
-      setLook(key, params) {
-        if (key.split("-")[0] !== scrollKey.split("-")[0]) return;
-        applyLook(key, params || null);
+      d3, data, tip, displayName, escapeHtml,
+      /** A chart can change the map while its section is active. */
+      setLook(key) {
+        if (key.split("-")[0] === scrollKey.split("-")[0] && key !== lookKey) applyLook(key);
       },
-      /** fn(key, params) every time the map changes look. */
       onLook(fn) { listeners.push(fn); },
-      /** fn(stopKey or null) every time another stop becomes the active one. */
-      onActive(fn) { activeListeners.push(fn); },
-      current: () => ({ key: lookKey, params: lookParams, stop: active < 0 ? null : stops[active].key }),
     };
     window.Ride = api;
 

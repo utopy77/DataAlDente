@@ -1,231 +1,178 @@
 ---
 layout: default
-title: "One ride across Chicago"
+title: "Pedaling Around Chicago’s Neighborhoods"
 ---
 
 {% comment %}
-HOW TO EDIT THIS PAGE (more in README.md)
-
-- Each <section class="stop" data-stop="KEY"> is one stop of the ride. KEY must match a stop in
-  assets/data/route.json, which holds its time, place and position on the map.
-- Every stop has the same five parts, in this order:
-    1. the ride there        a paragraph followed by {: .ride-there}  (it carries the linking question)
-    2. the headline finding  a line starting with ##
-    3. the visual            <div class="chart" data-chart="NAME"></div>  (drawn by assets/js/charts.js)
-    4. the explanation       one or two normal paragraphs
-    5. the caveat            a paragraph followed by {: .caveat}
-- Write each paragraph on ONE line, and keep the blank lines around the HTML tags.
-- A paragraph followed by {: data-map="flow-evening"} switches the map when the reader reaches it.
-- Only use numbers that are in assets/data/story_data.json or in the notebook.
+The section order and data-stop keys match assets/data/route.json.
+Place a data-map marker where a paragraph should change the map while scrolling.
 {% endcomment %}
 
 <header class="hero" markdown="1">
 
-Seven years of Divvy trips, told in one day
+Chicago · Friday, June 2019
 {: .kicker}
 
-# One ride across Chicago
+# Pedaling Around Chicago’s Neighborhoods
 
-It is a Friday, a little before seven. You unlock a shared bike in Lincoln Park, and you won't lock it again until tonight. You will stop seven times on the way, and at each stop the city's bikes will tell you something about its neighborhoods.
+It’s 7:00 on a Friday in Lake View, Chicago. We’re in mid-June 2019, the perfect time to ride around the city. The sky is cloudy, and you can see rain in the far south, but it doesn’t bother you. COVID is still a word you haven’t heard. For now, everything is quiet, but it will get crowded very soon.
 {: .lede}
 
-The Friday and the cyclist are made up. The numbers are not: they come from every Divvy trip recorded in Chicago between June 2013 and December 2019.
-{: .fine}
+You head toward one of the many Divvy stations around the city, unlock a bike, and start pedaling south. Zooming through the blocks, you begin to wonder how much these shared bikes can tell you about the neighborhoods of your beloved city. We’re going to help you find out, as benevolent, omniscient deities. No, not one of those AI assistants! It’s 2019, they haven’t taken over the world yet. Anyway, it’s going to be a long ride! You won’t lock the bike until tonight, and you’ll stop in eight places, each revealing something new about your city.
 
-Scroll to start riding
-{: .scroll-cue}
+[Start the ride](#unlock){: .scroll-cue}
 
 </header>
 
-<section class="stop" data-stop="unlock" markdown="1">
+<section class="stop" id="unlock" data-stop="unlock" markdown="1">
 
-Start · Unlock
-{: .kicker}
+## Data Preparation
 
-The dock beeps, the bike rolls back, and the street is still quiet.
+For now, you’re still in Lake View, and you spot several other stations on your way.
 {: .ride-there}
 
-## 21.2 million trips, and 32 neighborhoods that never appear
+Indeed! Divvy started in 2013 and grew into a network of around 600 stations. We combined the historical Divvy trip records from 2013 to 2019 into one big dataset of more than 21 million trips! What do they reveal about Chicago’s neighborhoods?
 
-Between June 2013 and December 2019, people took 21.2 million Divvy trips. Each dot on the map is a station: 602 of them inside the city.
-
-Chicago is divided into 77 community areas. Only 45 have a single trip in our data. The other 32, drawn empty on the map, are missing from everything that follows.
-
-**What we left out.** 28 more stations sit just outside the city, in suburbs like Evanston and Oak Park. We dropped the trips that touch them: about 110,000, or 0.5% of the total.
-{: .caveat}
+We use a dataset mapping Chicago’s 77 community areas, which you’ll see throughout the ride. Only 45 have recorded trip starts in our data, so we focus on those. There are also 28 stations outside the community area boundaries. Filtering out trips without a known community area at both ends removes roughly 110,000 trips, or 0.5% of the total. We group the remaining stations by community area. From now on, these are the areas we mean when we talk about neighborhoods.
 
 </section>
 
-<section class="stop" data-stop="rhythms" markdown="1">
+<section class="stop" id="rhythms" data-stop="rhythms" markdown="1">
 
-Stop 1 · Daily rhythms
-{: .kicker}
+## Daily Rhythms
 
-You coast a few blocks down Clark Street. Everyone on a bike seems to be heading the same way as you. Is it like this all day?
+You continue south, toward the rain. It’s now 7:45, and the bike lanes are filling with people heading to work. Many are going in the same direction as you, toward the Loop. You start to wonder how bikes flow between communities.
 {: .ride-there}
 
-## On weekday mornings, bikes drain out of Lincoln Park and pour into the Loop. In the evening it reverses.
+We analyzed these movements using the normalized net flow for each area and hour.
 
-<div class="chart" data-chart="rhythm"></div>
+<div class="formula" markdown="0">
+<math display="block" aria-label="F equals arrivals minus departures divided by arrivals plus departures">
+  <mi>F</mi><mo>=</mo>
+  <mfrac><mrow><mi>A</mi><mo>−</mo><mi>D</mi></mrow><mrow><mi>A</mi><mo>+</mo><mi>D</mi></mrow></mfrac>
+</math>
+</div>
 
-For every hour of the week, we compared the bikes arriving in a neighborhood with the bikes leaving it. On weekdays, Lincoln Park and the Loop mirror each other: one empties while the other fills, and in the late afternoon they swap roles.
+Here, <var>A</var> is the number of arrivals and <var>D</var> the number of departures. The flow is positive when more trips end than start in a community, reaching +1 when there are only arrivals and −1 when there are only departures. When there are zero trips, we set it to zero.
 
-**What this doesn't show.** Arrivals minus departures tells us where bikes pile up, not why people travel.
-{: .caveat}
+Over a typical week, flows in Lincoln Park and the Loop are almost opposite, especially on weekdays. Around 8 AM, Lincoln Park loses bikes and the Loop gains them. Around 5 PM, the pattern reverses. This suggests that commuting plays an important role in Divvy use.
+
+{% include figure.html src="/assets/figures/weekly-flows.png" width="1293" height="537" alt="Weekly normalized net flow in Lincoln Park, the Loop and Hyde Park. Weekday peaks in Lincoln Park and the Loop generally point in opposite directions. Hyde Park stays closer to zero." %}
+
+To explore this idea, we compared hourly ride counts for Subscribers and Customers, Divvy’s term for casual riders. On weekdays, Subscribers show two clear peaks, around 8 AM and 5 PM. On weekends, both rider types follow more similar patterns, with most activity around the middle of the day.
+
+{% include figure.html src="/assets/figures/rider-profiles.png" width="1418" height="490" alt="Average hourly rides by rider type. Subscriber rides peak around 8 AM and 5 PM on weekdays. On weekends, both rider types ride most around the middle of the day." %}
+
+This supports our commuting hypothesis, particularly for Subscribers. The Loop gains bikes in the morning and loses them in the evening, consistent with riders traveling to and from a job center. As those riders move around Chicago, they also redistribute its shared bikes. Let’s follow them into the Loop.
 
 </section>
 
-<section class="stop" data-stop="flow" markdown="1">
+<section class="stop" id="flow" data-stop="flow" markdown="1">
 
-Stop 2 · Bike flow
-{: .kicker}
+## Bike Accumulation
 
-You follow the stream south, across the river and into the Loop. We've seen *when* people ride. Where do they go?
+10:00. You enter the Loop. The number of cyclists finally starts to drop, but many stations look full. Could the outer communities be running short of bikes? As you cycle along the quieter bike lanes, you wonder what would happen if the morning rush never ended. Would the Loop be completely overwhelmed?
 {: .ride-there}
 
-## If mornings never ended, 41% of the bikes would end up in the Loop
+To answer your question, we selected four time windows.
 
-Imagine the morning rush on repeat. Every bike keeps getting ridden the way bikes are ridden on weekday mornings, trip after trip, forever. After a while the share of bikes in each neighborhood stops changing. In that imaginary city, 41% of the bikes sit in the Loop, 25% in the Near North Side and 18% in the Near West Side.
+- Weekday morning rush, 7–10 AM
+- Weekday evening rush, 4–7 PM
+- Friday–Saturday night, Friday at 9 PM to Saturday at 3 AM
+- Weekend afternoon, 12–7 PM
+
+For each window, we built a transition matrix containing the probability that a trip starting in one community ends in each of the others, or in the same community. We then calculated the long-run distribution that would result if bikes kept moving according to those same probabilities, with a small adjustment to let bikes escape otherwise isolated areas.
+
+If the morning rush continued indefinitely, 41.0% of bikes would end up in the Loop. In the recorded trips, 30.5% of morning-rush arrivals are in the Loop.
 
 <div class="chart" data-chart="flow"></div>
 
-Now put the evening rush on repeat instead. The Loop keeps only 6%. Lake View (17%) and Lincoln Park (15%) lead, and the bikes spread out: the three leading neighborhoods hold 84% of the bikes in the morning version and only 43% in the evening one.
+In the evening, the long-run share in the Loop falls to 5.8%, and the observed share of arrivals falls to 12.4%. Both figures shift in the same direction. The model gives a more extreme result because it repeats the same movement pattern indefinitely.
 {: data-map="flow-evening"}
 
-The morning picture hardly changes over time. In every year from 2013 to 2019, the Loop's share stays between 40% and 43%.
-
-**What this doesn't show.** These are not counts of bikes. They are a model's long-run answer, built only from where trips that start in one time window end. Real mornings stop at ten.
-{: .caveat}
+The daily commute redistributes bikes across Chicago, but the working day isn’t the only thing setting the pace. As you leave the Loop and head south, the weather is about to have its say.
 
 </section>
 
-<section class="stop" data-stop="groups" markdown="1">
+<section class="stop" id="rain" data-stop="rain" markdown="1">
 
-Stop 3 · Mobility profiles
-{: .kicker}
+## Rain {#rain-heading}
 
-You leave downtown heading northwest, into West Town. If neighborhoods share similar rhythms and flows, can we group them?
+12:30. You left the Loop two and a half hours ago, crossed the Near South Side, and are now pedaling around Douglas. The rain you saw earlier is pouring down, so you stop at a nearby Starbucks to let it pass and grab a bite. As you watch raindrops slide down the window, you spare a thought for the people still riding Divvy bikes in this weather.
 {: .ride-there}
 
-## From trips alone, the 45 neighborhoods sort into seven groups
+How much does rain affect bike use for Subscribers and Customers? We used weather reports from Chicago Midway Airport covering 2013 to 2019, treating them as representative of conditions across the city. We focused on May through October to reduce the influence of snow, ice and cold weather.
 
-We described each neighborhood only by its bikes: when they arrive and leave, where they would pile up, and how many different places they go. Then an algorithm put similar neighborhoods together, knowing nothing else about the city. West Town, where you are standing, shares Group A with the Near West Side.
+For each rider type, we compared rides starting in the same neighborhood during rainy and dry hours in the same month and year, on the same day of the week and at the same hour of the day. We then calculated the percentage decrease in average rides per hour, using each rider type’s dry-weather average as the baseline.
 
-<div class="chart" data-chart="groups"></div>
+<div class="formula" markdown="0">
+<math display="block" aria-label="Percentage decrease equals 100 times dry rides per hour minus rainy rides per hour, divided by dry rides per hour">
+  <mi>D</mi><mo>=</mo><mn>100</mn><mo>×</mo>
+  <mfrac>
+    <mrow><msub><mover><mi>T</mi><mo>¯</mo></mover><mtext>dry</mtext></msub><mo>−</mo><msub><mover><mi>T</mi><mo>¯</mo></mover><mtext>rain</mtext></msub></mrow>
+    <msub><mover><mi>T</mi><mo>¯</mo></mover><mtext>dry</mtext></msub>
+  </mfrac>
+</math>
+</div>
 
-Some pairings are surprising. The Loop and Lincoln Park had opposite rhythms at your first stop, yet both land in Group C, with Lake View and the Near North Side. We have not worked out why.
-{: data-map="groups-C"}
-
-Other groups join places that are far apart. Group E puts North Lawndale, on the West Side, with Uptown and Edgewater on the far North Side.
-{: data-map="groups-E"}
-
-**What this doesn't show.** The groups describe how bikes move. They don't say that a neighborhood is residential or commercial, and the letters are only labels. Seven is our choice: by the score we used to compare options, two groups fit best, but two groups tell us very little.
-{: .caveat}
-
-</section>
-
-<section class="stop" data-stop="income" markdown="1">
-
-Stop 4 · Income and population
-{: .kicker}
-
-You turn west, away from the towers, toward East Garfield Park. How do these groups line up with Chicago's income and population patterns?
-{: .ride-there}
-
-## Ride west from the Loop and household income falls from $112k to $82k to $25k
-
-<div class="chart" data-chart="income" data-from="flow" data-to="income"></div>
-
-Chicago is flat. The only hill on your ride is this one, and you only see it when height stands for income: $112k in the Loop, $82k in the Near West Side, $25k in East Garfield Park. East Garfield Park is also much smaller, with about 20,000 residents against 63,000 in the Near West Side.
-
-The mobility groups don't follow this slope neatly. East Garfield Park shares Group F with Irving Park ($67k) and Avondale ($61k). Group C, on the other hand, holds four of the seven wealthiest areas in our data.
-
-**How we measured income.** For each community area, we averaged the median household incomes of its census tracts, giving more weight to tracts with more residents (2014 to 2018 survey, in 2018 dollars). That is close to the area's median income, but not the same thing.
-{: .caveat}
-
-</section>
-
-<section class="stop" data-stop="trips" markdown="1">
-
-Stop 5 · Income and trip starts
-{: .kicker}
-
-The long leg: south and east across the South Side, all the way to Hyde Park. Does income also relate to how many trips start in each neighborhood?
-{: .ride-there}
-
-## We expected wealthier neighborhoods to ride less. They ride more.
-
-Our guess was that people with more money would have less use for a shared bike. Across the 45 neighborhoods, it goes the other way: the higher the income, the more trips start there for every 1,000 residents. The correlation is 0.68, on a scale where 0 means no link and 1 a perfect one.
-
-<div class="chart" data-chart="scatter" data-labels="41,32,27"></div>
-
-**Still to check.** This is a pattern across 45 areas, not proof that income makes people ride. Distance from downtown could explain it on its own, and we have not yet looked at trips per station. Trips are counted where they start, whoever the rider is, while residents are counted where they live.
-{: .caveat}
-
-</section>
-
-<section class="stop" data-stop="rain" markdown="1">
-
-Stop 6 · Rain and rider types
-{: .kicker}
-
-You reach the lake and turn north. Past Kenwood you cross Oakland, one of the 32 areas with no trips, and the sky turns gray. So far, we've compared neighborhoods. What changes within the same neighborhood when it rains?
-{: .ride-there}
-
-## Rain cuts Customers' rides by 56% and Subscribers' by 39%
-
-Divvy records two kinds of riders: Subscribers and Customers. We compared rainy hours with dry hours in the same neighborhood at similar times, like two Mondays at 8 a.m. in June. Both ride less in the rain, but Customers lose more than half of their rides.
+In all 45 areas with comparable data for both rider types, we see fewer rides when it rains. The decrease ranges from 27% to 78% for Customers and from 17% to 52% for Subscribers. Overall, the decrease is 56% for Customers and 39% for Subscribers.
 
 <div class="chart" data-chart="rain"></div>
 
-The gap between the two is wider in weekday rush hours (15 points) than at the same hours on weekends (11.5 points).
+{% include figure.html src="/assets/figures/rain-by-area.png" width="931" height="608" alt="Maps of the percentage drop in rides by community area. Customers generally cut back more than Subscribers." %}
 
-**What this doesn't show.** A wider gap at rush hour fits the idea that many Subscribers ride to work whatever the weather, but it doesn't prove it. We know who holds a subscription, not why they are riding. The comparison covers May to October only, and an hour counts as rainy even with a trace of rain.
+The gap between the two rider types is slightly larger during weekday rush hours (15.1 percentage points) than at the same hours on weekends (11.5 percentage points). Many Subscribers may have less flexibility if they cycle to work. We don’t know the purpose of each trip, and we haven’t tested whether the difference between the gaps could arise by chance.
+
+Subscribers seem more willing to keep cycling through the rain. Could transport costs be part of the reason? As you hop back on your bike, you start to wonder how bike use relates to income across Chicago’s neighborhoods.
+
+</section>
+
+<section class="stop" id="income" data-stop="income" markdown="1">
+
+## Income per Trip
+
+You continue south with the lake on your left until you reach Hyde Park. You see more people on bikes and realize you’re near the University of Chicago, surrounded by green parks. Is there a link between neighborhood income and shared bike use across the city?
+{: .ride-there}
+
+Chicago’s census data use different boundaries from the community areas on our map. We use a point inside each census tract to assign it to a community area, then sum the tract populations and estimate household income for the area with this weighted average.
+
+<div class="formula" markdown="0">
+<math display="block" aria-label="Estimated household income equals the sum of each tract's population times its median household income, divided by total population">
+  <mi>I</mi><mo>=</mo>
+  <mfrac>
+    <mrow><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>p</mi><mi>i</mi></msub><msub><mi>I</mi><mi>i</mi></msub></mrow>
+    <mrow><msub><mo>∑</mo><mi>i</mi></msub><msub><mi>p</mi><mi>i</mi></msub></mrow>
+  </mfrac>
+</math>
+</div>
+
+Here, <var>p</var><sub>i</sub> is the population of tract <var>i</var>, and <var>I</var><sub>i</sub> is its median household income. The census estimates cover 2014–2018.
+
+Weekday morning departures and evening arrivals may reflect trips from and toward home. We calculate trips per 1,000 residents for each of these windows and compare the rates with neighborhood income using Pearson’s correlation. Since 24 of the 45 areas only recorded their first trips in 2015 or 2016, we also repeat the comparison using 2017–2019, when all 45 areas had bikes.
+
+<div class="chart" data-chart="income"></div>
+
+Both measures are positively correlated with income. For 2017–2019, the correlations are 0.66 for morning departures and 0.71 for evening arrivals. In a separate comparison using departures per station per estimated operating day, the correlation with income is 0.81 for 2013–2019 and 0.80 for 2017–2019.
+
+The income estimates describe neighborhoods. We can’t identify where individual riders live, and other factors, such as distance from downtown, could help explain the relationships.
 {: .caveat}
 
 </section>
 
-<section class="stop" data-stop="stations" markdown="1">
+<section class="stop stop--draft" id="groups" data-stop="groups" markdown="1">
 
-Stop 7 · Station availability
-{: .kicker}
-
-The rain stops. You follow the lakefront north, back through Lincoln Park and into Lake View, and roll up to a dock. It is full. Weather changes the conditions for riding. What happens when a station runs out of bikes or return spaces?
-{: .ride-there}
-
-## When a station is full, the stations around it get 13% more returns
-
-So you look for another dock, like the ones in blue on the map. In our data, when a station has no free dock, the stations within 500 m receive 5.86 returns an hour instead of 5.19. When a station has no bikes left, the stations around it see 10% more departures.
-
-<div class="chart" data-chart="nearby"></div>
-
-Could full and empty stations be shaping our seven groups? We rebuilt the groups using only trips that had bikes and free docks at both ends. Of the 159 pairs of neighborhoods that shared a group, 102 still did.
-
-**What this doesn't show.** It doesn't show riders switching stations. A busy hour fills a station and brings more trips to the stations around it at the same time, so the two would rise together anyway. And your full dock is part of the story: we did not measure that station on that evening.
-{: .caveat}
+## Mobility Profiles
 
 </section>
 
-<section class="stop" data-stop="lockup" markdown="1">
+<section class="stop stop--draft" id="incomeProfiles" data-stop="incomeProfiles" markdown="1">
 
-End · Lock up
-{: .kicker}
+## Income and Profiles
 
-A few hundred meters away there is a free dock. You push the bike in and wait for the click.
-{: .ride-there}
+</section>
 
-## What the bikes told you today
+<section class="stop stop--draft" id="stations" data-stop="stations" markdown="1">
 
-1. **Neighborhoods breathe.** On weekday mornings bikes drain out of Lincoln Park and pour into the Loop, and in the evening they flow back. If mornings never ended, 41% of the bikes would end up in the Loop; if evenings never ended, 6%.
-2. **Trips alone sort the city.** With no labels, the 45 neighborhoods with trips fall into seven groups, and some of them join places far apart.
-3. **Wealthier neighborhoods ride more, not less.** Income drops from $112k to $25k on the way west from the Loop, and the areas with higher incomes start more trips per resident (r = 0.68).
-4. **Conditions matter.** Rain cuts Customers' rides by 56% and Subscribers' by 39%. Around a full station, nearby returns go up by 13%.
-
-### What bike data can't tell us
-
-- **Part of the map is silent.** 32 of the 77 community areas have no trips, so we can say nothing about them.
-- **We see bikes, not people.** We know where a trip starts and ends and whether the rider subscribes. We don't know who they are or why they ride.
-- **These are patterns, not causes.** Income, rain and full docks all go together with changes in riding. None of our comparisons proves that one causes the other.
-- **The groups depend on our choices.** Seven groups was our decision, and more than a third of the pairings broke up when we kept only trips with bikes and docks at both ends.
+## Station Availability
 
 </section>

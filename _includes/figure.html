@@ -4,14 +4,16 @@ Usage (in index.md, wrapped in the usual Liquid tag delimiters):
     include figure.html src="/assets/figures/weekly_profile.png" alt="..." caption="..."
   An interactive Plotly figure (the .html written by save_figure):
     include figure.html iframe="/assets/figures/clusters_map.html" height="650" caption="..."
-  Add wide=true to let a figure use the full page width.
+  Pass width and height for images to reserve space during lazy loading.
 {% endcomment %}
 <figure class="figure{% if include.wide %} figure--wide{% endif %}">
   {% if include.iframe %}
   <iframe src="{{ include.iframe | relative_url }}" height="{{ include.height | default: 600 }}"
           loading="lazy" title="{{ include.alt | default: include.caption }}"></iframe>
   {% else %}
-  <img src="{{ include.src | relative_url }}" alt="{{ include.alt | default: include.caption }}" loading="lazy">
+  <a href="{{ include.src | relative_url }}" aria-label="Open the full-size figure">
+    <img src="{{ include.src | relative_url }}" alt="{{ include.alt | default: include.caption }}" loading="lazy"{% if include.width and include.height %} width="{{ include.width }}" height="{{ include.height }}"{% endif %}>
+  </a>
   {% endif %}
   {% if include.caption %}<figcaption>{{ include.caption }}</figcaption>{% endif %}
 </figure>

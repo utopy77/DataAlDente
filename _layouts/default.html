@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
+  <title>{{ page.title | default: site.title }}</title>
   <meta name="description" content="{{ page.description | default: site.description }}">
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   <script>window.SITE_BASEURL = "{{ site.baseurl }}";</script>
@@ -20,13 +20,13 @@
         <svg class="computer__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 8h6l3.5 8.5M9 8l3.5 8.5h6M8 8h2.5M15 8l-.8-2.5H12"/></svg>
         <div class="computer__text">
           <span class="computer__time" data-ride-time>Fri 07:00</span>
-          <span class="computer__place"><span data-ride-place>Lincoln Park</span> · <span data-ride-km>0.0 km</span></span>
+          <span class="computer__place"><span data-ride-place>Lake View</span> · <span data-ride-km>0.0 km</span></span>
         </div>
       </div>
 
       <nav class="stops-nav" aria-label="Stops on the ride" data-ride-nav></nav>
       <div class="map-legend" data-ride-legend></div>
-      <noscript><p class="map-error">The map and the charts need JavaScript. The text of the story is complete without them.</p></noscript>
+      <noscript><p class="map-error">The map and the charts need JavaScript. You can still read the story and view the notebook figures.</p></noscript>
     </div>
 
     <main class="story" id="story">
