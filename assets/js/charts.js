@@ -256,8 +256,9 @@
     const plot = el("div", "rhythm-plot");
     const status = el("p", "rhythm-status");
     const legend = el("div", "chart__legend",
-      '<span class="legend-item"><span class="legend-swatch is-blue"></span>More arrivals</span>' +
-      '<span class="legend-item"><span class="legend-swatch is-orange"></span>More departures</span>');
+      '<span class="legend-item"><span class="legend-swatch is-blue"></span>More arrivals than departures</span>' +
+      '<span class="legend-item"><span class="legend-swatch is-orange"></span>More departures than arrivals</span>' +
+      '<span class="legend-item"><span class="legend-swatch is-weekend"></span>Weekend shading</span>');
     body.append(legend, controls, status, plot);
 
     let hour = 4 * 24 + 8;
@@ -451,7 +452,7 @@
   charts.riderProfiles = function (root, { d3, data }) {
     const body = frame(root, {
       title: "When Subscribers and Customers ride",
-      sub: "Approximate average trips per hour of the day, 2013–2019.",
+      sub: "Approximate average trips per hour of the day, 2013–2019. The two dots on the weekday curve mark the Subscriber peaks.",
     });
     const profiles = data.rhythms.riderProfiles;
     let period = "weekday";
@@ -521,7 +522,7 @@
     ];
     const body = frame(root, {
       title: "How much of Chicago’s bike traffic ends up here?",
-      sub: "Share of bikes in the long-run model and share of recorded arrivals, 2013–2019.",
+      sub: "Share of bikes in the long-run model and share of recorded arrivals, 2013–2019. Weekday rush hours are 7–10 AM and 4–7 PM.",
     });
     const select = segmented(body, "Rush hour", [
       ["morning", "Morning rush"], ["evening", "Evening rush"],
@@ -574,7 +575,7 @@
     }));
     const body = frame(root, {
       title: "How closely do ride rates track household income?",
-      sub: "Pearson correlation across community areas. Morning departures and evening arrivals are measured per 1,000 residents.",
+      sub: "Pearson correlation across community areas. Positive values mean higher ride rates tend to go with higher income. Morning departures and evening arrivals are measured per 1,000 residents.",
     });
     let currentPeriod = periods[0][0];
     const select = segmented(body, "Years included", periods, (period) => {
@@ -607,8 +608,10 @@
     const colors = new Map(profiles.map(({ id, color }) => [id, color]));
     const body = frame(root, {
       title: "Chicago’s mobility patterns in two dimensions",
-      sub: `PC1 and PC2 explain ${varianceExplained.toFixed(1)}% of the variation. Colors show the five profiles fitted on all 12 features.`,
+      sub: `Each dot is a community area. PC1 and PC2 explain ${varianceExplained.toFixed(1)}% of the variation.`,
     });
+    body.appendChild(el("div", "chart__legend", profiles.map(({ id, color }) =>
+      `<span class="legend-item"><span class="legend-swatch" style="background:${color}"></span>Cluster ${id}</span>`).join("")));
     const plot = el("div");
     body.appendChild(plot);
     const pc1 = d3.extent(areas, (area) => area.pc1);
@@ -660,13 +663,13 @@
     if (!data.mobility) return;
     const { silhouette, profiles } = data.mobility;
     const series = [
-      { key: "features", label: "12 features", color: "var(--blue)" },
-      { key: "pca", label: "2 PCA axes", color: "var(--orange)" },
+      { key: "features", label: "Fit and scored on 12 features", color: "var(--blue)" },
+      { key: "pca", label: "Fit and scored on 2 PCA axes", color: "var(--orange)" },
       { key: "pcaOnFeatures", label: "PCA groups scored on all 12 features", color: "#24766b" },
     ];
     const body = frame(root, {
       title: "How well separated are the groups?",
-      sub: "Average silhouette score for two to eight groups.",
+      sub: "Average silhouette score for two to eight groups. Higher scores mean the groups are better separated.",
     });
     body.appendChild(el("div", "chart__legend", series.map(({ label, color }) =>
       `<span class="legend-item"><span class="legend-swatch" style="background:${color}"></span>${label}</span>`).join("")));
@@ -750,10 +753,7 @@
     const areaIncomes = d3.group(data.mobility.areas, ({ profile }) => profile);
     const highest = new Set([...groups].sort((a, b) => b.median - a.median).slice(0, 2).map(({ id }) => id));
     const money = (value) => `$${value}k`;
-    const body = frame(root, {
-      title: "Household income across the five mobility profiles",
-      sub: "Each dot is a community area. The vertical marks show the cluster medians.",
-    });
+    const body = frame(root, { title: "Household income across the five mobility profiles" });
     let mode = "all";
     let marks;
     const select = segmented(body, "Clusters included in the test", [
@@ -765,7 +765,10 @@
     const status = el("p", "analysis-stat");
     status.setAttribute("role", "status");
     const plot = el("div");
-    body.append(status, plot);
+    body.append(status, el("div", "chart__legend",
+      '<span class="legend-item"><span class="legend-swatch is-area" aria-hidden="true"></span>Community area</span>' +
+      '<span class="legend-item"><span class="income-key income-key--range" aria-hidden="true"></span>Lowest to highest</span>' +
+      '<span class="legend-item"><span class="income-key income-key--median" aria-hidden="true"></span>Median</span>'), plot);
 
     function paintTest() {
       const { h, p } = tests[mode];
@@ -775,7 +778,7 @@
     }
 
     responsive(plot, (width) => {
-      const left = 68, right = width - 47, top = 18, rowHeight = 32;
+      const left = 68, right = width - 54, top = 24, rowHeight = 35;
       const bottom = top + groups.length * rowHeight, height = bottom + 39;
       const x = d3.scaleLinear().domain([0, d3.max(groups, (row) => row.high)]).nice(3).range([left, right]);
       const svg = svgIn(d3, plot, width, height, "Lowest, median and highest household income estimates for each of the five mobility clusters.");
@@ -785,9 +788,12 @@
           .attr("y", bottom + 18).text(money(tick));
       });
       xAxisTitle(svg, "Estimated household income (USD)", left, right, bottom, height);
+      svg.append("text").attr("class", "axis-title income-median-heading").attr("text-anchor", "end")
+        .attr("x", width).attr("y", 13).text("Median");
       marks = svg.selectAll("g.income-range").data(groups, ({ id }) => id).join("g")
         .attr("class", "income-range").attr("transform", (_, i) => `translate(0,${top + (i + 0.5) * rowHeight})`);
-      marks.append("text").attr("class", "strong").attr("dy", "0.33em").text(({ id }) => `Cluster ${id}`);
+      marks.append("text").attr("class", "strong").attr("y", -2).text(({ id }) => `Cluster ${id}`);
+      marks.append("text").attr("class", "tick-label").attr("y", 11).text(({ count }) => `${count} ${count === 1 ? "area" : "areas"}`);
       marks.append("line").attr("class", "line chart-trace").attr("pathLength", 1)
         .attr("stroke", ({ id }) => color.get(id)).attr("x1", ({ low }) => x(low)).attr("x2", ({ high }) => x(high));
       marks.selectAll("circle").data(({ id }) => (areaIncomes.get(id) || []).map(({ id: area }) => ({ id, income: income.get(area) })))
@@ -825,7 +831,7 @@
       '<span class="legend-item"><span class="legend-swatch is-orange"></span>Empty or full</span>'));
     const plot = el("div");
     body.appendChild(plot);
-    comparisonBars(plot, nearby.map((row) => ({ ...row, label: row.trips })), [
+    comparisonBars(plot, nearby.map((row) => ({ ...row, label: `${row.trips} · ${row.condition} station` })), [
       { id: "availableRate", label: "When available", color: "blue" },
       { id: "conditionRate", label: "When empty or full", color: "orange" },
     ], { max: 8, format: (value) => value.toFixed(2), axisLabel: "Nearby trips per hour", ticks: [0, 2, 4, 6, 8] });
@@ -864,7 +870,7 @@
 
     const body = frame(root, {
       title: "Rides per hour when it rains, compared with dry hours",
-      sub: "Each rider type against its own dry-weather level (dry = 100) in the same neighborhood at similar times. May to October, 2013 to 2019.",
+      sub: "100% is each rider type’s dry-weather rate. The labels at the end of the lines show the drop in rain. May to October, 2013 to 2019.",
     });
     body.appendChild(el("div", "chart__legend", riders.map((r) =>
       `<span class="legend-item"><span class="legend-swatch is-${RIDERS[r]}"></span>${r}s</span>`).join("")));
@@ -879,7 +885,7 @@
       plot.style.setProperty("--chart-delay", `${pi * 75}ms`);
       panel.appendChild(plot);
       const gap = Math.abs(rows[0].drop - rows[1].drop);
-      panel.appendChild(el("p", "panel__foot", `gap: ${gap.toFixed(1)} points`));
+      panel.appendChild(el("p", "panel__foot", `Difference between rider types: ${gap.toFixed(1)} percentage points`));
       panels.appendChild(panel);
 
       responsive(plot, (width) => {

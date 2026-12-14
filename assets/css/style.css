@@ -455,6 +455,12 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .chart__legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; font-size: 0.82rem; color: var(--ink); margin-bottom: 0.4rem; }
 .chart__legend .legend-swatch { border-radius: 50%; width: 10px; height: 10px; }
 .chart__legend .legend-swatch.is-ring { background: var(--bg); border: 2px solid var(--blue); }
+.chart__legend .legend-swatch.is-area { background: var(--ink); }
+.chart__legend .legend-swatch.is-weekend { border-radius: 2px; background: var(--land); border: 1px solid var(--outline); }
+.income-key { width: 14px; height: 14px; display: inline-grid; place-items: center; flex: none; }
+.income-key::before { content: ""; background: var(--ink); }
+.income-key--range::before { width: 12px; height: 2px; }
+.income-key--median::before { width: 2px; height: 12px; }
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-bottom: 0.9rem; }
 .segmented { display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; padding: 2px; }

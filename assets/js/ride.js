@@ -303,10 +303,10 @@
 
     const seq = d3.interpolateRgbBasis(SEQUENTIAL);
     const ramp = d3.range(0, 1.01, 0.1).map(seq).join(",");
-    function scaleLegend(title, min, max) {
+    function scaleLegend(title, min, middle, max) {
       return `<div class="legend-title">${title}</div>
         <div class="legend-ramp" style="background:linear-gradient(to right, ${ramp})"></div>
-        <div class="legend-ticks"><span>${min}</span><span>${max}</span></div>`;
+        <div class="legend-ticks"><span>${min}</span><span>${middle}</span><span>${max}</span></div>`;
     }
 
     const profileNames = ["Morning departures", "Lower transition entropy", "Evening hubs", "North Lawndale", "Morning hubs"];
@@ -346,8 +346,8 @@
         stations: true,
         legend: `<div class="legend-items">
           <span class="legend-item"><span class="legend-swatch is-land"></span>${data.trips.areasWithTrips} areas with trip starts</span>
-          <span class="legend-item"><span class="legend-swatch is-empty"></span>${data.trips.areasTotal - data.trips.areasWithTrips} without</span>
-          <span class="legend-item"><span class="legend-swatch is-dot"></span>station</span></div>`,
+          <span class="legend-item"><span class="legend-swatch is-empty"></span>${data.trips.areasTotal - data.trips.areasWithTrips} areas without trip starts</span>
+          <span class="legend-item"><span class="legend-swatch is-dot"></span>Divvy station</span></div>`,
       }),
 
       rhythms: () => ({
@@ -364,7 +364,7 @@
         return cityLook(
           (id) => values[id] == null ? "var(--land)" : seq(values[id] / max),
           (id) => values[id] == null ? "No matched data" : `About ${values[id]}% fewer rides per hour`,
-          `<div class="map-overview-scale"><div>${scaleLegend(title, "0%", `${max}%`)}</div>${noDataSwatch("No matched data")}</div>
+          `<div class="map-overview-scale"><div>${scaleLegend(title, "0%", `${max / 2}%`, `${max}%`)}</div>${noDataSwatch("No matched data")}</div>
             <p class="legend-note">Approximate values · May–Oct, 2013–2019</p>`,
         );
       },
@@ -382,7 +382,7 @@
           fill: (id) => share.has(id) ? seq(share.get(id) / 45) : null,
           labels: labels.map((id) => ({ id, value: percent(share.get(id)), visible: top.includes(id) })),
           tip: (id) => share.has(id) ? `${percent(share.get(id))} of bikes in the long run` : null,
-          legend: scaleLegend(`Modeled bike share · ${period} rush`, "0%", "45%") +
+          legend: scaleLegend(`Modeled bike share · ${period} rush`, "0%", "22.5%", "45%") +
             `<p class="legend-note">Six areas compared in the notebook.</p>`,
         };
       },
@@ -393,7 +393,7 @@
         const tip = (id) => areaData.has(id)
           ? `${fmt.usd(areaData.get(id).income)} estimated household income · ${fmt.int(areaData.get(id).population)} residents`
           : null;
-        const legend = scaleLegend("Estimated household income", "$0", fmt.usd(max));
+        const legend = scaleLegend("Estimated household income", "$0", fmt.usd(max / 2), fmt.usd(max));
         if (mode !== "city") return { fill, tip, legend };
         return cityLook(
           (id) => fill(id) || "var(--land)",
