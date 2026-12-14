@@ -279,11 +279,12 @@
 
     const overviewControls = stage.querySelector("[data-map-overview-controls]");
     const overviewContinue = overviewControls.querySelector("[data-map-overview-continue]");
-    const overviewOptions = [...overviewControls.querySelectorAll("[data-overview-options]")];
-    const rainRiderGroup = overviewControls.querySelector('[data-overview-options="rain"]');
-    const rainRiderButtons = [...rainRiderGroup.querySelectorAll("[data-rain-rider]")];
+    const overviewOptions = new Map([...overviewControls.querySelectorAll("[data-overview-options]")].map((group) => {
+      const buttons = [...group.querySelectorAll("[data-overview-mode]")];
+      return [group.dataset.overviewOptions, { group, buttons, selected: buttons[0] }];
+    }));
+    const rainAvailable = overviewOptions.get("rain").buttons.every((button) => data.rainAreas?.[button.dataset.overviewMode]);
     let overview = null;
-    let rainRider = "Customer";
     let pickedArea = null;
 
     // ---------------------------------------------------------------- map looks
@@ -304,6 +305,18 @@
       fill, tip, labels: [], outline: [],
       legend: `${legend}<p class="map-overview-selection" data-map-overview-selection role="status" hidden></p>`,
     });
+    function rainLook(rider, { showRainLabel = false } = {}) {
+      const values = rider && data.rainAreas?.[rider];
+      if (!values) return {};
+      const max = 80;
+      const title = `Fewer rides per hour${showRainLabel ? " in rain" : ""} · ${rider}s`;
+      return cityLook(
+        (id) => values[id] == null ? "var(--land)" : seq(values[id] / max),
+        (id) => values[id] == null ? "No matched data" : `About ${values[id]}% fewer rides per hour`,
+        `<div class="map-overview-scale"><div>${scaleLegend(title, "0%", `${max}%`)}</div>${noDataSwatch("No matched data")}</div>
+          <p class="legend-note">Approximate values · May–Oct, 2013–2019</p>`,
+      );
+    }
 
     const MAP_STATES = {
       hero: () => ({}),
@@ -322,19 +335,7 @@
           <span class="legend-item"><span class="balance-legend" aria-hidden="true">←<span>○</span>→</span>More bikes leaving</span></div>`,
       }),
 
-      rain: (rider) => {
-        const values = rider && data.rainAreas?.[rider];
-        if (!values) return {};
-        const max = 80;
-        return cityLook(
-          (id) => values[id] == null ? "var(--land)" : seq(values[id] / max),
-          (id) => values[id] == null ? "No matched data" : `About ${values[id]}% fewer rides per hour`,
-          `<div class="map-overview-scale"><div>
-            ${scaleLegend(`Fewer rides per hour · ${rider}s`, "0%", `${max}%`)}
-            </div>${noDataSwatch("No matched data")}</div>
-            <p class="legend-note">Approximate values · May–Oct, 2013–2019</p>`,
-        );
-      },
+      rain: rainLook,
 
       flow: (arg) => {
         const period = arg === "evening" ? "evening" : "morning";
@@ -355,6 +356,7 @@
       },
 
       income: (mode) => {
+        if (mode && mode !== "city") return rainLook(mode, { showRainLabel: true });
         const max = Math.ceil(d3.max(data.areas, (area) => area.income) / 20000) * 20000;
         const fill = (id) => areaData.has(id) ? seq(areaData.get(id).income / max) : null;
         const tip = (id) => areaData.has(id)
@@ -693,7 +695,11 @@
         overview.action.textContent = "Close neighborhood map";
       }
       overviewControls.hidden = !overview;
-      overviewOptions.forEach((group) => { group.hidden = group.dataset.overviewOptions !== overview?.key; });
+      overviewOptions.forEach(({ group }, key) => { group.hidden = !rainAvailable || key !== overview?.key; });
+      if (overview?.key === "income") {
+        const options = overviewOptions.get("income");
+        selectOverviewMode(options, options.buttons[0]);
+      }
       stage.classList.toggle("is-map-overview", Boolean(overview));
       svg.attr("data-map-overview", overview?.key || null).attr("aria-label", overview?.mapLabel || routeMapLabel);
       pickedArea = null;
@@ -706,6 +712,12 @@
       if (!target) return;
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
+    }
+
+    function selectOverviewMode(options, button) {
+      options.selected = button;
+      options.group.style.setProperty("--segment-index", String(options.buttons.indexOf(button)));
+      options.buttons.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
     }
 
     function readingLine() {
@@ -759,7 +771,10 @@
           const resume = sameStop ? overview.end : stop?.el.querySelector("h2");
           setOverview(null);
           if (controlsHadFocus) focusStory(resume);
-        } else key = `${overview.key}-${overview.key === "rain" ? rainRider : "city"}`;
+        } else {
+          const mode = overviewOptions.get(overview.key)?.selected.dataset.overviewMode || "city";
+          key = `${overview.key}-${mode}`;
+        }
       }
 
       if (act !== active) {
@@ -913,7 +928,7 @@
     window.Ride = api;
 
     const availableOverviews = {
-      rain: rainRiderButtons.every((button) => data.rainAreas?.[button.dataset.rainRider]),
+      rain: rainAvailable,
       income: data.areas.length > 0,
       groups: profiles.size > 0,
     };
@@ -930,20 +945,19 @@
         setOverview(overview === entry ? null : entry);
         update();
         if (overview) {
-          const firstControl = key === "rain"
-            ? rainRiderButtons.find((option) => option.dataset.rainRider === rainRider)
-            : overviewContinue;
+          const options = overviewOptions.get(key);
+          const firstControl = options && !options.group.hidden ? options.selected : overviewContinue;
           firstControl.focus({ preventScroll: true });
         }
       });
     });
-    rainRiderButtons.forEach((button) => button.addEventListener("click", () => {
-      rainRider = button.dataset.rainRider;
-      rainRiderGroup.classList.toggle("is-second", rainRider === "Subscriber");
-      rainRiderButtons.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
-      tip.hide();
-      update();
-    }));
+    overviewOptions.forEach((options) => {
+      options.buttons.forEach((button) => button.addEventListener("click", () => {
+        selectOverviewMode(options, button);
+        tip.hide();
+        update();
+      }));
+    });
     overviewContinue.addEventListener("click", () => {
       if (!overview) return;
       const { resume } = overview;

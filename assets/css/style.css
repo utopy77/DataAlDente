@@ -267,7 +267,7 @@ html.reduced .bike__halo { animation: none; }
 .map-overview-controls .segmented--slide:not([hidden]) { --segment-slide-duration: 0.42s; }
 .map-overview-controls [hidden] { display: none; }
 .map-overview-continue { margin-left: auto; }
-.map-overview-controls [data-rain-rider] span {
+.map-overview-controls [data-overview-mode] span {
   color: white;
   mix-blend-mode: difference;
 }
@@ -406,7 +406,7 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .segmented button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .segmented--slide {
   display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--segment-count, 2), minmax(0, 1fr));
   position: relative;
   isolation: isolate;
 }
@@ -414,13 +414,15 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
   content: "";
   position: absolute;
   inset: 2px auto 2px 2px;
-  width: calc(50% - 2px);
+  width: calc((100% - 4px) / var(--segment-count, 2));
   border-radius: 999px;
   background: var(--ink);
+  transform: translateX(calc(var(--segment-index, 0) * 100%));
   transition: transform var(--segment-slide-duration, 0.32s) cubic-bezier(0.2, 0.7, 0.24, 1);
   z-index: -1;
 }
-.segmented--slide.is-second::before { transform: translateX(100%); }
+.segmented--slide.is-second { --segment-index: 1; }
+.segmented--three { --segment-count: 3; }
 .segmented--slide button { transition: color 0.24s ease; }
 .segmented--slide button[aria-pressed="true"] { background: transparent; }
 .btn { border: 1px solid var(--ink); }
@@ -628,6 +630,14 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
   .hero .lede { font-size: 1.15rem; }
   .stop { min-height: 58vh; min-height: 58svh; padding-block: 3.2rem 5rem; scroll-margin-top: 42vh; scroll-margin-top: 42svh; }
   .panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.75rem; }
+}
+
+@media (max-width: 430px) {
+  [data-overview-options="income"] { min-width: 0; }
+  .map-overview-controls [data-overview-options="income"] button { padding-inline: 0.15rem; font-size: 0.7rem; }
+  .map[data-map-overview="income"] ~ .map-overview-controls .map-overview-continue { padding-inline: 0.4rem; }
+  .map[data-map-overview="income"] ~ .map-overview-controls .map-overview-continue-ride { display: none; }
+  .map[data-map-overview="income"] ~ .map-legend { top: 3.4rem; transform: none; font-size: 0.7rem; line-height: 1.25; }
 }
 
 @media print {
