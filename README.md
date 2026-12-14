@@ -9,11 +9,11 @@ bundle install
 bundle exec jekyll serve --baseurl ""
 ```
 
-Open <http://localhost:4000/>. Append `?motion=reduce` to preview the reduced-motion mode. The site also respects the operating system’s motion preference. Turn on **Magnetic scroll** at the bottom right to settle between stops and align nearby text blocks when scrolling pauses.
+Open <http://localhost:4000/>. Append `?motion=reduce` to preview the reduced-motion mode. The site also respects the operating system’s motion preference. Turn on **Magnetic scroll** at the bottom right to read one stable passage at a time. Keep scrolling to move to the next passage or to read the rest of a passage that is taller than the reading area.
 
 ## Edit the story and route
 
-- [index.md](index.md) contains the intro, prose, figures and section titles. Each `.stop` section has a `data-stop` key matching an entry in [route.json](assets/data/route.json). Keep both in the same order when moving stops.
+- [index.md](index.md) contains the intro, prose, figures and section titles. Each `.stop` section has a `data-stop` key matching an entry in [route.json](assets/data/route.json). Keep both in the same order when moving stops. Use `{: data-reading-break="true"}` after a paragraph to start a new passage in Magnetic scroll mode.
 - In the route file, `at` is the stop’s position in `[longitude, latitude]` order. The optional `ride` array holds intermediate points from the previous stop. On reorder, review the changed legs. These points describe the narrative route.
 - `view` accepts `"city"`, `{"areas": [7, 32]}` for a view fitted to community areas, or `{"center": [longitude, latitude], "km": 2}` for a custom framing. `highlight` outlines and labels community areas. `light` accepts `dawn`, `morning`, `day`, `rain`, `dusk` and `night`. Omit `time` when the narration gives no time.
 - [ride.js](assets/js/ride.js) contains the map looks and the common scroll distance for each leg. A marker such as `{: data-map="flow-evening"}` after a Markdown paragraph switches the map at that point. Add `data-map-once="true"` to switch once on the way down and keep that selection when scrolling back. [charts.js](assets/js/charts.js) associates a `data-chart` value with the visual built inside that element.
