@@ -9,7 +9,7 @@ bundle install
 bundle exec jekyll serve --baseurl ""
 ```
 
-Open <http://localhost:4000/>. Append `?motion=reduce` to preview the reduced-motion mode. The site also respects the operating system’s motion preference.
+Open <http://localhost:4000/>. Append `?motion=reduce` to preview the reduced-motion mode. The site also respects the operating system’s motion preference. Turn on **Snap to stops** at the bottom right to settle at a stop when scrolling pauses between two sections.
 
 ## Edit the story and route
 

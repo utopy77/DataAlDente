@@ -210,6 +210,7 @@
       s.el.insertBefore(when, s.el.firstChild);
       const heading = s.el.querySelector("h2");
       const title = heading?.textContent || s.place;
+      s.heading = heading;
       const a = document.createElement("a");
       a.href = `#${s.el.id}`;
       const label = document.createElement("span");
@@ -472,6 +473,7 @@
     }
     function measure() {
       const r = stage.getBoundingClientRect();
+      frameInvalid = true;
       size = { w: r.width, h: r.height };
       heroView = viewOf("city");
       views = stops.map((s) => viewOf(s.view));
@@ -489,9 +491,11 @@
     // ---------------------------------------------------------------- one frame
 
     let frame = { pos: 0, view: null, minutes: 0 };
+    let frameInvalid = true;
 
     function drawFrame() {
       if (!frame.view) return;
+      frameInvalid = false;
       const c = cameraFor(frame.view);
       cam.attr("transform", `translate(${c.tx},${c.ty}) scale(${c.k})`);
       const sx = (x) => x * c.k + c.tx;
@@ -563,26 +567,33 @@
       return sh + (vh - sh) * 0.55;
     }
 
-    function update() {
+    function readScroll() {
       const vh = window.innerHeight;
       const line = readingLine();
-      let act = -1;
+      const distance = Math.min(clamp(vh * 0.48, 180, 440), Math.max(1, vh - line));
       const tops = stops.map((s) => s.el.getBoundingClientRect().top);
+      let act = -1;
       tops.forEach((top, index) => { if (top <= line) act = index; });
+      return { vh, line, distance, tops, act };
+    }
 
+    function update() {
+      const { line, distance, tops, act } = readScroll();
       const next = act + 1;
-      const distance = clamp(vh * 0.48, 180, 440);
       const inTransition = !reduced && next < stops.length && tops[next] < line + distance;
       const amount = inTransition ? ease(1 - (tops[next] - line) / distance) : 0;
       const from = stops[Math.max(act, 0)];
       const to = inTransition ? stops[next] : from;
-      frame = {
+      const targetFrame = {
         pos: lerp(from.pos, to.pos, amount),
         minutes: from.minutes != null && to.minutes != null
           ? lerp(from.minutes, to.minutes, amount)
           : from.minutes,
         view: viewBetween(act, inTransition ? next : act, amount),
       };
+      const frameChanged = frameInvalid || targetFrame.pos !== frame.pos || targetFrame.minutes !== frame.minutes
+        || !frame.view || targetFrame.view.some((value, index) => value !== frame.view[index]);
+      frame = targetFrame;
 
       const scrollY = window.scrollY;
       if (scrollY > previousScrollY) {
@@ -619,14 +630,110 @@
       if (key !== scrollKey) {
         scrollKey = key;
         applyLook(key);
-      } else drawFrame();
+      } else if (frameChanged) drawFrame();
     }
 
-    // Scroll events arrive at most once per frame, so the page is updated right away:
-    // nothing to catch up with if the browser is slow to give us an animation frame.
-    const requestUpdate = update;
-    window.addEventListener("scroll", requestUpdate, { passive: true });
-    window.addEventListener("resize", () => { measure(); requestUpdate(); });
+    let updateFrame = 0;
+    function requestUpdate() {
+      if (updateFrame) return;
+      updateFrame = requestAnimationFrame(() => {
+        updateFrame = 0;
+        update();
+      });
+    }
+
+    // Snap only after the reader pauses inside a leg. The scroll itself stays native.
+    const magnetButton = document.querySelector("[data-scroll-magnet]");
+    let magnetEnabled = false;
+    let magnetTimer = 0;
+    let magnetFrame = 0;
+    let lastPosition = window.scrollY;
+    let scrollDirection = 0;
+    let touching = false;
+    let movedWhileTouching = false;
+
+    function cancelMagnet() {
+      clearTimeout(magnetTimer);
+      cancelAnimationFrame(magnetFrame);
+      magnetFrame = 0;
+    }
+
+    function settleScroll() {
+      const { vh, line, distance, tops, act } = readScroll();
+      const next = act + 1;
+      if (act < 0 || next >= stops.length) return;
+      const remaining = tops[next] - line;
+      if (remaining <= 1 || remaining >= distance - 1) return;
+
+      const start = window.scrollY;
+      const forwards = scrollDirection === 0 ? remaining <= distance / 2 : scrollDirection > 0;
+      let destination = start + remaining - distance - 2;
+      if (forwards) {
+        // Land with the next heading in the reading area, before another leg can start.
+        const stop = stops[next];
+        const headingTop = stop.heading?.getBoundingClientRect().top ?? tops[next];
+        const headingLine = MOBILE.matches ? size.h + 62 : vh * 0.55;
+        const nextLeg = (tops[next + 1] ?? Infinity) - line - distance - 2;
+        destination = start + Math.min(nextLeg, Math.max(remaining + 2, headingTop - headingLine));
+      }
+      destination = clamp(destination, 0, document.documentElement.scrollHeight - vh);
+      if (Math.abs(destination - start) <= 1) return;
+      if (reduced) {
+        window.scrollTo({ top: destination, behavior: "instant" });
+        return;
+      }
+
+      const begin = performance.now();
+      const duration = clamp(190 + Math.abs(destination - start) * 0.52, 210, 425);
+      function drift(now) {
+        const progress = clamp((now - begin) / duration, 0, 1);
+        window.scrollTo({ top: lerp(start, destination, d3.easeCubicInOut(progress)), behavior: "instant" });
+        magnetFrame = progress < 1 ? requestAnimationFrame(drift) : 0;
+      }
+      magnetFrame = requestAnimationFrame(drift);
+    }
+
+    function scheduleMagnet() {
+      clearTimeout(magnetTimer);
+      if (magnetEnabled && !touching && !magnetFrame) magnetTimer = setTimeout(settleScroll, 150);
+    }
+
+    window.addEventListener("scroll", () => {
+      requestUpdate();
+      const scrollY = window.scrollY;
+      const delta = scrollY - lastPosition;
+      lastPosition = scrollY;
+      if (!delta || magnetFrame) return;
+      scrollDirection = Math.sign(delta);
+      if (touching) movedWhileTouching = true;
+      scheduleMagnet();
+    }, { passive: true });
+
+    if (magnetButton) {
+      magnetButton.hidden = false;
+      magnetButton.addEventListener("click", () => {
+        magnetEnabled = !magnetEnabled;
+        magnetButton.setAttribute("aria-pressed", String(magnetEnabled));
+        if (magnetEnabled) scheduleMagnet();
+        else cancelMagnet();
+      });
+      window.addEventListener("wheel", cancelMagnet, { passive: true });
+      window.addEventListener("pointerdown", cancelMagnet, { passive: true });
+      window.addEventListener("keydown", cancelMagnet);
+      window.addEventListener("touchstart", () => {
+        if (!touching) movedWhileTouching = false;
+        touching = true;
+        cancelMagnet();
+      }, { passive: true });
+      for (const type of ["touchend", "touchcancel"]) {
+        window.addEventListener(type, (event) => {
+          touching = event.touches.length > 0;
+          if (!touching && movedWhileTouching) scheduleMagnet();
+        }, { passive: true });
+      }
+    }
+
+    window.addEventListener("resize", () => { cancelMagnet(); measure(); requestUpdate(); });
     if (window.ResizeObserver) new ResizeObserver(() => {
       measure();
       if (balanceActive) paintBalances();
@@ -634,6 +741,7 @@
     }).observe(stage);
     MOTION.addEventListener("change", (ev) => {
       reduced = FORCE_REDUCED || ev.matches;
+      cancelMagnet();
       if (balanceActive) updateBalances(true, true);
       document.documentElement.classList.toggle("reduced", reduced);
       rain.toggle(document.body.dataset.light === "rain");
