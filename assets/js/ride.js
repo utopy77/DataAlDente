@@ -481,8 +481,7 @@
       const focused = overview?.key === "groups" && selectedProfile !== null;
       const matches = ({ id }) => focused && areaProfiles.get(id) === selectedProfile;
       profileReset.hidden = !focused;
-      areaSel.classed("is-profile-active", matches)
-        .classed("is-profile-muted", (area) => focused && !matches(area));
+      areaSel.classed("is-profile-muted", (area) => focused && !matches(area));
       if (focused) areaSel.filter(matches).raise();
       legendEl.querySelectorAll("[data-profile-legend]").forEach((item) => {
         const sameProfile = Number(item.dataset.profileLegend) === selectedProfile;

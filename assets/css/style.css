@@ -111,7 +111,7 @@ a:hover { text-decoration-thickness: 2px; }
   stroke: var(--bg);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
-  transition: fill 0.7s ease, stroke 0.9s ease, fill-opacity 0.24s ease, stroke-opacity 0.24s ease;
+  transition: fill 0.7s ease, stroke 0.9s ease, fill-opacity 0.24s ease;
 }
 .area.no-trips, .map[data-state="hero"] .area { fill: var(--bg); stroke: var(--outline); }
 .area.is-outlined { stroke: var(--ink); stroke-width: 1.5px; }
@@ -286,9 +286,9 @@ html.reduced .bike__halo { animation: none; }
 .map-profile-legend .legend-item { line-height: 1.25; }
 .map-profile-legend .is-profile-muted .legend-swatch { opacity: 0.45; }
 .map-profile-legend .is-profile-active { color: var(--ink); font-weight: 650; }
-.map[data-map-overview="groups"] .area.is-profile-muted { fill-opacity: 0.24; stroke-opacity: 0.5; }
-.map[data-map-overview="groups"] .area.is-profile-active { stroke: color-mix(in srgb, var(--ink) 59%, var(--bg)); }
-.map[data-map-overview="groups"] .area.is-picked { stroke: var(--ink); }
+.map[data-map-overview="groups"] .area,
+.map[data-map-overview="groups"] .area.is-picked { stroke: #fff; }
+.map[data-map-overview="groups"] .area.is-profile-muted { fill-opacity: 0.24; }
 [data-map-overview-resume], [data-map-overview-end] { scroll-margin-top: 1.5rem; }
 
 .map-error { position: absolute; inset: auto 1.25rem 4rem; font: 0.9rem var(--sans); color: var(--muted); }
