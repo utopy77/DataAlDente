@@ -649,51 +649,81 @@
       const canvas = document.querySelector("[data-ride-rain]");
       const ctx = canvas && canvas.getContext("2d");
       let drops = [];
-      let running = false;
+      let emitting = false;
       let raf = 0;
       let last = 0;
+      let width = 0;
+      let height = 0;
+      const randomX = () => Math.random() * (width + 200) - 100;
+
       function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
         const dpr = Math.min(2, window.devicePixelRatio || 1);
-        canvas.width = window.innerWidth * dpr;
-        canvas.height = window.innerHeight * dpr;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const n = Math.round((window.innerWidth * window.innerHeight) / 9000);
-        drops = d3.range(n).map(() => ({
-          x: Math.random() * (window.innerWidth + 200) - 100, y: Math.random() * window.innerHeight,
-          len: 10 + Math.random() * 16, speed: 520 + Math.random() * 380, a: 0.1 + Math.random() * 0.2,
-        }));
+        if (emitting) {
+          const n = Math.round((width * height) / 9000);
+          drops = d3.range(n).map(() => ({
+            x: randomX(), y: Math.random() * height,
+            len: 10 + Math.random() * 16, speed: 520 + Math.random() * 380, a: 0.1 + Math.random() * 0.2,
+          }));
+        }
       }
+
+      function stop() {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        drops = [];
+        ctx.clearRect(0, 0, width, height);
+        canvas.classList.remove("is-falling");
+      }
+
       function tick(now) {
-        if (!running) return;
         const dt = Math.min(0.05, (now - last) / 1000 || 0);
         last = now;
-        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        ctx.clearRect(0, 0, width, height);
         ctx.lineWidth = 1;
         ctx.lineCap = "round";
-        const ink = cssVar("--ink") || "#161c28";
-        ctx.strokeStyle = ink;
+        ctx.strokeStyle = cssVar("--ink") || "#161c28";
+        let remaining = false;
         drops.forEach((d) => {
           d.y += d.speed * dt;
           d.x -= d.speed * dt * 0.18;
-          if (d.y > window.innerHeight + 20) { d.y = -20; d.x = Math.random() * (window.innerWidth + 200) - 100; }
+          if (emitting && d.y > height + 20) {
+            d.y = -d.len;
+            d.x = randomX();
+          }
+          if (d.y >= height) return;
+          remaining = true;
           ctx.globalAlpha = d.a;
           ctx.beginPath();
           ctx.moveTo(d.x, d.y);
           ctx.lineTo(d.x - d.len * 0.18, d.y + d.len);
           ctx.stroke();
         });
-        raf = requestAnimationFrame(tick);
+
+        // Let the existing drops finish falling after their source is turned off.
+        if (emitting || remaining) raf = requestAnimationFrame(tick);
+        else stop();
       }
+
       function toggle(on) {
         if (!ctx) return;
-        const want = on && !reduced && !document.hidden;
-        if (want === running) return;
-        running = want;
-        cancelAnimationFrame(raf);
-        if (running) { resize(); last = performance.now(); raf = requestAnimationFrame(tick); }
-        else setTimeout(() => { if (!running) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); }, 1300);
+        if (reduced || document.hidden) {
+          emitting = false;
+          if (raf) stop();
+          return;
+        }
+        emitting = on;
+        if (!emitting || raf) return;
+        resize();
+        canvas.classList.add("is-falling");
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
       }
-      window.addEventListener("resize", () => { if (running) resize(); });
+      window.addEventListener("resize", () => { if (raf) resize(); });
       document.addEventListener("visibilitychange", () => toggle(document.body.dataset.light === "rain"));
       return { toggle };
     })();

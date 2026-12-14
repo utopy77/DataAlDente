@@ -453,7 +453,7 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
   position: fixed; inset: 0; width: 100%; height: 100%; z-index: 30;
   pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
 }
-body[data-light="rain"] .rain { opacity: 1; }
+.rain.is-falling { opacity: 1; }
 html.reduced .rain { display: none; }
 
 /* ------------------------------------------------------------------ footer */
