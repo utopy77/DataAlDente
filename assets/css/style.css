@@ -163,6 +163,7 @@ body[data-light="night"] .route-done { filter: drop-shadow(0 0 5px var(--glow));
 .stop-dot.is-passed { fill: var(--route); stroke: var(--bg); }
 .map[data-state="conclusion"] .stop-dot { fill: var(--route); stroke: var(--bg); stroke-width: 1.7px; }
 .map[data-state="conclusion"] .map-label { fill: var(--route); }
+.route-label-guide { stroke: var(--route); stroke-opacity: 0.6; pointer-events: none; }
 .map[data-state="conclusion"] .bike { opacity: 0; pointer-events: none; }
 
 .bike { transition: opacity 0.3s ease; }

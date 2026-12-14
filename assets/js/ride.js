@@ -337,7 +337,8 @@
       conclusion: () => ({
         labels: routeStops.map((stop) => {
           const { x, y } = samples[stop.pos];
-          return { id: stop.key, point: [x, y], text: stop.place };
+          const side = ["groups", "incomeProfiles", "stations"].includes(stop.key) ? -1 : 1;
+          return { id: stop.key, point: [x, y], text: stop.place, side };
         }),
       }),
 
@@ -510,6 +511,7 @@
     let look = {};          // what the map currently shows
     let lookKey = "";       // e.g. "flow-evening"
     let labels = [];        // [{ x, y (map units), text, value, el }]
+    const routeLabelGuides = labelLayer.append("g").attr("aria-hidden", "true");
 
     function paintProfileSelection() {
       const focused = overview?.key === "groups" && selectedProfile !== null;
@@ -560,15 +562,19 @@
       }
       if (overview) showOverviewSelection();
       if (base === "groups") paintProfileSelection();
-      labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "", visible = true, point, text = displayName(id) }) => {
+      labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "", visible = true, point, side, text = displayName(id) }) => {
         const anchor = stop?.labelAnchors?.[id];
         const [x, y] = point || (anchor ? projection(anchor) : areas.get(id).centroid);
-        return { id, x, y, text, value, visible, balance: showBalances, anchored: Boolean(anchor), routeStop: Boolean(point) };
+        return { id, x, y, text, value, visible, balance: showBalances, anchored: Boolean(anchor), side };
       });
+      routeLabelGuides.selectAll("line").data(labels.filter((label) => label.side), (label) => label.id).join("line")
+        .attr("class", "route-label-guide").each(function (d) { d.guide = this; });
       const sel = labelLayer.selectAll("text").data(labels, (label) => label.id).join("text").attr("class", "map-label");
       sel.each(function (d) {
         const t = d3.select(this);
         t.text(d.text);
+        if (d.side) t.text(null).selectAll("tspan").data(d.text.split(" / ")).join("tspan")
+          .attr("dy", (_, i, lines) => i === 0 ? (lines.length > 1 ? -6 : 0) : 12).text((line) => line);
         if (d.value) t.append("tspan").attr("class", "value").text(` ${d.value}`);
         d.el = this;
         d.w = (d.text.length + (d.value ? d.value.length + 1 : 0)) * 6.9 + 8;
@@ -625,7 +631,8 @@
       const margin = v && v.center ? 1 : 1.08;
       const bw = (b[1][0] - b[0][0]) * margin;
       const bh = (b[1][1] - b[0][1]) * margin;
-      return [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, Math.max(bw, (bh * availW) / availH)];
+      const fitWidth = v === "route" ? Math.max(40, size.w - 232) : availW;
+      return [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, Math.max(bw * availW / fitWidth, (bh * availW) / availH)];
     }
     function cameraFor(view, p) {
       const availW = Math.max(40, size.w - p.l - p.r);
@@ -651,6 +658,26 @@
     // ---------------------------------------------------------------- one frame
 
     let frame = { pos: 0, view: null, minutes: 0 };
+    const routeX = d3.extent(samples, (point) => point.x);
+
+    function placeRouteLabels(sx, sy) {
+      const top = MOBILE.matches ? 60 : 88;
+      const bottom = size.h - 17;
+      [-1, 1].forEach((side, edge) => {
+        const column = labels.filter((label) => label.side === side).sort((a, b) => a.y - b.y);
+        const x = sx(routeX[edge]) + side * 12;
+        const spacing = 21;
+        let previous = top - spacing;
+        column.forEach((label, index) => {
+          const y = clamp(sy(label.y), previous + spacing, bottom - (column.length - index - 1) * spacing);
+          previous = y;
+          d3.select(label.el).attr("x", x).attr("y", y + 4)
+            .style("text-anchor", side < 0 ? "end" : "start").selectAll("tspan").attr("x", x);
+          d3.select(label.guide).attr("x1", sx(label.x)).attr("y1", sy(label.y))
+            .attr("x2", x - side * 4).attr("y2", y);
+        });
+      });
+    }
 
     function drawFrame() {
       if (!frame.view) return;
@@ -679,11 +706,10 @@
       // labels: most important first, skip the ones that would overlap or leave the map
       const bikeBox = { x0: sx(p.x) - 13, x1: sx(p.x) + 13, y0: sy(p.y) - 13, y1: sy(p.y) + 13 };
       const hits = (a, b) => !(a.x1 < b.x0 || a.x0 > b.x1 || a.y1 < b.y0 || a.y0 > b.y1);
-      const placed = lookKey === "conclusion" ? routeStops.map((s) => {
-        const point = samples[s.pos];
-        return { x0: sx(point.x) - 5, x1: sx(point.x) + 5, y0: sy(point.y) - 5, y1: sy(point.y) + 5 };
-      }) : [bikeBox];
-      labels.forEach((l) => {
+      const placed = [bikeBox];
+      if (lookKey === "conclusion") placeRouteLabels(sx, sy);
+      else labels.forEach((l) => {
+        l.el.style.removeProperty("text-anchor");
         const ax = sx(l.x);
         // keep a name on the map when its area is only partly in view
         const x = ax > 0 && ax < size.w ? clamp(ax, l.w / 2 + 6, size.w - l.w / 2 - 6) : ax;
@@ -691,8 +717,7 @@
         const boxAt = (cy) => ({ x0: x - l.w / 2, x1: x + l.w / 2, y0: cy - 9, y1: cy + 9 });
         const belowBike = hits(boxAt(y), bikeBox) ? bikeBox.y1 + 12 : y;
         // Give explicitly placed labels a few nearby slots before hiding them.
-        const candidates = l.routeStop ? [y + 17, y - 17, y + 33, y - 33]
-          : l.anchored ? [y, y - 22, y + 22, y - 40, y + 40, belowBike] : [belowBike];
+        const candidates = l.anchored ? [y, y - 22, y + 22, y - 40, y + 40, belowBike] : [belowBike];
         const position = l.visible ? candidates.find((cy) => {
           const box = boxAt(cy);
           return box.x0 > 4 && box.x1 < size.w - 4 && box.y0 > 4 && box.y1 < size.h - 4
