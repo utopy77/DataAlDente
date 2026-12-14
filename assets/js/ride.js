@@ -832,10 +832,63 @@
       let lightning = null;
       let lightningPlayed = false;
       const randomX = () => Math.random() * (width + 200) - 100;
-      const bolt = [
-        [[0.12, 0], [-0.07, 0.33], [0.07, 0.29], [-0.12, 0.59], [0.01, 0.54], [-0.22, 0.94]],
-        [[-0.04, 0.47], [0.16, 0.57], [0.11, 0.65], [0.27, 0.78]],
-      ];
+
+      function lightningChannels() {
+        const random = d3.randomLcg(0.41);
+
+        function channel(anchors, weight, delay) {
+          let points = anchors.map(([x, y]) => [x * width, y * height]);
+          // Subdivide each bend with smaller offsets along the perpendicular.
+          for (let detail = 0; detail < 3; detail++) {
+            const refined = [points[0]];
+            for (let i = 1; i < points.length; i++) {
+              const [x1, y1] = points[i - 1];
+              const [x2, y2] = points[i];
+              const offset = (random() - 0.5) * 0.47;
+              refined.push([(x1 + x2) / 2 + (y2 - y1) * offset, (y1 + y2) / 2 - (x2 - x1) * offset], points[i]);
+            }
+            points = refined;
+          }
+          const path = new Path2D();
+          path.moveTo(...points[0]);
+          let length = 0;
+          for (let i = 1; i < points.length; i++) {
+            const [x, y] = points[i];
+            length += Math.hypot(x - points[i - 1][0], y - points[i - 1][1]);
+            path.lineTo(x, y);
+          }
+          const strokes = [
+            { color: "#786bfc", opacity: 0.24, width: 10 * weight + 1, blur: 16 },
+            { color: "#4d62dc", opacity: 0.84, width: 4.4 * weight + 0.55, blur: 0 },
+            { color: "#f9fdff", opacity: 1, width: 2.9 * weight + 0.25, blur: 0 },
+          ];
+          if (weight < 1) strokes.forEach((stroke) => {
+            const taper = ctx.createLinearGradient(...points[0], ...points.at(-1));
+            taper.addColorStop(0, stroke.color);
+            taper.addColorStop(0.58, stroke.color);
+            taper.addColorStop(1, `${stroke.color}00`);
+            stroke.color = taper;
+          });
+          return { path, length, strokes, delay };
+        }
+
+        const trunk = [[0.89, -0.05], [0.79, 0.14], [0.69, 0.22], [0.72, 0.28], [0.54, 0.41],
+          [0.48, 0.55], [0.35, 0.62], [0.37, 0.69], [0.19, 0.83], [0.12, 0.92], [-0.04, 1.04]];
+        const east = [trunk[2], [0.84, 0.29], [0.85, 0.36], [0.94, 0.43], [1.03, 0.59]];
+        const west = [trunk[4], [0.38, 0.40], [0.27, 0.47], [0.18, 0.52], [0.11, 0.63], [-0.02, 0.69]];
+        const south = [trunk[6], [0.52, 0.67], [0.55, 0.75], [0.68, 0.81], [0.72, 0.94]];
+        return [
+          channel(trunk, 1, 0),
+          channel(east, 0.46, 18),
+          channel(west, 0.55, 30),
+          channel(south, 0.42, 42),
+          channel([trunk[1], [0.69, 0.11], [0.62, 0.15], [0.52, 0.13]], 0.24, 14),
+          channel([east[2], [0.82, 0.47], [0.88, 0.54]], 0.2, 43),
+          channel([west[2], [0.25, 0.61], [0.16, 0.74], [0.20, 0.81]], 0.25, 51),
+          channel([south[2], [0.48, 0.84], [0.51, 0.94]], 0.19, 62),
+          channel([trunk[8], [0.14, 0.77], [0.05, 0.83]], 0.21, 54),
+        ];
+      }
 
       function resize() {
         width = window.innerWidth;
@@ -844,7 +897,7 @@
         canvas.width = width * dpr;
         canvas.height = height * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (lightning) lightning.bounds = stage.getBoundingClientRect();
+        if (lightning) lightning.channels = null;
         if (emitting) {
           const n = Math.round((width * height) / 9000);
           drops = d3.range(n).map(() => ({
@@ -864,48 +917,40 @@
 
       function drawLightning(now) {
         if (!lightning || now < lightning.at) return;
-        const progress = (now - lightning.at) / 360;
-        if (progress >= 1) {
+        const elapsed = now - lightning.at;
+        if (elapsed >= 480) {
           lightning = null;
           return;
         }
 
         lightningPlayed = true;
-        const { left, top, width, height } = lightning.bounds;
-        const length = Math.min(110, height * 0.32);
-        const x = left + width * 0.73;
-        const y = top + height * 0.08;
-        const fade = (1 - progress) ** 2;
+        lightning.channels ??= lightningChannels();
+        const fade = (1 - Math.max(0, elapsed - 65) / 415) ** 2;
+        const x = width * 0.5;
+        const y = height * 0.44;
 
         ctx.save();
-        ctx.beginPath();
-        ctx.rect(left, top, width, height);
-        ctx.clip();
-        const glow = ctx.createRadialGradient(x, y + length * 0.35, 0, x, y + length * 0.35, length * 1.2);
-        glow.addColorStop(0, "#f3f7ff");
-        glow.addColorStop(1, "#f3f7ff00");
-        ctx.globalAlpha = fade * 0.68;
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, Math.max(width, height) * 0.59);
+        glow.addColorStop(0, "#b3bcff");
+        glow.addColorStop(1, "#b3bcff00");
+        ctx.globalAlpha = fade * 0.28;
         ctx.fillStyle = glow;
-        ctx.fillRect(left, top, width, height);
-
-        ctx.beginPath();
-        bolt.forEach((branch) => {
-          branch.forEach(([dx, dy], i) => {
-            const px = x + dx * length;
-            const py = y + dy * length;
-            if (i === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
+        ctx.fillRect(0, 0, width, height);
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.shadowColor = "#685aff";
+        lightning.channels.forEach(({ path, length, strokes, delay }) => {
+          if (elapsed <= delay) return;
+          const grown = Math.min(1, (elapsed - delay) / 72);
+          ctx.setLineDash(grown < 1 ? [length * grown, length] : []);
+          strokes.forEach(({ color, opacity, width, blur }) => {
+            ctx.globalAlpha = fade * opacity;
+            ctx.strokeStyle = color;
+            ctx.shadowBlur = blur;
+            ctx.lineWidth = width;
+            ctx.stroke(path);
           });
         });
-        ctx.lineJoin = "round";
-        ctx.globalAlpha = fade * 0.62;
-        ctx.strokeStyle = "#8299c5";
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.globalAlpha = fade;
-        ctx.strokeStyle = "#ffffff";
-        ctx.lineWidth = 1.35;
-        ctx.stroke();
         ctx.restore();
       }
 
@@ -949,7 +994,7 @@
         }
         if (!on) lightning = null;
         else if (!emitting && !lightningPlayed) {
-          lightning = { at: performance.now() + 560, bounds: stage.getBoundingClientRect() };
+          lightning = { at: performance.now() + 560, channels: null };
         }
         emitting = on;
         if (!emitting || raf) return;
