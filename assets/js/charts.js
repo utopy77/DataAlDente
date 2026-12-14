@@ -716,6 +716,113 @@
     draw();
   };
 
+  charts.incomeProfiles = function (root, { d3, data, profileName, tip }) {
+    if (!data.incomeProfiles) return;
+    const { groups, tests } = data.incomeProfiles;
+    const color = new Map(data.mobility.profiles.map(({ id, color }) => [id, color]));
+    const highest = new Set([...groups].sort((a, b) => b.median - a.median).slice(0, 2).map(({ id }) => id));
+    const money = (value) => `$${value}k`;
+    const body = frame(root, {
+      title: "Household income across the five mobility profiles",
+      sub: "Each line spans the lowest to highest area estimate. Dots mark the cluster medians.",
+    });
+    let mode = "all";
+    let marks;
+    const select = segmented(body, "Clusters included in the test", [
+      ["all", "All five"], ["restricted", "Exclude 2 and 4"],
+    ], (next) => {
+      mode = next;
+      paintTest();
+    }, { slide: true });
+    const status = el("p", "analysis-stat");
+    status.setAttribute("role", "status");
+    const plot = el("div");
+    body.append(status, plot);
+
+    function paintTest() {
+      const { h, p } = tests[mode];
+      select(mode);
+      status.textContent = `${mode === "all" ? "Kruskal–Wallis" : "Exploratory test"} · H = ${h.toFixed(1)} · p = ${p.toFixed(4)}`;
+      if (marks) marks.classed("is-excluded", ({ id }) => mode === "restricted" && highest.has(id));
+    }
+
+    responsive(plot, (width) => {
+      const left = 68, right = width - 47, top = 18, rowHeight = 32;
+      const bottom = top + groups.length * rowHeight, height = bottom + 31;
+      const x = d3.scaleLinear().domain([0, d3.max(groups, (row) => row.high)]).nice(3).range([left, right]);
+      const svg = svgIn(d3, plot, width, height, "Lowest, median and highest household income estimates for each of the five mobility clusters.");
+      x.ticks(3).forEach((tick) => {
+        svg.append("line").attr("class", "grid").attr("x1", x(tick)).attr("x2", x(tick)).attr("y1", top).attr("y2", bottom);
+        svg.append("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", x(tick))
+          .attr("y", bottom + 18).text(money(tick));
+      });
+      marks = svg.selectAll("g.income-range").data(groups, ({ id }) => id).join("g")
+        .attr("class", "income-range").attr("transform", (_, i) => `translate(0,${top + (i + 0.5) * rowHeight})`);
+      marks.append("text").attr("class", "strong").attr("dy", "0.33em").text(({ id }) => `Cluster ${id}`);
+      marks.append("line").attr("class", "line chart-trace").attr("pathLength", 1)
+        .attr("stroke", ({ id }) => color.get(id)).attr("x1", ({ low }) => x(low)).attr("x2", ({ high }) => x(high));
+      marks.append("circle").attr("class", "ring chart-endpoint").attr("r", 5)
+        .attr("cx", ({ median }) => x(median)).attr("fill", ({ id }) => color.get(id));
+      marks.append("text").attr("class", "strong chart-endpoint").attr("text-anchor", "end").attr("dy", "0.33em")
+        .attr("x", width).text(({ median }) => money(median));
+      marks.append("rect").attr("class", "hit").attr("x", 0).attr("y", -rowHeight / 2).attr("width", width).attr("height", rowHeight)
+        .on("pointermove", (event, row) => tip.show(
+          `<strong>Cluster ${row.id} · ${profileName(row.id)}</strong><br>${row.count} ${row.count === 1 ? "area" : "areas"} · Median ${money(row.median)}<br>Range ${money(row.low)}–${money(row.high)}`,
+          event,
+        )).on("pointerleave", tip.hide);
+      paintTest();
+    });
+    revealPlot(plot);
+    tableView(root, [{
+      columns: [{ label: "Cluster" }, { label: "Areas", num: true }, { label: "Lowest", num: true },
+        { label: "Median", num: true }, { label: "Highest", num: true }],
+      rows: groups.map(({ id, count, low, median, high }) => [id, count, money(low), money(median), money(high)]),
+    }]);
+  };
+
+  charts.stationNearby = function (root, ride) {
+    const nearby = ride.data.stationAvailability?.nearby;
+    if (!nearby) return;
+    const body = frame(root, {
+      title: "Trips at nearby stations",
+      sub: "Trips per hour within 500 m, averaged across matched station hours.",
+    });
+    body.appendChild(el("div", "chart__legend",
+      '<span class="legend-item"><span class="legend-swatch is-blue"></span>Available</span>' +
+      '<span class="legend-item"><span class="legend-swatch is-orange"></span>Empty or full</span>'));
+    const plot = el("div");
+    body.appendChild(plot);
+    comparisonBars(plot, nearby.map((row) => ({ ...row, label: row.trips })), [
+      { id: "availableRate", label: "When available", color: "blue" },
+      { id: "conditionRate", label: "When empty or full", color: "orange" },
+    ], { max: Math.ceil(ride.d3.max(nearby, (row) => row.conditionRate)), format: (value) => value.toFixed(2) });
+
+    const table = el("div", "table-view station-table");
+    table.appendChild(dataTable({
+      columns: [{ label: "Nearby trips" }, { label: "Condition" }, { label: "In condition", num: true }, { label: "When available", num: true }],
+      rows: nearby.map(({ trips, condition, availableRate, conditionRate }) =>
+        [trips, condition === "empty" ? "Empty" : "Full", conditionRate.toFixed(3), availableRate.toFixed(3)]),
+    }));
+    body.appendChild(table);
+  };
+
+  charts.stationProfiles = function (root, { d3, data }) {
+    const counts = data.stationAvailability?.summary;
+    if (!counts) return;
+    const integer = d3.format(",");
+    const body = frame(root, {
+      title: `${integer(counts.pairsAfter)} of ${integer(counts.pairsBefore)} area pairs stayed together`,
+      sub: `Both runs cover the same ${counts.areas} community areas.`,
+    });
+    const table = el("div", "table-view station-table");
+    table.appendChild(dataTable({
+      columns: [{ label: "Trips included" }, { label: "Count", num: true }],
+      rows: [["Availability known at both ends", integer(counts.knownTrips)],
+        ["Both stations available", integer(counts.availableTrips)]],
+    }));
+    body.appendChild(table);
+  };
+
   charts.rain = function (root, ride) {
     const { d3, data, tip } = ride;
     const titles = { "Overall": "All hours", "Weekday rush": "Weekday rush hours", "Weekend same hours": "The same hours on weekends" };

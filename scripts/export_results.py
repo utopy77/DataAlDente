@@ -190,26 +190,39 @@ def rain_area_results(figure, geometry, expected_count):
     return result
 
 
+def cluster_groups(figure):
+    return {
+        int(trace["name"]): (trace["colorscale"][0][1], array(trace["locations"]))
+        for trace in figure["data"] if trace["name"] != "No data"
+    }
+
+
+def cluster_membership(groups):
+    membership = {}
+    for group, (_, members) in groups.items():
+        for area in members:
+            if area in membership:
+                raise ValueError(f"Area {area} belongs to more than one mobility profile")
+            membership[area] = group
+    return membership
+
+
 def mobility_results(cells, area_ids):
     pca_cell = "a19e2eed"
     pca, = output(cells, pca_cell, "application/vnd.plotly.v1+json")["data"]
     variance = re.search(r"Variance explained by the first two PCs: ([\d.]+)%", output(cells, pca_cell, "stream"))
     cluster_cell = "8d613fc4"
-    cluster_map = output(cells, cluster_cell, "application/vnd.plotly.v1+json")["data"]
+    groups = cluster_groups(output(cells, cluster_cell, "application/vnd.plotly.v1+json"))
     medians = table(cells, cluster_cell)
     windows = ["weekday_morning_rush", "weekday_evening_rush", "friday_saturday_night", "weekend_afternoon"]
-    membership = {}
+    membership = cluster_membership(groups)
     profiles = []
-    for trace in cluster_map:
-        if trace["name"] == "No data":
-            continue
-        group = int(trace["name"])
-        members = array(trace["locations"])
+    for group, (color, members) in groups.items():
         row = medians[str(group)]
         if len(members) != int(row["Areas"]):
             raise ValueError(f"The map and the profile table disagree on the size of cluster {group}")
         profiles.append({
-            "id": group, "color": trace["colorscale"][0][1], "count": len(members),
+            "id": group, "color": color, "count": len(members),
             "medians": {
                 window: {
                     "netFlow": float(row[f"net_flow_{window}"]),
@@ -219,11 +232,6 @@ def mobility_results(cells, area_ids):
                 for window in windows
             },
         })
-        for area in members:
-            if area in membership:
-                raise ValueError(f"Area {area} belongs to more than one mobility profile")
-            membership[area] = group
-
     pca_areas = array(pca["customdata"])
     if sorted(pca_areas) != sorted(membership) or set(membership) != set(area_ids):
         raise ValueError("The saved PCA and mobility maps cover different community areas")
@@ -242,6 +250,50 @@ def mobility_results(cells, area_ids):
     if len(profiles) not in {row["k"] for row in silhouette}:
         raise ValueError("The silhouette table is missing the selected mobility group count")
     return {"varianceExplained": float(variance[1]), "profiles": profiles, "areas": points, "silhouette": silhouette}
+
+
+def income_profile_results(cells, mobility):
+    cell = "a524296c"
+    rows = [
+        {"id": int(group), "count": int(row["areas"]),
+         "low": float(row["lowest"]), "median": float(row["median"]), "high": float(row["highest"])}
+        for group, row in table(cells, cell).items() if group.isdecimal()
+    ]
+    sizes = {profile["id"]: profile["count"] for profile in mobility["profiles"]}
+    if {row["id"]: row["count"] for row in rows} != sizes:
+        raise ValueError("The income and mobility tables have different cluster sizes")
+    all_groups, restricted = [
+        {"h": float(h), "p": float(p)}
+        for h, p in re.findall(r"Kruskal-Wallis: H = ([\d.]+), p = ([\d.]+)", output(cells, cell, "stream"))
+    ]
+    return {"groups": rows, "tests": {"all": all_groups, "restricted": restricted}}
+
+
+def station_results(cells, mobility):
+    nearby = [
+        {"trips": row["Trips at nearby stations"], "condition": row["Condition"],
+         "conditionRate": float(row["Trips/hour in condition"]), "availableRate": float(row["Trips/hour when available"]),
+         "difference": float(row["Difference in trips/hour"])}
+        for row in table(cells, "18cac9141365ec34").values()
+    ]
+    counts = table(cells, "cebf60d7c6eac674")
+    summary = {
+        "knownTrips": int(counts["Trips with snapshots at both ends"]["Count"]),
+        "availableTrips": int(counts["Trips with bikes and docks at both ends"]["Count"]),
+        "areas": int(counts["Areas in both runs"]["Count"]),
+        "pairsBefore": int(counts["Pairs grouped together before"]["Count"]),
+        "pairsAfter": int(counts["Pairs still grouped together"]["Count"]),
+    }
+    maps = [item["data"]["application/vnd.plotly.v1+json"] for item in cells["b6f76b63fcb41f73"]["outputs"]]
+    known, available = [cluster_membership(cluster_groups(figure)) for figure in maps]
+    original = {area["id"]: area["profile"] for area in mobility["areas"]}
+    if original.keys() != known.keys() or known.keys() != available.keys() or len(available) != summary["areas"]:
+        raise ValueError("The three station availability maps cover different community areas")
+    if known != available or summary["pairsBefore"] != summary["pairsAfter"]:
+        raise ValueError("The availability runs no longer match; update the comparison in the story")
+    changes = {area: {"original": original[area], "available": profile} for area, profile in available.items()
+               if original[area] != profile}
+    return {"nearby": nearby, "summary": summary, "changes": changes}
 
 
 def export(notebook):
@@ -314,6 +366,7 @@ def export(notebook):
         for measure, row in correlations.items()
     ]
 
+    mobility = mobility_results(cells, area_ids)
     data = {
         "_about": "Saved outputs from results.ipynb. See scripts/export_results.py.",
         "trips": {
@@ -325,7 +378,9 @@ def export(notebook):
         "flow": flow,
         "rain": rain,
         "income": income,
-        "mobility": mobility_results(cells, area_ids),
+        "mobility": mobility,
+        "incomeProfiles": income_profile_results(cells, mobility),
+        "stationAvailability": station_results(cells, mobility),
     }
     figures = {
         "weekly-flows.png": output(cells, "1134eb1c", "image/png"),

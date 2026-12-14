@@ -247,14 +247,52 @@ We can group 45 of Chicago’s 77 community areas using the recorded trips. The 
 
 </section>
 
-<section class="stop stop--draft" id="incomeProfiles" data-stop="incomeProfiles" markdown="1">
+<section class="stop" id="incomeProfiles" data-stop="incomeProfiles" markdown="1">
 
 ## Income and Profiles
 
+18:30. All this cycling is starting to make you tired, so before the final stretch you stop for dinner in Little Italy, on the Near West Side. The restaurants are busy, and the streets feel more affluent than some of those you rode through earlier. It makes you wonder whether the mobility profiles you found also reflect differences in income across Chicago.
+{: .ride-there}
+
+We compared the five mobility clusters with the estimated household income of each community area. The **Kruskal–Wallis test** ranks the area incomes and checks whether those ranks differ across clusters. Since some groups contain very few areas, we estimated the p-value by shuffling incomes between groups 100,000 times while keeping the group sizes fixed.
+
+<div class="chart" data-chart="incomeProfiles"></div>
+
+Clusters 4 and 2 have the highest median incomes, at about $105,000 and $97,000 respectively. Near West Side is in Cluster 2. Across all five groups, the test gives **p = 0.0002**. Some groups are small. Cluster 4 contains two areas, and Cluster 3 contains only North Lawndale.
+
+When we remove the two groups with the highest medians, the differences are much weaker (**p = 0.0399**). We chose which groups to remove after seeing the results, and one of the three remaining groups contains just one area, so we treat this comparison as exploratory.
+
 </section>
 
-<section class="stop stop--draft" id="stations" data-stop="stations" markdown="1">
+<section class="stop" id="stations" data-stop="stations" markdown="1">
 
 ## Station Availability
+
+20:30. It’s finally time to dock your bike. You ride back toward Lake View, where your journey began, and spot a Divvy station. As you get closer, you realize every dock is full. The app shows an open dock a little farther north, in Uptown. How often do riders face a detour like this?
+{: .ride-there}
+
+We look at two situations. Riders arriving at a full station may have to return their bike nearby. Riders arriving at an empty station may have to pick up a bike elsewhere. A station is **empty** if it has no bikes, **full** if it has no free docks, and **available** if it has at least one bike and one free dock. For each hour, we use the latest usable snapshot from the 15 minutes leading up to and including the start of that hour. We skip out-of-service snapshots, records with zero bikes and zero free docks, and local times we can’t resolve during clock changes.
+
+We count trips at other stations within 500 metres in a straight line. We compare the same station at the same hour and on the same weekday, within the same month and year. For example, we might compare two Mondays at 08:00 in June 2018, one when the station was empty and one when it was available. We keep groups where both conditions occurred, calculate the difference for each group, and average those differences.
+
+<div class="chart" data-chart="stationNearby"></div>
+
+Nearby stations saw about **0.66 more departures per hour** when a station was empty and **0.67 more returns per hour** when it was full. A busy period can change availability and increase trips nearby at the same time, so these averages alone can’t tell us whether individual riders switched stations.
+
+### Do the mobility profiles change?
+
+We run the same five-cluster analysis twice. The first run includes all trips with availability snapshots at both ends, including full or empty stations. The second keeps only trips for which both stations had a bike and a free dock at the start of their respective hours. We use the same 45 areas and the same 12 features in both runs.
+
+<div class="chart" data-chart="stationProfiles"></div>
+
+<div class="map-overview-entry">
+  <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>Compare the profiles on the map</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
+</div>
+
+The two availability runs produce the same groups. All 388 pairs of areas grouped together in the first run are still together in the second. Compared with the original profiles from the full trip dataset, only Hermosa moves, joining North Lawndale in Cluster 3. That small group is sensitive to which trips we include. The broader mobility patterns hold up when we account for station availability.
+{: data-map-overview-resume=""}
+
+You find an open dock in Uptown and click the bike into place. The ride is over, and there’s still plenty of Chicago left to explore.
+{: .ride-there data-map-overview-end=""}
 
 </section>

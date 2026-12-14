@@ -302,11 +302,26 @@
     const profileNames = ["Morning departures", "Lower transition entropy", "Evening hubs", "North Lawndale", "Morning hubs"];
     const profiles = new Map((data.mobility?.profiles || []).map((profile) => [profile.id, profile]));
     const areaProfiles = new Map((data.mobility?.areas || []).map(({ id, profile }) => [id, profile]));
+    const stationChanges = Object.entries(data.stationAvailability?.changes || {});
+    const availableProfiles = new Map(areaProfiles);
+    stationChanges.forEach(([id, { available }]) => availableProfiles.set(Number(id), available));
     const noDataSwatch = (caption) => `<span class="legend-item"><span class="legend-swatch is-land"></span>${caption}</span>`;
     const cityLook = (fill, tip, legend) => ({
       fill, tip, labels: [], outline: [],
       legend: `${legend}<p class="map-overview-selection" data-map-overview-selection role="status" hidden></p>`,
     });
+
+    function profileLook(membership, { title = "Mobility profiles", note = "", outline = [], name = (id) => profileNames[id] } = {}) {
+      const items = [...profiles.values()].map(({ id, color }) =>
+        `<span class="legend-item" data-profile-legend="${id}"><span class="legend-swatch" style="background:${color}"></span>${name(id)}</span>`);
+      const look = cityLook(
+        (id) => profiles.get(membership.get(id))?.color || "var(--land)",
+        (id) => membership.has(id) ? name(membership.get(id)) : "Outside the analysis",
+        `<div class="legend-title">${title}</div>
+          <div class="map-profile-legend">${items.join("")}${noDataSwatch("Outside the analysis")}</div>${note}`,
+      );
+      return { ...look, outline };
+    }
     const MAP_STATES = {
       hero: () => ({}),
 
@@ -371,16 +386,20 @@
         );
       },
 
-      groups: (mode) => {
-        if (mode !== "city" || !profiles.size) return {};
-        const items = [...profiles.values()].map(({ id, color }) =>
-          `<span class="legend-item" data-profile-legend="${id}"><span class="legend-swatch" style="background:${color}"></span>${profileNames[id]}</span>`);
-        return cityLook(
-          (id) => profiles.get(areaProfiles.get(id))?.color || "var(--land)",
-          (id) => profileNames[areaProfiles.get(id)] || "Outside the analysis",
-          `<div class="legend-title">Mobility profiles</div>
-            <div class="map-profile-legend">${items.join("")}${noDataSwatch("Outside the analysis")}</div>`,
-        );
+      groups: (mode) => mode === "city" && profiles.size ? profileLook(areaProfiles) : {},
+
+      stations: (mode) => {
+        if (!mode) return { stations: true };
+        const filtered = mode === "available";
+        const outline = stationChanges.map(([id]) => Number(id));
+        const changes = stationChanges.map(([id, { original, available }]) =>
+          `${escapeHtml(displayName(Number(id)))} · Cluster ${filtered ? available : original}`).join("<br>");
+        return profileLook(filtered ? availableProfiles : areaProfiles, {
+          title: filtered ? "Both stations available" : "Original mobility profiles",
+          note: changes ? `<p class="station-profile-note">${changes}</p>` : "",
+          outline,
+          name: (id) => `Cluster ${id}`,
+        });
       },
     };
 
@@ -498,6 +517,8 @@
       if (!selected) return;
       selected.hidden = pickedArea == null;
       if (!selected.hidden) selected.textContent = `${displayName(pickedArea)} · ${look.tip(pickedArea)}`;
+      const stationNote = legendEl.querySelector(".station-profile-note");
+      if (stationNote) stationNote.hidden = !selected.hidden;
     }
 
     function applyLook(key) {
@@ -711,7 +732,7 @@
         overview.action.textContent = "Close neighborhood map";
       }
       overviewControls.hidden = !overview;
-      overviewOptions.forEach(({ group }, key) => { group.hidden = !rainAvailable || key !== overview?.key; });
+      overviewOptions.forEach(({ group }, key) => { group.hidden = !availableOverviews[key] || key !== overview?.key; });
       stage.classList.toggle("is-map-overview", Boolean(overview));
       svg.attr("data-map-overview", overview?.key || null).attr("aria-label", overview?.mapLabel || routeMapLabel);
       pickedArea = null;
@@ -1047,6 +1068,7 @@
       rain: rainAvailable,
       income: data.areas.length > 0,
       groups: profiles.size > 0,
+      stations: Boolean(data.stationAvailability && profiles.size),
     };
     const overviewEntries = new Map();
     stops.forEach(({ key, el }) => {

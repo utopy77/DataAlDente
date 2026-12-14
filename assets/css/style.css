@@ -289,6 +289,8 @@ html.reduced .bike__halo { animation: none; }
 .map[data-map-overview="groups"] .area,
 .map[data-map-overview="groups"] .area.is-picked { stroke: #fff; }
 .map[data-map-overview="groups"] .area.is-profile-muted { fill-opacity: 0.24; }
+.map[data-map-overview="stations"] .area.is-outlined { stroke: var(--ink); stroke-width: 1.6px; }
+.station-profile-note { margin: 0.3rem 0 0; color: var(--ink); font-weight: 600; }
 [data-map-overview-resume], [data-map-overview-end] { scroll-margin-top: 1.5rem; }
 
 .map-error { position: absolute; inset: auto 1.25rem 4rem; font: 0.9rem var(--sans); color: var(--muted); }
@@ -515,6 +517,10 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .profile-results th.num, .profile-results td.num { padding-left: 0.22rem; }
 .profile-results .controls { margin: 0.35rem 0 0.65rem; }
 .profile-result-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.25rem; }
+.income-range { transition: opacity 0.24s ease; }
+.income-range.is-excluded { opacity: 0.34; }
+.stop p.analysis-stat { margin: 0 0 0.4rem; font: 0.76rem/1.4 var(--mono); color: var(--muted); }
+.station-table table { font-size: 0.78rem; line-height: 1.4; }
 
 .tip {
   position: fixed; z-index: 40; left: 0; top: 0; pointer-events: none;
@@ -688,6 +694,10 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
   .hero .lede { font-size: 1.15rem; }
   .stop { min-height: 58vh; min-height: 58svh; padding-block: 3.2rem 5rem; scroll-margin-top: 42vh; scroll-margin-top: 42svh; }
   .panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.75rem; }
+}
+
+@media (max-width: 430px) {
+  .map-overview-controls [data-overview-options="stations"] button { padding-inline: 0.38rem; }
 }
 
 @media print {

@@ -803,6 +803,86 @@
       }
     ]
   },
+  "incomeProfiles": {
+    "groups": [
+      {
+        "id": 3,
+        "count": 1,
+        "low": 29.0,
+        "median": 29.0,
+        "high": 29.0
+      },
+      {
+        "id": 1,
+        "count": 12,
+        "low": 26.0,
+        "median": 35.0,
+        "high": 60.0
+      },
+      {
+        "id": 0,
+        "count": 26,
+        "low": 23.0,
+        "median": 49.0,
+        "high": 117.0
+      },
+      {
+        "id": 2,
+        "count": 4,
+        "low": 82.0,
+        "median": 97.0,
+        "high": 117.0
+      },
+      {
+        "id": 4,
+        "count": 2,
+        "low": 99.0,
+        "median": 105.0,
+        "high": 112.0
+      }
+    ],
+    "tests": {
+      "all": {
+        "h": 17.4,
+        "p": 0.0002
+      },
+      "restricted": {
+        "h": 5.4,
+        "p": 0.0399
+      }
+    }
+  },
+  "stationAvailability": {
+    "nearby": [
+      {
+        "trips": "Departures",
+        "condition": "empty",
+        "conditionRate": 7.41,
+        "availableRate": 6.75,
+        "difference": 0.661
+      },
+      {
+        "trips": "Returns",
+        "condition": "full",
+        "conditionRate": 5.861,
+        "availableRate": 5.193,
+        "difference": 0.668
+      }
+    ],
+    "summary": {
+      "knownTrips": 18100503,
+      "availableTrips": 15959079,
+      "areas": 45,
+      "pairsBefore": 388,
+      "pairsAfter": 388
+    },
+    "changes": {
+      "20": {
+        "original": 1,
+        "available": 3
+      }
+    }
+  },
   "rhythms": {
     "netFlow": {
       "7": [
