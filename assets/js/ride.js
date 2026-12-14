@@ -238,6 +238,23 @@
           <span class="legend-item"><span class="legend-swatch is-dot"></span>station</span></div>`,
       }),
 
+      rhythms: (arg) => {
+        const hour = arg == null ? 104 : Number(arg);
+        const series = data.rhythms.netFlow;
+        const land = cssVar("--land");
+        return {
+          fill: (id) => {
+            const value = series[id]?.[hour];
+            if (value == null) return null;
+            const color = cssVar(value >= 0 ? "--blue" : "--orange");
+            return d3.interpolateRgb(land, color)(clamp(Math.abs(value) / 0.45, 0, 1));
+          },
+          legend: `<div class="legend-items">
+            <span class="legend-item"><span class="legend-swatch is-blue"></span>Net arrivals</span>
+            <span class="legend-item"><span class="legend-swatch is-orange"></span>Net departures</span></div>`,
+        };
+      },
+
       flow: (arg) => {
         const period = arg === "evening" ? "evening" : "morning";
         const share = new Map(data.flow.map((row) => [row.id, row[`model_${period}`]]));

@@ -6,7 +6,11 @@ import json
 import re
 import struct
 from html import unescape
+from io import BytesIO
 from pathlib import Path
+from statistics import median
+
+from PIL import Image
 
 
 SITE = Path(__file__).resolve().parents[1]
@@ -39,6 +43,81 @@ def array(data):
             "<" + formats[data["dtype"]], base64.b64decode(data["bdata"])
         )
     ]
+
+
+def png_bytes(content):
+    return base64.b64decode("".join(content))
+
+
+def trace_curve(image, box, color, count, zero_y, units_per_pixel, digits, *, ignore=None):
+    """Read plotted samples from the saved image when the notebook only displays the figure."""
+    left, top, right, bottom = box
+    pixels = image.load()
+    samples = []
+    # Antialiasing reduces saturation. Channel differences preserve the curve's hue.
+    target = (color[0] - color[1], color[1] - color[2])
+    magnitude = target[0] ** 2 + target[1] ** 2
+
+    def matches(pixel):
+        rg, gb = pixel[0] - pixel[1], pixel[1] - pixel[2]
+        strength = (rg * target[0] + gb * target[1]) / magnitude
+        return strength > 0.27 and abs(rg * target[1] - gb * target[0]) < 0.025 * magnitude
+
+    for hour in range(count):
+        column = round(left + (right - left) * hour / (count - 1))
+        for offset in (0, -1, 1, -2, 2, -3, 3, -4, 4):
+            x = column + offset
+            hits = [
+                y for y in range(top, bottom + 1)
+                if left <= x <= right
+                and not (ignore and ignore[0] <= x <= ignore[2] and ignore[1] <= y <= ignore[3])
+                and matches(pixels[x, y])
+            ]
+            if hits:
+                value = (zero_y - median(hits)) * units_per_pixel
+                samples.append(round(value, digits))
+                break
+        else:
+            samples.append(None)
+
+    # Near a crossing or the horizontal axis the source image can hide one line.
+    # Only bridge short interior gaps with visible samples on both sides.
+    visible = [index for index, value in enumerate(samples) if value is not None]
+    if not visible or visible[0] != 0 or visible[-1] != count - 1:
+        raise ValueError("A curve endpoint is missing; check the figure calibration")
+    for before, after in zip(visible, visible[1:]):
+        span = after - before
+        if span > 5:
+            raise ValueError("A long stretch of a curve is missing; check the figure calibration")
+        for index in range(before + 1, after):
+            fraction = (index - before) / span
+            samples[index] = round(samples[before] + fraction * (samples[after] - samples[before]), digits)
+    return samples
+
+
+def rhythm_results(figures):
+    weekly = Image.open(BytesIO(png_bytes(figures["weekly-flows.png"]))).convert("RGB")
+    riders = Image.open(BytesIO(png_bytes(figures["rider-profiles.png"]))).convert("RGB")
+    if weekly.size != (1293, 537) or riders.size != (1418, 490):
+        raise ValueError("The rhythm figures changed size; check the axis calibration")
+
+    blue, orange = (37, 125, 224), (244, 114, 48)
+    flow = {
+        area: trace_curve(weekly, (89, 35, 1282, 456), color, 168, 245.8, 1 / 211.5, 2)
+        for area, color in ((7, orange), (32, blue))
+    }
+    profiles = {}
+    for period, left, right in (("weekday", 81, 733), ("weekend", 756, 1407)):
+        # The legend sits inside the weekday plot. Its swatches are not data.
+        ignore = (590, 91, 631, 123) if period == "weekday" else None
+        profiles[period] = {
+            rider: trace_curve(
+                riders, (left, 76, right, 431), color, 24, 432, 1000 / (432 - 115), -1,
+                ignore=ignore,
+            )
+            for rider, color in (("Customer", blue), ("Subscriber", orange))
+        }
+    return {"netFlow": flow, "riderProfiles": profiles}
 
 
 def export(notebook):
@@ -127,12 +206,13 @@ def export(notebook):
         "weekly-flows.png": output(cells, "1134eb1c", "image/png"),
         "rider-profiles.png": output(cells, "2245fc2d", "image/png"),
     }
+    data["rhythms"] = rhythm_results(figures)
     rain_figures = [item["data"]["image/png"] for item in cells["fdcbb7864127a02d"]["outputs"]]
     figures["rain-by-area.png"] = rain_figures[1]
     figure_dir = SITE / "assets/figures"
     figure_dir.mkdir(exist_ok=True)
     for filename, content in figures.items():
-        (figure_dir / filename).write_bytes(base64.b64decode("".join(content)))
+        (figure_dir / filename).write_bytes(png_bytes(content))
     (data_dir / "story_data.json").write_text(json.dumps(data, indent=2) + "\n")
 
 

@@ -109,6 +109,155 @@
     });
   }
 
+  const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const CLOCK = new Intl.DateTimeFormat("en-US", { hour: "numeric", timeZone: "UTC" });
+  const hourLabel = (hour) => CLOCK.format(Date.UTC(2020, 0, 1, hour));
+
+  function horizontalGrid(svg, scale, ticks, left, right, format, emphasis = 0) {
+    ticks.forEach((value) => {
+      const y = scale(value);
+      svg.append("line").attr("class", value === emphasis ? "axis" : "grid")
+        .attr("x1", left).attr("x2", right).attr("y1", y).attr("y2", y);
+      svg.append("text").attr("class", "tick-label").attr("text-anchor", "end")
+        .attr("x", left - 6).attr("y", y).attr("dy", "0.33em").text(format(value));
+    });
+  }
+
+  charts.rhythms = function (root, ride) {
+    const { d3, data } = ride;
+    const series = [7, 32].map((id) => ({ id, name: ride.displayName(id), values: data.rhythms.netFlow[id] }));
+    const body = frame(root, {
+      title: "When the Loop fills, Lincoln Park empties",
+      sub: "Typical week, 2013–2019. Above zero, more bikes arrive than leave.",
+    });
+    const controls = el("div", "rhythm-controls");
+    const label = el("label");
+    const time = el("span", "rhythm-time");
+    const slider = el("input");
+    Object.assign(slider, { type: "range", min: 0, max: 167, step: 1 });
+    slider.setAttribute("aria-label", "Hour of the week");
+    label.append(time, slider);
+    controls.appendChild(label);
+    const plot = el("div", "rhythm-plot");
+    const status = el("p", "rhythm-status");
+    const source = el("a", "chart-source", "Notebook figure");
+    source.href = root.dataset.source;
+    body.append(controls, status, plot, source);
+
+    let hour = 4 * 24 + 8;
+    let moveCursor = () => {};
+    function selectHour(value, updateMap = true) {
+      hour = value;
+      slider.value = hour;
+      const stamp = `${DAYS[Math.floor(hour / 24)]} · ${hourLabel(hour % 24)}`;
+      time.textContent = stamp;
+      slider.setAttribute("aria-valuetext", stamp);
+      status.textContent = series.map(({ name, values }) => {
+        const flow = values[hour];
+        const direction = Math.abs(flow) < 0.03 ? "roughly balanced" : flow > 0 ? "net arrivals" : "net departures";
+        return `${name}: ${direction}`;
+      }).join(" · ");
+      moveCursor();
+      if (updateMap) ride.setLook(`rhythms-${hour}`);
+    }
+    slider.addEventListener("input", () => selectHour(Number(slider.value)));
+    ride.onLook((key) => {
+      if (key === "rhythms") ride.setLook(`rhythms-${hour}`);
+    });
+
+    responsive(plot, (width) => {
+      const left = 42;
+      const right = width - 10;
+      const height = 272;
+      const x = d3.scaleLinear().domain([0, 167]).range([left, right]);
+      const svg = svgIn(d3, plot, width, height, "Normalized net bike flow by hour of the week, shown separately for Lincoln Park and the Loop.");
+      const selected = [];
+      series.forEach(({ name, values }, index) => {
+        const top = 26 + index * 121;
+        const bottom = top + 96;
+        const y = d3.scaleLinear().domain([-0.5, 0.5]).range([bottom, top]);
+        svg.append("rect").attr("class", "rhythm-weekend")
+          .attr("x", x(120)).attr("y", top).attr("width", right - x(120)).attr("height", bottom - top);
+        horizontalGrid(svg, y, [-0.5, 0, 0.5], left, right, d3.format(".0%"));
+        for (let day = 1; day < 7; day += 1) {
+          svg.append("line").attr("class", "grid").attr("x1", x(day * 24)).attr("x2", x(day * 24))
+            .attr("y1", top).attr("y2", bottom);
+        }
+        svg.append("text").attr("class", "strong").attr("x", left).attr("y", top - 9).text(name);
+        svg.append("path").attr("class", "line s-blue").attr("d", d3.line()
+          .x((_, i) => x(i)).y(y)(values));
+        const guide = svg.append("line").attr("class", "s-ink rhythm-guide")
+          .attr("y1", top).attr("y2", bottom);
+        const dot = svg.append("circle").attr("class", "f-blue ring").attr("r", 4.5);
+        selected.push({ guide, dot, y, values });
+      });
+      DAYS.forEach((day, i) => svg.append("text").attr("x", x(i * 24 + 11.5)).attr("y", height - 8)
+        .attr("text-anchor", "middle").text(day));
+      moveCursor = () => selected.forEach(({ guide, dot, y, values }) => {
+        guide.attr("x1", x(hour)).attr("x2", x(hour));
+        dot.attr("cx", x(hour)).attr("cy", y(values[hour]));
+      });
+      svg.append("rect").attr("class", "hit").attr("x", left).attr("width", right - left).attr("height", height)
+        .on("pointermove pointerdown", (event) => {
+          if (event.type === "pointermove" && event.pointerType !== "mouse") return;
+          const position = Math.round(x.invert(d3.pointer(event, svg.node())[0]));
+          const next = Math.max(0, Math.min(167, position));
+          if (next !== hour) selectHour(next);
+        });
+      moveCursor();
+    });
+    selectHour(hour, false);
+  };
+
+  charts.riderProfiles = function (root, { d3, data }) {
+    const body = frame(root, {
+      title: "When Subscribers and Customers ride",
+      sub: "Approximate average trips per hour of the day, 2013–2019.",
+    });
+    let period = "weekday";
+    let drawProfile = () => {};
+    const select = segmented(body, "Type of day", [["weekday", "Weekdays"], ["weekend", "Weekends"]], (key) => {
+      period = key;
+      select(key);
+      drawProfile();
+    });
+    const legend = el("div", "chart__legend", Object.entries(RIDERS).map(([name, color]) =>
+      `<span class="legend-item"><span class="legend-swatch is-${color}"></span>${name}s</span>`).join(""));
+    const plot = el("div", "rhythm-plot");
+    const source = el("a", "chart-source", "Notebook figure");
+    source.href = root.dataset.source;
+    body.append(legend, plot, source);
+    select(period);
+
+    responsive(plot, (width) => {
+      const height = 205;
+      const left = 43;
+      const right = width - 10;
+      const top = 10;
+      const bottom = height - 28;
+      const x = d3.scaleLinear().domain([0, 23]).range([left, right]);
+      const y = d3.scaleLinear().domain([0, 1150]).range([bottom, top]);
+      drawProfile = () => {
+        const svg = svgIn(d3, plot, width, height, `Approximate hourly trips on ${period}s, by rider type.`);
+        horizontalGrid(svg, y, [0, 250, 500, 750, 1000], left, right, d3.format(","));
+        [0, 6, 12, 18].forEach((hour) => svg.append("text")
+          .attr("text-anchor", "middle").attr("x", x(hour)).attr("y", height - 7).text(hourLabel(hour)));
+        const line = d3.line().x((_, i) => x(i)).y(y);
+        Object.entries(RIDERS).forEach(([name, color]) => {
+          const values = data.rhythms.riderProfiles[period][name];
+          svg.append("path").attr("class", `line s-${color}`).attr("d", line(values));
+          if (period === "weekday" && name === "Subscriber") {
+            [8, 17].forEach((hour) => {
+              svg.append("circle").attr("class", `f-${color} ring`).attr("r", 4.5)
+                .attr("cx", x(hour)).attr("cy", y(values[hour]));
+            });
+          }
+        });
+      };
+      drawProfile();
+    });
+  };
+
   charts.flow = function (root, ride) {
     const series = [
       { id: "model", label: "Modeled bike share", color: "blue" },

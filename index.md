@@ -57,11 +57,11 @@ Here, <var>A</var> is the number of arrivals and <var>D</var> the number of depa
 
 Over a typical week, flows in Lincoln Park and the Loop are almost opposite, especially on weekdays. Around 8 AM, Lincoln Park loses bikes and the Loop gains them. Around 5 PM, the pattern reverses. This suggests that commuting plays an important role in Divvy use.
 
-{% include figure.html src="/assets/figures/weekly-flows.png" width="1293" height="537" alt="Weekly normalized net flow in Lincoln Park, the Loop and Hyde Park. Weekday peaks in Lincoln Park and the Loop generally point in opposite directions. Hyde Park stays closer to zero." %}
+<div class="chart rhythm-chart" data-chart="rhythms" data-source="{{ '/assets/figures/weekly-flows.png' | relative_url }}"></div>
 
 To explore this idea, we compared hourly ride counts for Subscribers and Customers, Divvy’s term for casual riders. On weekdays, Subscribers show two clear peaks, around 8 AM and 5 PM. On weekends, both rider types follow more similar patterns, with most activity around the middle of the day.
 
-{% include figure.html src="/assets/figures/rider-profiles.png" width="1418" height="490" alt="Average hourly rides by rider type. Subscriber rides peak around 8 AM and 5 PM on weekdays. On weekends, both rider types ride most around the middle of the day." %}
+<div class="chart rhythm-chart" data-chart="riderProfiles" data-source="{{ '/assets/figures/rider-profiles.png' | relative_url }}"></div>
 
 This supports our commuting hypothesis, particularly for Subscribers. The Loop gains bikes in the morning and loses them in the evening, consistent with riders traveling to and from a job center. As those riders move around Chicago, they also redistribute its shared bikes. Let’s follow them into the Loop.
 

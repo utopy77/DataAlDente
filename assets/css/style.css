@@ -359,6 +359,29 @@ html.reduced .scroll-cue::after { animation: none; }
 .tip strong { font-weight: 600; }
 .tip .flag { opacity: 0.75; font-style: italic; }
 
+.rhythm-chart {
+  --blue: #1b60b7;
+  --orange: #b34b1b;
+  padding: 1rem 0.85rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--bg) 90%, white);
+}
+.rhythm-chart .chart__title { font-size: 1rem; margin-bottom: 0.3rem; }
+.rhythm-chart .chart__sub { margin-bottom: 0.65rem; }
+.rhythm-chart .line { stroke-width: 2.3px; }
+.rhythm-weekend { fill: var(--land); }
+.rhythm-guide { stroke-width: 1px; stroke-dasharray: 3 3; }
+.rhythm-controls input { width: 100%; margin: 0; accent-color: var(--ink); }
+.rhythm-time { display: block; font: 600 0.78rem var(--mono); }
+.stop p.rhythm-status {
+  min-height: 2.5em;
+  margin: 0.35rem 0 0.65rem;
+  font: 0.75rem/1.35 var(--sans);
+  color: var(--muted);
+}
+.chart-source { display: inline-block; font: 0.74rem var(--sans); color: var(--muted); }
+
 /* figures exported from the notebook (see _includes/figure.html) */
 .figure { margin: 1.5rem 0; }
 .figure img, .figure iframe { display: block; width: 100%; border: 0; border-radius: 0.45rem; }
