@@ -279,6 +279,7 @@
 
     const overviewControls = stage.querySelector("[data-map-overview-controls]");
     const overviewContinue = overviewControls.querySelector("[data-map-overview-continue]");
+    const overviewContinueLabel = overviewContinue.querySelector("[data-overview-continue-label]");
     const profileReset = overviewControls.querySelector("[data-reset-profile]");
     const overviewOptions = new Map([...overviewControls.querySelectorAll("[data-overview-options]")].map((group) => {
       const buttons = [...group.querySelectorAll("[data-overview-mode]")];
@@ -727,6 +728,7 @@
         overview.action.textContent = overview.caption;
       }
       overview = next;
+      overviewContinueLabel.textContent = overview?.key === "stations" ? "Finish the ride" : "Continue ride";
       if (overview) {
         overview.button.setAttribute("aria-expanded", "true");
         overview.action.textContent = "Close neighborhood map";
