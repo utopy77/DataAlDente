@@ -41,6 +41,7 @@
     },
     {
       "key": "income",
+      "time": "14:30",
       "place": "Hyde Park / Washington Park",
       "light": "day",
       "at": [-87.60133, 41.78875],
