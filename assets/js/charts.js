@@ -218,7 +218,7 @@
       const y = scale(value);
       svg.append("line").attr("class", value === emphasis ? "axis" : "grid")
         .attr("x1", left).attr("x2", right).attr("y1", y).attr("y2", y);
-      svg.append("text").attr("class", "tick-label").attr("text-anchor", "end")
+      if (format) svg.append("text").attr("class", "tick-label").attr("text-anchor", "end")
         .attr("x", left - 6).attr("y", y).attr("dy", "0.33em").text(format(value));
     });
   }
@@ -875,9 +875,9 @@
     body.appendChild(el("div", "chart__legend", riders.map((r) =>
       `<span class="legend-item"><span class="legend-swatch is-${RIDERS[r]}"></span>${r}s</span>`).join("")));
     const panels = el("div", "panels");
-    body.appendChild(panels);
+    body.append(panels, el("p", "rain-shared-axis", "Weather condition"));
 
-    periods.forEach((period, pi) => {
+    const drawPanels = periods.map((period, pi) => {
       const rows = riders.map((rider) => data.rain.find((r) => r.period === period && r.rider === rider)).filter(Boolean);
       const panel = el("div", "panel");
       panel.appendChild(el("p", "panel__title", titles[period] || period));
@@ -888,16 +888,15 @@
       panel.appendChild(el("p", "panel__foot", `Difference between rider types: ${gap.toFixed(1)} percentage points`));
       panels.appendChild(panel);
 
-      responsive(plot, (width) => {
-        const h = 203, top = 12, bottom = 36;
+      return (width, showScale) => {
+        const h = 185, top = 12, bottom = 20;
         const svg = svgIn(d3, plot, width, h, `${titles[period] || period}: ${rows.map((r) => `${r.rider}s ${Math.round(r.drop)}% fewer rides in the rain`).join(", ")}.`);
-        const xDry = 49, xRain = width - 40;
+        const xDry = showScale ? 49 : 17, xRain = width - 40;
         const y = d3.scaleLinear().domain([0, 100]).range([h - bottom, top]);
-        horizontalGrid(svg, y, [0, 25, 50, 75, 100], xDry, xRain, (value) => `${value}%`);
-        yAxisTitle(svg, "% of dry-weather trips", xDry, top, h - bottom);
-        svg.append("text").attr("x", xDry).attr("y", h - 21).attr("text-anchor", "middle").text("Dry");
-        svg.append("text").attr("x", xRain).attr("y", h - 21).attr("text-anchor", "middle").text("Rain");
-        xAxisTitle(svg, "Weather condition", xDry, xRain, h - bottom, h);
+        horizontalGrid(svg, y, [0, 25, 50, 75, 100], xDry, xRain, showScale ? (value) => `${value}%` : null);
+        if (pi === 0) yAxisTitle(svg, "% of dry-weather trips", xDry, top, h - bottom);
+        svg.append("text").attr("x", xDry).attr("y", h - 5).attr("text-anchor", "middle").text("Dry");
+        svg.append("text").attr("x", xRain).attr("y", h - 5).attr("text-anchor", "middle").text("Rain");
         rows.forEach((r) => {
           const c = RIDERS[r.rider];
           const end = 100 - r.drop;
@@ -910,8 +909,19 @@
           .on("pointermove", (event) => tip.show(`<strong>${titles[period] || period}</strong>` + rows.map((r) =>
             `<br>${r.rider}s: ${r.dry} rides an hour dry, ${r.rainy} in the rain (−${r.drop.toFixed(2)}%)`).join(""), event))
           .on("pointerleave", tip.hide);
-      });
-      revealPlot(plot);
+        if (!plot.dataset.revealReady) {
+          plot.dataset.revealReady = "true";
+          revealPlot(plot);
+        }
+      };
+    });
+    responsive(panels, (width) => {
+      const columns = Math.min(periods.length, width >= 422 ? 3 : width >= 274 ? 2 : 1);
+      const gap = parseFloat(getComputedStyle(panels).columnGap);
+      const plotWidth = Math.floor((width - gap * (columns - 1) - 32) / columns);
+      const widths = Array.from({ length: columns }, (_, i) => plotWidth + (i === 0 ? 32 : 0));
+      panels.style.gridTemplateColumns = widths.map((panelWidth) => `${panelWidth}px`).join(" ");
+      drawPanels.forEach((draw, i) => draw(widths[i % columns], i % columns === 0));
     });
 
     tableView(root, [{
