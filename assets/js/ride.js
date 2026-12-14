@@ -9,8 +9,8 @@
  *   assets/js/charts.js          the chart of each stop (<div class="chart" data-chart="NAME">).
  *
  * How scrolling drives the page
- *   - While a stop's section travels from the bottom of the screen to the reading line, the bike
- *     rides from the previous stop to this one and the map glides to the stop's view.
+ *   - Every leg uses the same scroll distance before the next stop reaches the reading line.
+ *     The bike and camera move together, then hold their positions while you read.
  *   - When the section crosses the reading line the stop becomes active: the light changes and
  *     the map takes the look called MAP_STATES[KEY] below.
  *   - Inside a stop, any element with data-map="KEY-ARG" (for example data-map="flow-evening")
@@ -334,7 +334,6 @@
     let size = { w: 1, h: 1 };
     let views = [];        // per stop: [cx, cy, width in map units]
     let heroView = null;
-    let zooms = new Map();
 
     function pads() {
       return MOBILE.matches ? { t: 50, r: 14, b: 34, l: 14 } : { t: 88, r: 52, b: 78, l: 32 };
@@ -369,12 +368,15 @@
       size = { w: r.width, h: r.height };
       heroView = viewOf("city");
       views = stops.map((s) => viewOf(s.view));
-      zooms = new Map();
     }
-    function zoomBetween(i, j) { // i, j: stop indexes, -1 = before the first stop
-      const key = `${i}>${j}`;
-      if (!zooms.has(key)) zooms.set(key, d3.interpolateZoom(i < 0 ? heroView : views[i], j < 0 ? heroView : views[j]));
-      return zooms.get(key);
+    function viewBetween(from, to, amount) {
+      const start = views[from] || heroView;
+      const end = views[to] || heroView;
+      return [
+        lerp(start[0], end[0], amount),
+        lerp(start[1], end[1], amount),
+        start[2] * Math.pow(end[2] / start[2], amount),
+      ];
     }
 
     // ---------------------------------------------------------------- one frame
@@ -449,24 +451,21 @@
       const vh = window.innerHeight;
       const line = readingLine();
       let act = -1;
-      let entering = -1;
       const tops = stops.map((s) => s.el.getBoundingClientRect().top);
-      tops.forEach((t, i) => { if (t <= line) act = i; if (t < vh) entering = i; });
+      tops.forEach((top, index) => { if (top <= line) act = index; });
 
-      let p = entering < 0 ? 0 : clamp((vh - tops[entering]) / (vh - line), 0, 1);
-      if (reduced) p = p >= 1 ? 1 : 0;
-      const e = ease(p);
-      const from = Math.max(0, entering - 1);
-      const to = Math.max(0, entering);
-      const firstMinute = stops[from].minutes;
-      const lastMinute = stops[to].minutes;
-      const minutes = firstMinute != null && lastMinute != null
-        ? lerp(firstMinute, lastMinute, e)
-        : act < 0 ? stops[0].minutes : stops[act].minutes;
+      const next = act + 1;
+      const distance = clamp(vh * 0.48, 180, 440);
+      const inTransition = !reduced && next < stops.length && tops[next] < line + distance;
+      const amount = inTransition ? ease(1 - (tops[next] - line) / distance) : 0;
+      const from = stops[Math.max(act, 0)];
+      const to = inTransition ? stops[next] : from;
       frame = {
-        pos: lerp(stops[from].pos, stops[to].pos, e),
-        minutes,
-        view: entering < 0 ? heroView : zoomBetween(entering - 1, entering)(e),
+        pos: lerp(from.pos, to.pos, amount),
+        minutes: from.minutes != null && to.minutes != null
+          ? lerp(from.minutes, to.minutes, amount)
+          : from.minutes,
+        view: viewBetween(act, inTransition ? next : act, amount),
       };
 
       // which look: the stop's own, or the last data-map element that crossed the reading line
