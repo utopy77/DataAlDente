@@ -264,6 +264,11 @@ html.reduced .bike__halo { animation: none; }
   background: var(--bg);
   pointer-events: auto;
 }
+.rain-map-controls .segmented--slide { --segment-slide-duration: 0.42s; }
+.rain-map-controls [data-rain-rider] span {
+  color: white;
+  mix-blend-mode: difference;
+}
 .rain-map-controls > .btn:hover { background: var(--ink); color: var(--bg); }
 .stage.is-rain-overview .computer, .stage.is-rain-overview .mobile-stops { visibility: hidden; }
 .map[data-rain-overview] .route-ghost,
@@ -405,7 +410,7 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
   width: calc(50% - 2px);
   border-radius: 999px;
   background: var(--ink);
-  transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.24, 1);
+  transition: transform var(--segment-slide-duration, 0.32s) cubic-bezier(0.2, 0.7, 0.24, 1);
   z-index: -1;
 }
 .segmented--slide.is-second::before { transform: translateX(100%); }
