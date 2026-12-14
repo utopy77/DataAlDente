@@ -217,13 +217,14 @@
       sub: "Hourly net flow in a typical week, 2013–2019.",
     });
     const controls = el("div", "rhythm-controls");
-    const label = el("label");
-    const time = el("span", "rhythm-time");
+    const time = el("label", "rhythm-time");
+    time.htmlFor = "rhythm-hour";
+    const play = el("button", "btn rhythm-play", "Play the week");
+    play.type = "button";
     const slider = el("input");
-    Object.assign(slider, { type: "range", min: 0, max: 167, step: 1 });
+    Object.assign(slider, { id: "rhythm-hour", type: "range", min: 0, max: 167, step: 1 });
     slider.setAttribute("aria-label", "Hour of the week");
-    label.append(time, slider);
-    controls.appendChild(label);
+    controls.append(time, play, slider);
     const plot = el("div", "rhythm-plot");
     const status = el("p", "rhythm-status");
     const legend = el("div", "chart__legend",
@@ -234,6 +235,7 @@
     body.append(legend, controls, status, plot, source);
 
     let hour = 4 * 24 + 8;
+    let playback = 0;
     let moveCursor = () => {};
     function selectHour(value, updateMap = true) {
       hour = value;
@@ -249,16 +251,50 @@
       moveCursor();
       if (updateMap) ride.setRhythmHour(hour);
     }
-    const hidePreview = () => ride.setRhythmPreview(false);
+    function stopPlayback() {
+      if (!playback) return;
+      clearInterval(playback);
+      playback = 0;
+      play.textContent = "Play the week";
+    }
+    function hidePreview() {
+      if (!playback) ride.setRhythmPreview(false);
+    }
+    function pausePreview() {
+      stopPlayback();
+      hidePreview();
+    }
+
+    play.addEventListener("click", () => {
+      if (playback) {
+        pausePreview();
+        return;
+      }
+      ride.setRhythmPreview(true);
+      play.textContent = "Pause";
+      playback = setInterval(() => selectHour((hour + 1) % (Number(slider.max) + 1)), 160);
+    });
+    ride.onLook((key) => {
+      if (key !== "rhythms" && playback) pausePreview();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) pausePreview();
+    });
     root.addEventListener("pointerleave", (event) => {
       if (event.pointerType === "mouse") hidePreview();
     });
-    window.addEventListener("blur", hidePreview);
+    window.addEventListener("blur", pausePreview);
     slider.addEventListener("pointerenter", (event) => {
       if (event.pointerType === "mouse") ride.setRhythmPreview(true);
     });
-    slider.addEventListener("pointerdown", () => ride.setRhythmPreview(true));
-    slider.addEventListener("input", () => selectHour(Number(slider.value)));
+    slider.addEventListener("pointerdown", () => {
+      stopPlayback();
+      ride.setRhythmPreview(true);
+    });
+    slider.addEventListener("input", () => {
+      stopPlayback();
+      selectHour(Number(slider.value));
+    });
     slider.addEventListener("keydown", () => ride.setRhythmPreview(true));
     slider.addEventListener("blur", () => {
       if (!plot.matches(":hover")) hidePreview();
@@ -326,7 +362,7 @@
       svg.classed("rhythm-scrub", true);
       svg.append("rect").attr("class", "hit").attr("x", left).attr("width", right - left).attr("height", height)
         .on("pointerenter", (event) => {
-          if (event.pointerType !== "mouse") return;
+          if (event.pointerType !== "mouse" || playback) return;
           scrub(event);
           ride.setRhythmPreview(true);
         })
@@ -334,6 +370,7 @@
           if (event.pointerType === "mouse") hidePreview();
         })
         .on("pointerdown", function (event) {
+          stopPlayback();
           if (event.pointerType === "mouse") {
             scrub(event);
             ride.setRhythmPreview(true);
@@ -343,7 +380,7 @@
           }
         })
         .on("pointermove", function (event) {
-          if (event.pointerType === "mouse" || (this.hasPointerCapture(event.pointerId)
+          if ((event.pointerType === "mouse" && !playback) || (this.hasPointerCapture(event.pointerId)
             && Math.abs(event.clientX - touchStart) >= 5)) {
             scrub(event);
             ride.setRhythmPreview(true);

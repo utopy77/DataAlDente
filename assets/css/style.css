@@ -29,6 +29,8 @@
   --route-ghost: #b9b4a8;
   --blue: #257de0;
   --orange: #f47230;
+  --rhythm-blue: #1b60b7;
+  --rhythm-orange: #b34b1b;
   --neutral-mark: #a9a69e;
   --glow: transparent;
 }
@@ -115,23 +117,25 @@ a:hover { text-decoration-thickness: 2px; }
 .area.is-outlined { stroke: var(--ink); stroke-width: 1.5px; }
 
 .map[data-state="rhythms"] .area.is-outlined {
-  fill: color-mix(in srgb, var(--land) 87%, #638584);
-  stroke: #849b95;
+  fill: color-mix(in srgb, var(--land) 92%, var(--ink));
+  stroke: color-mix(in srgb, var(--outline) 65%, var(--ink));
 }
 .map-balance-layer { opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
 .map-balance-layer.is-visible { opacity: 1; }
 .map:not([data-state="rhythms"]) .map-balance-layer { visibility: hidden; }
-.map-balance { color: #3a6965; }
+.map-balance { color: var(--ink); }
 .map-balance__halo { fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-opacity: 0.24; }
 .map-balance__mass { fill: var(--bg); stroke: currentColor; stroke-width: 1.4px; }
 .map-balance__mass.is-gaining { fill: currentColor; fill-opacity: 0.6; }
 .map-balance__arrows {
   fill: none;
-  stroke: currentColor;
+  stroke: var(--rhythm-orange);
   stroke-width: 1.6px;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+.map-balance__arrows.is-gaining { stroke: var(--rhythm-blue); }
 
 .stations {
   fill: none;
@@ -232,7 +236,9 @@ html.reduced .bike__halo { animation: none; }
 .legend-swatch.is-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--station); opacity: 0.6; margin: 0 3px; }
 .legend-swatch.is-blue { background: var(--blue); }
 .legend-swatch.is-orange { background: var(--orange); }
-.balance-legend { font: 700 0.87rem var(--mono); color: #3a6965; letter-spacing: -0.07em; }
+.balance-legend { font: 700 0.87rem var(--mono); color: var(--rhythm-orange); letter-spacing: -0.07em; }
+.balance-legend.is-gaining { color: var(--rhythm-blue); }
+.balance-legend span { color: var(--ink); }
 .legend-note { margin: 0.35rem 0 0; }
 
 .map-error { position: absolute; inset: auto 1.25rem 4rem; font: 0.9rem var(--sans); color: var(--muted); }
@@ -414,8 +420,8 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .tip .flag { opacity: 0.75; font-style: italic; }
 
 .rhythm-chart {
-  --blue: #1b60b7;
-  --orange: #b34b1b;
+  --blue: var(--rhythm-blue);
+  --orange: var(--rhythm-orange);
   padding: 1rem 0.85rem;
   border: 1px solid var(--rule);
   border-radius: 0.75rem;
@@ -428,10 +434,18 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .rhythm-area { fill-opacity: 0.18; }
 .rhythm-arrivals { stop-color: var(--blue); }
 .rhythm-departures { stop-color: var(--orange); }
-.rhythm-controls { margin-top: 0.7rem; }
+.rhythm-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem 0.7rem;
+  margin-top: 0.7rem;
+}
+.rhythm-play { min-width: 7.15rem; }
+.rhythm-play:hover { background: var(--land); }
 .rhythm-scrub { touch-action: pan-y; }
 .rhythm-guide { stroke-width: 1px; stroke-dasharray: 3 3; }
-.rhythm-controls input { width: 100%; margin: 0; accent-color: var(--ink); }
+.rhythm-controls input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--ink); }
 .rhythm-time { display: block; font: 600 0.78rem var(--mono); }
 .stop p.rhythm-status {
   min-height: 2.5em;

@@ -289,8 +289,8 @@
 
       rhythms: () => ({
         legend: `<div class="legend-items">
-          <span class="legend-item"><span class="balance-legend" aria-hidden="true">→●←</span>More bikes arriving</span>
-          <span class="legend-item"><span class="balance-legend" aria-hidden="true">←○→</span>More bikes leaving</span></div>`,
+          <span class="legend-item"><span class="balance-legend is-gaining" aria-hidden="true">→<span>●</span>←</span>More bikes arriving</span>
+          <span class="legend-item"><span class="balance-legend" aria-hidden="true">←<span>○</span>→</span>More bikes leaving</span></div>`,
       }),
 
       flow: (arg) => {
@@ -350,7 +350,7 @@
       balances.forEach(({ value, halo, mass, arrows }) => {
         const strength = clamp((Math.abs(value) - 0.025) / 0.4, 0, 1);
         const gain = value > 0;
-        const radius = (mobile ? 19 : 23) + strength * (mobile ? 6 : 9);
+        const radius = (mobile ? 19 : 28) + strength * (mobile ? 6 : 11);
         const core = gain ? 5 + strength * radius * 0.48 : 5 + strength * radius * 0.4;
         const opacity = clamp(strength * 6, 0, 1);
         const inside = core + 3;
@@ -360,7 +360,7 @@
         const wing = tip + (gain ? 3 : -3);
         halo.attr("r", radius.toFixed(2)).style("opacity", opacity * (0.38 + strength * 0.5));
         mass.attr("r", core.toFixed(2)).classed("is-gaining", gain).style("opacity", opacity);
-        arrows.style("opacity", opacity).selectAll("path")
+        arrows.classed("is-gaining", gain).style("opacity", opacity).selectAll("path")
           .attr("d", `M${tail},0H${tip}M${wing},-3L${tip},0L${wing},3`);
       });
     }
@@ -539,7 +539,7 @@
         const ax = sx(l.x);
         // keep a name on the map when its area is only partly in view
         const x = ax > 0 && ax < size.w ? clamp(ax, l.w / 2 + 6, size.w - l.w / 2 - 6) : ax;
-        const y = sy(l.y) + (l.balance ? MOBILE.matches ? 33 : 42 : 0);
+        const y = sy(l.y) + (l.balance ? MOBILE.matches ? 33 : 49 : 0);
         const boxAt = (cy) => ({ x0: x - l.w / 2, x1: x + l.w / 2, y0: cy - 9, y1: cy + 9 });
         const belowBike = hits(boxAt(y), bikeBox) ? bikeBox.y1 + 12 : y;
         // Give explicitly placed labels a few nearby slots before hiding them.
