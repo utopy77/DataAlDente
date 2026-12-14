@@ -296,7 +296,7 @@ html.reduced .scroll-cue::after { animation: none; }
 }
 .caveat strong { color: var(--ink); font-weight: 600; }
 
-.formula { margin: 1rem 0 1.5rem; font-size: 1.16em; overflow-x: auto; }
+.formula { margin: 1rem 0 1.5rem; font-size: 1.16em; }
 
 /* ------------------------------------------------------------------ charts */
 
