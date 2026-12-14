@@ -468,38 +468,6 @@ html.reduced .rain { display: none; }
 }
 .site-footer p { max-width: 44rem; margin: 0 0 0.6rem; }
 
-.scroll-magnet:not([hidden]) {
-  position: fixed;
-  right: max(0.85rem, env(safe-area-inset-right));
-  bottom: max(0.85rem, env(safe-area-inset-bottom));
-  z-index: 35;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.38rem 0.64rem 0.38rem 0.7rem;
-  border: 1px solid var(--outline);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--ink);
-  box-shadow: 0 3px 12px rgb(22 28 40 / 0.12);
-  font: 600 0.77rem/1 var(--sans);
-  cursor: pointer;
-  transition: color 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
-}
-.scroll-magnet[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.scroll-magnet__state::after {
-  content: "Off";
-  display: block;
-  min-width: 1.85rem;
-  padding: 0.32rem 0.3rem;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  text-align: center;
-  font-size: 0.66rem;
-}
-.scroll-magnet[aria-pressed="true"] .scroll-magnet__state::after { content: "On"; }
-
 /* ------------------------------------------------------------------ reduced motion */
 
 html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
@@ -586,6 +554,6 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
 }
 
 @media print {
-  .stage, .rain, .tip, .skip-link, .scroll-magnet:not([hidden]) { display: none; }
+  .stage, .rain, .tip, .skip-link { display: none; }
   .ride { display: block; }
 }

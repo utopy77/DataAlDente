@@ -472,7 +472,6 @@
     }
     function measure() {
       const r = stage.getBoundingClientRect();
-      frameInvalid = true;
       size = { w: r.width, h: r.height };
       heroView = viewOf("city");
       views = stops.map((s) => viewOf(s.view));
@@ -490,11 +489,9 @@
     // ---------------------------------------------------------------- one frame
 
     let frame = { pos: 0, view: null, minutes: 0 };
-    let frameInvalid = true;
 
     function drawFrame() {
       if (!frame.view) return;
-      frameInvalid = false;
       const c = cameraFor(frame.view);
       cam.attr("transform", `translate(${c.tx},${c.ty}) scale(${c.k})`);
       const sx = (x) => x * c.k + c.tx;
@@ -566,33 +563,26 @@
       return sh + (vh - sh) * 0.55;
     }
 
-    function readScroll() {
+    function update() {
       const vh = window.innerHeight;
       const line = readingLine();
-      const distance = Math.min(clamp(vh * 0.48, 180, 440), Math.max(1, vh - line));
-      const tops = stops.map((s) => s.el.getBoundingClientRect().top);
       let act = -1;
+      const tops = stops.map((s) => s.el.getBoundingClientRect().top);
       tops.forEach((top, index) => { if (top <= line) act = index; });
-      return { vh, line, distance, tops, act };
-    }
 
-    function update() {
-      const { line, distance, tops, act } = readScroll();
       const next = act + 1;
+      const distance = clamp(vh * 0.48, 180, 440);
       const inTransition = !reduced && next < stops.length && tops[next] < line + distance;
       const amount = inTransition ? ease(1 - (tops[next] - line) / distance) : 0;
       const from = stops[Math.max(act, 0)];
       const to = inTransition ? stops[next] : from;
-      const targetFrame = {
+      frame = {
         pos: lerp(from.pos, to.pos, amount),
         minutes: from.minutes != null && to.minutes != null
           ? lerp(from.minutes, to.minutes, amount)
           : from.minutes,
         view: viewBetween(act, inTransition ? next : act, amount),
       };
-      const frameChanged = frameInvalid || targetFrame.pos !== frame.pos || targetFrame.minutes !== frame.minutes
-        || !frame.view || targetFrame.view.some((value, index) => value !== frame.view[index]);
-      frame = targetFrame;
 
       const scrollY = window.scrollY;
       if (scrollY > previousScrollY) {
@@ -629,152 +619,14 @@
       if (key !== scrollKey) {
         scrollKey = key;
         applyLook(key);
-      } else if (frameChanged) drawFrame();
+      } else drawFrame();
     }
 
-    let updateFrame = 0;
-    function requestUpdate() {
-      if (updateFrame) return;
-      updateFrame = requestAnimationFrame(() => {
-        updateFrame = 0;
-        update();
-      });
-    }
-
-    // The document scrolls normally. The magnet only settles at the end of a gesture.
-    const magnetButton = document.querySelector("[data-scroll-magnet]");
-    const snapPoints = document.querySelectorAll(".story .stop__when, .story [data-snap-point]");
-    const supportsScrollEnd = "onscrollend" in document;
-    let magnetEnabled = false;
-    let pendingSettle = false;
-    let magnetTimer = 0;
-    let magnetFrame = 0;
-    let magnetLanding;
-    let lastPosition = window.scrollY;
-    let scrollDirection = 0;
-    let touching = false;
-    let pointerHeld = false;
-
-    function cancelMagnet() {
-      clearTimeout(magnetTimer);
-      cancelAnimationFrame(magnetFrame);
-      magnetFrame = 0;
-      magnetLanding = undefined;
-    }
-
-    function settleScroll() {
-      if (scrollDirection <= 0) return;
-
-      const vh = window.innerHeight;
-      const readingTop = MOBILE.matches ? size.h : 0;
-      const readingHeight = vh - readingTop;
-      const trigger = readingTop + readingHeight / 3;
-      // Only catch a point near the line. A longer swipe can pass it and keep reading.
-      const lowerEdge = trigger - clamp(readingHeight * 0.1, 36, 96);
-      let nextTop = Infinity;
-      for (const point of snapPoints) {
-        const { top } = point.getBoundingClientRect();
-        if (top >= lowerEdge && top <= trigger + 1) nextTop = Math.min(nextTop, top);
-      }
-      if (!Number.isFinite(nextTop)) return;
-
-      const start = window.scrollY;
-      const landing = readingTop + clamp(readingHeight * 0.06, 18, 60);
-      const destination = Math.min(start + nextTop - landing, document.documentElement.scrollHeight - vh);
-      if (destination - start <= 1) return;
-      if (reduced) {
-        magnetLanding = destination;
-        window.scrollTo({ top: destination, behavior: "instant" });
-        return;
-      }
-
-      const begin = performance.now();
-      const duration = clamp(190 + Math.abs(destination - start) * 0.52, 210, 425);
-      function drift(now) {
-        const progress = clamp((now - begin) / duration, 0, 1);
-        if (progress === 1) magnetLanding = destination;
-        window.scrollTo({ top: lerp(start, destination, d3.easeCubicInOut(progress)), behavior: "instant" });
-        magnetFrame = progress < 1 ? requestAnimationFrame(drift) : 0;
-      }
-      magnetFrame = requestAnimationFrame(drift);
-    }
-
-    function finishScroll() {
-      if (!magnetEnabled || !pendingSettle || touching || pointerHeld || magnetFrame) return;
-      pendingSettle = false;
-      clearTimeout(magnetTimer);
-      settleScroll();
-    }
-
-    function scheduleFallback() {
-      clearTimeout(magnetTimer);
-      if (magnetEnabled && pendingSettle && !touching && !pointerHeld) {
-        magnetTimer = setTimeout(finishScroll, 150);
-      }
-    }
-
-    window.addEventListener("scroll", () => {
-      requestUpdate();
-      const scrollY = window.scrollY;
-      const delta = scrollY - lastPosition;
-      lastPosition = scrollY;
-      if (!delta || magnetFrame) return;
-      const landed = magnetLanding !== undefined && Math.abs(scrollY - magnetLanding) <= 1;
-      magnetLanding = undefined;
-      if (landed || !magnetEnabled) return;
-      scrollDirection = Math.sign(delta);
-      pendingSettle = true;
-      clearTimeout(magnetTimer);
-      if (!supportsScrollEnd) scheduleFallback();
-    }, { passive: true });
-
-    if (magnetButton) {
-      magnetButton.hidden = false;
-      magnetButton.addEventListener("click", () => {
-        magnetEnabled = !magnetEnabled;
-        magnetButton.setAttribute("aria-pressed", String(magnetEnabled));
-        pendingSettle = false;
-        cancelMagnet();
-      });
-
-      document.addEventListener("scrollend", finishScroll);
-      window.addEventListener("wheel", cancelMagnet, { passive: true });
-      window.addEventListener("keydown", cancelMagnet);
-      window.addEventListener("pointerdown", (event) => {
-        if (event.isPrimary && event.pointerType === "mouse" && event.button === 0) pointerHeld = true;
-        cancelMagnet();
-      }, { passive: true });
-      for (const type of ["pointerup", "pointercancel"]) {
-        window.addEventListener(type, (event) => {
-          if (!pointerHeld || !event.isPrimary || event.pointerType !== "mouse") return;
-          pointerHeld = false;
-          scheduleFallback();
-        }, { passive: true });
-      }
-      window.addEventListener("touchstart", () => {
-        touching = true;
-        cancelMagnet();
-      }, { passive: true });
-      for (const type of ["touchend", "touchcancel"]) {
-        window.addEventListener(type, (event) => {
-          touching = event.touches.length > 0;
-          scheduleFallback();
-        }, { passive: true });
-      }
-      window.addEventListener("blur", () => {
-        touching = false;
-        pointerHeld = false;
-        pendingSettle = false;
-        cancelMagnet();
-      });
-    }
-
-    window.addEventListener("resize", () => {
-      pendingSettle = false;
-      cancelMagnet();
-      measure();
-      requestUpdate();
-    });
+    // Scroll events arrive at most once per frame, so the page is updated right away:
+    // nothing to catch up with if the browser is slow to give us an animation frame.
+    const requestUpdate = update;
+    window.addEventListener("scroll", requestUpdate, { passive: true });
+    window.addEventListener("resize", () => { measure(); requestUpdate(); });
     if (window.ResizeObserver) new ResizeObserver(() => {
       measure();
       if (balanceActive) paintBalances();
@@ -782,8 +634,6 @@
     }).observe(stage);
     MOTION.addEventListener("change", (ev) => {
       reduced = FORCE_REDUCED || ev.matches;
-      pendingSettle = false;
-      cancelMagnet();
       if (balanceActive) updateBalances(true, true);
       document.documentElement.classList.toggle("reduced", reduced);
       rain.toggle(document.body.dataset.light === "rain");
