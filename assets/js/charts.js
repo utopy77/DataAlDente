@@ -204,7 +204,28 @@
       moveCursor();
       if (updateMap) ride.setRhythmHour(hour);
     }
+    const hidePreview = () => ride.setRhythmPreview(false);
+    root.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse") hidePreview();
+    });
+    window.addEventListener("blur", hidePreview);
+    slider.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse") ride.setRhythmPreview(true);
+    });
+    slider.addEventListener("pointerdown", () => ride.setRhythmPreview(true));
     slider.addEventListener("input", () => selectHour(Number(slider.value)));
+    slider.addEventListener("keydown", () => ride.setRhythmPreview(true));
+    slider.addEventListener("blur", () => {
+      if (!plot.matches(":hover")) hidePreview();
+    });
+    slider.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse") hidePreview();
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach((type) => {
+      slider.addEventListener(type, (event) => {
+        if (event.pointerType !== "mouse") hidePreview();
+      });
+    });
 
     responsive(plot, (width) => {
       const left = 42;
@@ -258,20 +279,36 @@
       }
       svg.classed("rhythm-scrub", true);
       svg.append("rect").attr("class", "hit").attr("x", left).attr("width", right - left).attr("height", height)
+        .on("pointerenter", (event) => {
+          if (event.pointerType !== "mouse") return;
+          scrub(event);
+          ride.setRhythmPreview(true);
+        })
+        .on("pointerleave", (event) => {
+          if (event.pointerType === "mouse") hidePreview();
+        })
         .on("pointerdown", function (event) {
-          if (event.pointerType === "mouse") scrub(event);
-          else if (event.isPrimary) {
+          if (event.pointerType === "mouse") {
+            scrub(event);
+            ride.setRhythmPreview(true);
+          } else if (event.isPrimary) {
             touchStart = event.clientX;
             this.setPointerCapture(event.pointerId);
           }
         })
         .on("pointermove", function (event) {
           if (event.pointerType === "mouse" || (this.hasPointerCapture(event.pointerId)
-            && Math.abs(event.clientX - touchStart) >= 5)) scrub(event);
+            && Math.abs(event.clientX - touchStart) >= 5)) {
+            scrub(event);
+            ride.setRhythmPreview(true);
+          }
         })
         .on("pointerup", function (event) {
-          if (this.hasPointerCapture(event.pointerId)) scrub(event);
-        });
+          if (!this.hasPointerCapture(event.pointerId)) return;
+          scrub(event);
+          hidePreview();
+        })
+        .on("pointercancel lostpointercapture", hidePreview);
       moveCursor();
     });
     selectHour(hour, false);

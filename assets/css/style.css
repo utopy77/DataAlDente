@@ -118,7 +118,10 @@ a:hover { text-decoration-thickness: 2px; }
   fill: color-mix(in srgb, var(--land) 87%, #638584);
   stroke: #849b95;
 }
-.map-balance { pointer-events: none; color: #3a6965; }
+.map-balance-layer { opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
+.map-balance-layer.is-visible { opacity: 1; }
+.map:not([data-state="rhythms"]) .map-balance-layer { visibility: hidden; }
+.map-balance { color: #3a6965; }
 .map-balance__halo { fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-opacity: 0.24; }
 .map-balance__mass { fill: var(--bg); stroke: currentColor; stroke-width: 1.4px; }
 .map-balance__mass.is-gaining { fill: currentColor; fill-opacity: 0.6; }

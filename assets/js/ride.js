@@ -129,7 +129,7 @@
     const done = cam.append("path").attr("class", "route-done");
 
     const overlay = svg.append("g").attr("class", "overlay");
-    const balanceLayer = overlay.append("g").attr("display", "none").attr("aria-hidden", "true");
+    const balanceLayer = overlay.append("g").attr("class", "map-balance-layer").attr("aria-hidden", "true");
     const stopDots = overlay.append("g");
     const labelLayer = overlay.append("g");
     const bike = overlay.append("g").attr("class", "bike");
@@ -279,6 +279,7 @@
     // selected hour so fast scrubbing never queues a transition for every hour.
     const rhythmSeries = data.rhythms.netFlow;
     let rhythmHour = 104;
+    let rhythmPreview = false;
     let balanceActive = false;
     let balanceFrame = 0;
     let previousBalanceTime;
@@ -335,7 +336,8 @@
     }
 
     function updateBalances(active, immediate = false) {
-      if (balanceActive !== active) balanceLayer.attr("display", active ? null : "none");
+      balanceLayer.classed("is-visible", active);
+      legendEl.hidden = lookKey === "rhythms" && !active;
       balanceActive = active;
       if (!active || immediate || reduced) {
         cancelAnimationFrame(balanceFrame);
@@ -366,7 +368,7 @@
       look = next;
       lookKey = key;
       const showBalances = base === "rhythms";
-      updateBalances(showBalances, showBalances && !balanceActive);
+      updateBalances(showBalances && rhythmPreview, showBalances && !balanceActive);
       svg.attr("data-state", base);
       const outline = new Set(highlight);
       areaSel
@@ -477,7 +479,7 @@
       dotSel
         .attr("cx", (s) => sx(samples[s.pos].x)).attr("cy", (s) => sy(samples[s.pos].y))
         .classed("is-passed", (s) => s.pos <= frame.pos + 0.01);
-      if (balanceActive) {
+      if (lookKey === "rhythms") {
         balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
       }
       // labels: most important first, skip the ones that would overlap or leave the map
@@ -650,6 +652,11 @@
         if (key.split("-")[0] === scrollKey.split("-")[0] && key !== lookKey) applyLook(key);
       },
       onLook(fn) { listeners.push(fn); },
+      setRhythmPreview(show) {
+        if (rhythmPreview === show) return;
+        rhythmPreview = show;
+        if (lookKey === "rhythms") updateBalances(show, show);
+      },
       setRhythmHour(hour) {
         if (hour === rhythmHour) return;
         rhythmHour = hour;
