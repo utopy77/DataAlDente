@@ -210,7 +210,6 @@
       s.el.insertBefore(when, s.el.firstChild);
       const heading = s.el.querySelector("h2");
       const title = heading?.textContent || s.place;
-      s.heading = heading;
       const a = document.createElement("a");
       a.href = `#${s.el.id}`;
       const label = document.createElement("span");
@@ -644,10 +643,7 @@
 
     // The document scrolls normally. The magnet only settles at the end of a gesture.
     const magnetButton = document.querySelector("[data-scroll-magnet]");
-    const textBlocks = (section) => Array.from(section?.children || []).filter((el) =>
-      el.matches("h1, h2, h3, .chart, [data-snap-point]"));
-    const introBlocks = textBlocks(document.querySelector(".story > .hero"));
-    const stopBlocks = stops.map(({ el }) => textBlocks(el));
+    const snapPoints = document.querySelectorAll(".story .stop__when, .story [data-snap-point]");
     const supportsScrollEnd = "onscrollend" in document;
     let magnetEnabled = false;
     let pendingSettle = false;
@@ -666,46 +662,26 @@
       magnetLanding = undefined;
     }
 
-    function textSnap({ vh, line, distance, tops, act }) {
-      const targetLine = MOBILE.matches ? size.h + 30 : Math.min(132, vh * 0.18);
-      const reach = clamp(vh * 0.085, 42, 82);
-      const lower = act < 0 ? -Infinity : tops[act] - line;
-      const upper = (tops[act + 1] ?? Infinity) - line - distance;
-      const blocks = act < 0 ? introBlocks : stopBlocks[act];
-      let nearest;
-      for (const block of blocks) {
-        const offset = block.getBoundingClientRect().top - targetLine;
-        if (offset < lower || offset > upper || Math.abs(offset) > reach) continue;
-        if (nearest === undefined || Math.abs(offset) < Math.abs(nearest)) nearest = offset;
-      }
-      return nearest ?? 0;
-    }
-
     function settleScroll() {
-      const layout = readScroll();
-      const { vh, line, distance, tops, act } = layout;
-      const next = act + 1;
-      const remaining = (tops[next] ?? Infinity) - line;
-      const betweenStops = act >= 0 && remaining > 1 && remaining < distance - 1;
-      const start = window.scrollY;
-      let offset;
+      if (scrollDirection <= 0) return;
 
-      if (betweenStops) {
-        const forwards = scrollDirection === 0 ? remaining <= distance / 2 : scrollDirection > 0;
-        offset = remaining - distance - 2;
-        if (forwards) {
-          // Land with the next heading in the reading area, before another leg can start.
-          const headingTop = stops[next].heading?.getBoundingClientRect().top ?? tops[next];
-          const headingLine = MOBILE.matches ? size.h + 62 : vh * 0.55;
-          const nextLeg = (tops[next + 1] ?? Infinity) - line - distance - 2;
-          offset = Math.min(nextLeg, Math.max(remaining + 2, headingTop - headingLine));
-        }
-      } else {
-        offset = textSnap(layout);
+      const vh = window.innerHeight;
+      const readingTop = MOBILE.matches ? size.h : 0;
+      const readingHeight = vh - readingTop;
+      const trigger = readingTop + readingHeight / 3;
+      // Only catch a point near the line. A longer swipe can pass it and keep reading.
+      const lowerEdge = trigger - clamp(readingHeight * 0.1, 36, 96);
+      let nextTop = Infinity;
+      for (const point of snapPoints) {
+        const { top } = point.getBoundingClientRect();
+        if (top >= lowerEdge && top <= trigger + 1) nextTop = Math.min(nextTop, top);
       }
+      if (!Number.isFinite(nextTop)) return;
 
-      const destination = clamp(start + offset, 0, document.documentElement.scrollHeight - vh);
-      if (Math.abs(destination - start) <= 1) return;
+      const start = window.scrollY;
+      const landing = readingTop + clamp(readingHeight * 0.06, 18, 60);
+      const destination = Math.min(start + nextTop - landing, document.documentElement.scrollHeight - vh);
+      if (destination - start <= 1) return;
       if (reduced) {
         magnetLanding = destination;
         window.scrollTo({ top: destination, behavior: "instant" });

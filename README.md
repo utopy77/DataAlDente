@@ -9,7 +9,7 @@ bundle install
 bundle exec jekyll serve --baseurl ""
 ```
 
-Open <http://localhost:4000/>. Append `?motion=reduce` to preview the reduced-motion mode. The site also respects the operating system’s motion preference. Turn on **Magnetic scroll** at the bottom right to settle between stops or near a reading landmark after the scroll gesture ends.
+Open <http://localhost:4000/>. Append `?motion=reduce` to preview the reduced-motion mode. The site also respects the operating system’s motion preference. Turn on **Magnetic scroll** at the bottom right to bring the next stop or reading landmark toward the top when it reaches a third of the reading area and the downward gesture ends.
 
 ## Edit the story and route
 
