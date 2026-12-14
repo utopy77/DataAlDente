@@ -129,6 +129,7 @@
     const done = cam.append("path").attr("class", "route-done");
 
     const overlay = svg.append("g").attr("class", "overlay");
+    const balanceLayer = overlay.append("g").attr("display", "none").attr("aria-hidden", "true");
     const stopDots = overlay.append("g");
     const labelLayer = overlay.append("g");
     const bike = overlay.append("g").attr("class", "bike");
@@ -238,22 +239,11 @@
           <span class="legend-item"><span class="legend-swatch is-dot"></span>station</span></div>`,
       }),
 
-      rhythms: (arg) => {
-        const hour = arg == null ? 104 : Number(arg);
-        const series = data.rhythms.netFlow;
-        const land = cssVar("--land");
-        return {
-          fill: (id) => {
-            const value = series[id]?.[hour];
-            if (value == null) return null;
-            const color = cssVar(value >= 0 ? "--blue" : "--orange");
-            return d3.interpolateRgb(land, color)(clamp(Math.abs(value) / 0.45, 0, 1));
-          },
-          legend: `<div class="legend-items">
-            <span class="legend-item"><span class="legend-swatch is-blue"></span>Net arrivals</span>
-            <span class="legend-item"><span class="legend-swatch is-orange"></span>Net departures</span></div>`,
-        };
-      },
+      rhythms: () => ({
+        legend: `<div class="legend-items">
+          <span class="legend-item"><span class="balance-legend" aria-hidden="true">→●←</span>More bikes arriving</span>
+          <span class="legend-item"><span class="balance-legend" aria-hidden="true">←○→</span>More bikes leaving</span></div>`,
+      }),
 
       flow: (arg) => {
         const period = arg === "evening" ? "evening" : "morning";
@@ -281,6 +271,84 @@
       },
     };
 
+    // Each neighborhood shows its own balance. One animation follows the latest
+    // selected hour so fast scrubbing never queues a transition for every hour.
+    const rhythmSeries = data.rhythms.netFlow;
+    let rhythmHour = 104;
+    let balanceActive = false;
+    let balanceFrame = 0;
+    let previousBalanceTime;
+    const balances = Object.keys(rhythmSeries).map((key) => {
+      const id = +key;
+      return { id, point: areas.get(id).centroid, value: 0, target: 0 };
+    });
+    const balanceMarks = balanceLayer.selectAll("g").data(balances).join("g").attr("class", "map-balance");
+    balanceMarks.each(function (balance) {
+      const mark = d3.select(this);
+      balance.halo = mark.append("circle").attr("class", "map-balance__halo");
+      balance.mass = mark.append("circle").attr("class", "map-balance__mass");
+      balance.arrows = mark.append("path").attr("class", "map-balance__arrows");
+    });
+
+    function paintBalances() {
+      const mobile = MOBILE.matches;
+      balances.forEach(({ value, halo, mass, arrows }) => {
+        const strength = clamp((Math.abs(value) - 0.025) / 0.4, 0, 1);
+        const gain = value > 0;
+        const radius = (mobile ? 19 : 23) + strength * (mobile ? 6 : 9);
+        const core = gain ? 5 + strength * radius * 0.48 : 5 + strength * radius * 0.4;
+        const opacity = clamp(strength * 6, 0, 1);
+        const inside = core + 3;
+        const outside = radius + 1;
+        const tail = gain ? outside : inside;
+        const tip = gain ? inside : outside;
+        const wing = tip + (gain ? 3 : -3);
+        halo.attr("r", radius.toFixed(2)).style("opacity", opacity * (0.38 + strength * 0.5));
+        mass.attr("r", core.toFixed(2)).classed("is-gaining", gain).style("opacity", opacity);
+        arrows.attr("d",
+          `M${tail},0H${tip}M${wing},-3L${tip},0L${wing},3` +
+          `M${-tail},0H${-tip}M${-wing},-3L${-tip},0L${-wing},3`)
+          .style("opacity", opacity);
+      });
+    }
+
+    function stepBalances(now) {
+      const elapsed = previousBalanceTime == null ? 16 : Math.max(0, now - previousBalanceTime);
+      const blend = 1 - Math.exp(-elapsed / 63);
+      previousBalanceTime = now;
+      let moving = false;
+      balances.forEach((balance) => {
+        const value = lerp(balance.value, balance.target, blend);
+        if (Math.abs(value - balance.target) < 0.003) balance.value = balance.target;
+        else {
+          balance.value = value;
+          moving = true;
+        }
+      });
+      paintBalances();
+      balanceFrame = moving ? requestAnimationFrame(stepBalances) : 0;
+      if (!moving) previousBalanceTime = undefined;
+    }
+
+    function updateBalances(active, immediate = false) {
+      if (balanceActive !== active) balanceLayer.attr("display", active ? null : "none");
+      balanceActive = active;
+      if (!active || immediate || reduced) {
+        cancelAnimationFrame(balanceFrame);
+        balanceFrame = 0;
+        previousBalanceTime = undefined;
+      }
+      if (!active) return;
+      balances.forEach((balance) => {
+        balance.target = rhythmSeries[balance.id][rhythmHour];
+        if (immediate || reduced) balance.value = balance.target;
+      });
+      if (immediate || reduced) paintBalances();
+      else if (!balanceFrame && balances.some(({ value, target }) => value !== target)) {
+        balanceFrame = requestAnimationFrame(stepBalances);
+      }
+    }
+
     let look = {};          // what the map currently shows
     let lookKey = "";       // e.g. "flow-evening"
     let labels = [];        // [{ x, y (map units), text, value, el }]
@@ -293,6 +361,8 @@
       const highlight = stop?.highlight || [];
       look = next;
       lookKey = key;
+      const showBalances = base === "rhythms";
+      updateBalances(showBalances, showBalances && !balanceActive);
       svg.attr("data-state", base);
       const outline = new Set(highlight);
       areaSel
@@ -306,7 +376,7 @@
       }
       labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "" }) => {
         const [x, y] = areas.get(id).centroid;
-        return { x, y, text: displayName(id), value };
+        return { x, y, text: displayName(id), value, balance: showBalances };
       });
       const sel = labelLayer.selectAll("text").data(labels).join("text").attr("class", "map-label");
       sel.each(function (d) {
@@ -403,6 +473,9 @@
       dotSel
         .attr("cx", (s) => sx(samples[s.pos].x)).attr("cy", (s) => sy(samples[s.pos].y))
         .classed("is-passed", (s) => s.pos <= frame.pos + 0.01);
+      if (balanceActive) {
+        balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
+      }
       // labels: most important first, skip the ones that would overlap or leave the map
       const bikeBox = { x0: sx(p.x) - 13, x1: sx(p.x) + 13, y0: sy(p.y) - 13, y1: sy(p.y) + 13 };
       const hits = (a, b) => !(a.x1 < b.x0 || a.x0 > b.x1 || a.y1 < b.y0 || a.y0 > b.y1);
@@ -411,7 +484,7 @@
         const ax = sx(l.x);
         // keep a name on the map when its area is only partly in view
         const x = ax > 0 && ax < size.w ? clamp(ax, l.w / 2 + 6, size.w - l.w / 2 - 6) : ax;
-        let y = sy(l.y);
+        let y = sy(l.y) + (l.balance ? MOBILE.matches ? 33 : 42 : 0);
         let box = { x0: x - l.w / 2, x1: x + l.w / 2, y0: y - 9, y1: y + 9 };
         if (hits(box, bikeBox)) { // the bike is parked on the name: write it just underneath
           y = bikeBox.y1 + 12;
@@ -496,9 +569,14 @@
     const requestUpdate = update;
     window.addEventListener("scroll", requestUpdate, { passive: true });
     window.addEventListener("resize", () => { measure(); requestUpdate(); });
-    if (window.ResizeObserver) new ResizeObserver(() => { measure(); requestUpdate(); }).observe(stage);
+    if (window.ResizeObserver) new ResizeObserver(() => {
+      measure();
+      if (balanceActive) paintBalances();
+      requestUpdate();
+    }).observe(stage);
     MOTION.addEventListener("change", (ev) => {
       reduced = FORCE_REDUCED || ev.matches;
+      if (balanceActive) updateBalances(true, true);
       document.documentElement.classList.toggle("reduced", reduced);
       rain.toggle(document.body.dataset.light === "rain");
       requestUpdate();
@@ -568,6 +646,11 @@
         if (key.split("-")[0] === scrollKey.split("-")[0] && key !== lookKey) applyLook(key);
       },
       onLook(fn) { listeners.push(fn); },
+      setRhythmHour(hour) {
+        if (hour === rhythmHour) return;
+        rhythmHour = hour;
+        if (balanceActive) updateBalances(true);
+      },
     };
     window.Ride = api;
 

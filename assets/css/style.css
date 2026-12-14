@@ -114,6 +114,22 @@ a:hover { text-decoration-thickness: 2px; }
 .area.no-trips, .map[data-state="hero"] .area { fill: var(--bg); stroke: var(--outline); }
 .area.is-outlined { stroke: var(--ink); stroke-width: 1.5px; }
 
+.map[data-state="rhythms"] .area.is-outlined {
+  fill: color-mix(in srgb, var(--land) 87%, #638584);
+  stroke: #849b95;
+}
+.map-balance { pointer-events: none; color: #3a6965; }
+.map-balance__halo { fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-opacity: 0.24; }
+.map-balance__mass { fill: var(--bg); stroke: currentColor; stroke-width: 1.4px; }
+.map-balance__mass.is-gaining { fill: currentColor; fill-opacity: 0.6; }
+.map-balance__arrows {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .stations {
   fill: none;
   stroke: var(--station);
@@ -212,6 +228,7 @@ html.reduced .bike__halo { animation: none; }
 .legend-swatch.is-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--station); opacity: 0.6; margin: 0 3px; }
 .legend-swatch.is-blue { background: var(--blue); }
 .legend-swatch.is-orange { background: var(--orange); }
+.balance-legend { font: 700 0.87rem var(--mono); color: #3a6965; letter-spacing: -0.07em; }
 .legend-note { margin: 0.35rem 0 0; }
 
 .map-error { position: absolute; inset: auto 1.25rem 4rem; font: 0.9rem var(--sans); color: var(--muted); }
@@ -375,6 +392,7 @@ html.reduced .scroll-cue::after { animation: none; }
 .rhythm-arrivals { stop-color: var(--blue); }
 .rhythm-departures { stop-color: var(--orange); }
 .rhythm-controls { margin-top: 0.7rem; }
+.rhythm-scrub { touch-action: pan-y; }
 .rhythm-guide { stroke-width: 1px; stroke-dasharray: 3 3; }
 .rhythm-controls input { width: 100%; margin: 0; accent-color: var(--ink); }
 .rhythm-time { display: block; font: 600 0.78rem var(--mono); }
@@ -436,7 +454,8 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
   .map-legend { left: 0.4rem; bottom: 0.4rem; font-size: 0.72rem; max-width: calc(100% - 0.8rem); }
   .map-legend:not(:empty) { padding: 0.3rem 0.5rem; }
   .legend-ramp, .legend-ticks { width: 8rem; }
-  .legend-note { display: none; }
+  .balance-legend { font: 700 0.87rem var(--mono); color: #3a6965; letter-spacing: -0.07em; }
+.legend-note { display: none; }
   .hero { min-height: 58vh; min-height: 58svh; padding-block: 2.5rem 3rem; justify-content: flex-start; }
   .hero .lede { font-size: 1.15rem; }
   .stop { min-height: 58vh; min-height: 58svh; padding-block: 3.2rem 5rem; scroll-margin-top: 42vh; scroll-margin-top: 42svh; }

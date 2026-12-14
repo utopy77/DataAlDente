@@ -161,12 +161,9 @@
         return `${name}: ${direction}`;
       }).join(" · ");
       moveCursor();
-      if (updateMap) ride.setLook(`rhythms-${hour}`);
+      if (updateMap) ride.setRhythmHour(hour);
     }
     slider.addEventListener("input", () => selectHour(Number(slider.value)));
-    ride.onLook((key) => {
-      if (key === "rhythms") ride.setLook(`rhythms-${hour}`);
-    });
 
     responsive(plot, (width) => {
       const left = 42;
@@ -212,12 +209,27 @@
         const ink = Math.abs(value) < 0.03 ? "ink" : value > 0 ? "blue" : "orange";
         dot.attr("class", `ring f-${ink}`).attr("cx", x(hour)).attr("cy", y(value));
       });
+      let touchStart;
+      function scrub(event) {
+        const position = Math.round(x.invert(d3.pointer(event, svg.node())[0]));
+        const next = Math.max(0, Math.min(167, position));
+        if (next !== hour) selectHour(next);
+      }
+      svg.classed("rhythm-scrub", true);
       svg.append("rect").attr("class", "hit").attr("x", left).attr("width", right - left).attr("height", height)
-        .on("pointermove pointerdown", (event) => {
-          if (event.type === "pointermove" && event.pointerType !== "mouse") return;
-          const position = Math.round(x.invert(d3.pointer(event, svg.node())[0]));
-          const next = Math.max(0, Math.min(167, position));
-          if (next !== hour) selectHour(next);
+        .on("pointerdown", function (event) {
+          if (event.pointerType === "mouse") scrub(event);
+          else if (event.isPrimary) {
+            touchStart = event.clientX;
+            this.setPointerCapture(event.pointerId);
+          }
+        })
+        .on("pointermove", function (event) {
+          if (event.pointerType === "mouse" || (this.hasPointerCapture(event.pointerId)
+            && Math.abs(event.clientX - touchStart) >= 5)) scrub(event);
+        })
+        .on("pointerup", function (event) {
+          if (this.hasPointerCapture(event.pointerId)) scrub(event);
         });
       moveCursor();
     });
