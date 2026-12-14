@@ -371,6 +371,10 @@ html.reduced .scroll-cue::after { animation: none; }
 .rhythm-chart .chart__sub { margin-bottom: 0.65rem; }
 .rhythm-chart .line { stroke-width: 2.3px; }
 .rhythm-weekend { fill: var(--land); }
+.rhythm-area { fill-opacity: 0.18; }
+.rhythm-arrivals { stop-color: var(--blue); }
+.rhythm-departures { stop-color: var(--orange); }
+.rhythm-controls { margin-top: 0.7rem; }
 .rhythm-guide { stroke-width: 1px; stroke-dasharray: 3 3; }
 .rhythm-controls input { width: 100%; margin: 0; accent-color: var(--ink); }
 .rhythm-time { display: block; font: 600 0.78rem var(--mono); }

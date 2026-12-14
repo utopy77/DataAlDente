@@ -128,7 +128,7 @@
     const series = [7, 32].map((id) => ({ id, name: ride.displayName(id), values: data.rhythms.netFlow[id] }));
     const body = frame(root, {
       title: "When the Loop fills, Lincoln Park empties",
-      sub: "Typical week, 2013–2019. Above zero, more bikes arrive than leave.",
+      sub: "Hourly net flow in a typical week, 2013–2019.",
     });
     const controls = el("div", "rhythm-controls");
     const label = el("label");
@@ -140,9 +140,12 @@
     controls.appendChild(label);
     const plot = el("div", "rhythm-plot");
     const status = el("p", "rhythm-status");
+    const legend = el("div", "chart__legend",
+      '<span class="legend-item"><span class="legend-swatch is-blue"></span>More arrivals</span>' +
+      '<span class="legend-item"><span class="legend-swatch is-orange"></span>More departures</span>');
     const source = el("a", "chart-source", "Notebook figure");
     source.href = root.dataset.source;
-    body.append(controls, status, plot, source);
+    body.append(legend, controls, status, plot, source);
 
     let hour = 4 * 24 + 8;
     let moveCursor = () => {};
@@ -170,9 +173,10 @@
       const right = width - 10;
       const height = 272;
       const x = d3.scaleLinear().domain([0, 167]).range([left, right]);
-      const svg = svgIn(d3, plot, width, height, "Normalized net bike flow by hour of the week, shown separately for Lincoln Park and the Loop.");
+      const svg = svgIn(d3, plot, width, height, "Hourly net bike flow in Lincoln Park and the Loop. Blue above zero marks more arrivals. Orange below zero marks more departures.");
+      const defs = svg.append("defs");
       const selected = [];
-      series.forEach(({ name, values }, index) => {
+      series.forEach(({ id, name, values }, index) => {
         const top = 26 + index * 121;
         const bottom = top + 96;
         const y = d3.scaleLinear().domain([-0.5, 0.5]).range([bottom, top]);
@@ -184,18 +188,29 @@
             .attr("y1", top).attr("y2", bottom);
         }
         svg.append("text").attr("class", "strong").attr("x", left).attr("y", top - 9).text(name);
-        svg.append("path").attr("class", "line s-blue").attr("d", d3.line()
+        const colorId = `rhythm-polarity-${id}`;
+        const color = `url(#${colorId})`;
+        const gradient = defs.append("linearGradient").attr("id", colorId)
+          .attr("gradientUnits", "userSpaceOnUse").attr("x1", 0).attr("x2", 0)
+          .attr("y1", top).attr("y2", bottom);
+        gradient.append("stop").attr("offset", "50%").attr("class", "rhythm-arrivals");
+        gradient.append("stop").attr("offset", "50%").attr("class", "rhythm-departures");
+        const area = d3.area().x((_, i) => x(i)).y0(y(0)).y1(y);
+        svg.append("path").attr("class", "rhythm-area").attr("fill", color).attr("d", area(values));
+        svg.append("path").attr("class", "line").attr("stroke", color).attr("d", d3.line()
           .x((_, i) => x(i)).y(y)(values));
         const guide = svg.append("line").attr("class", "s-ink rhythm-guide")
           .attr("y1", top).attr("y2", bottom);
-        const dot = svg.append("circle").attr("class", "f-blue ring").attr("r", 4.5);
+        const dot = svg.append("circle").attr("r", 4.5);
         selected.push({ guide, dot, y, values });
       });
       DAYS.forEach((day, i) => svg.append("text").attr("x", x(i * 24 + 11.5)).attr("y", height - 8)
         .attr("text-anchor", "middle").text(day));
       moveCursor = () => selected.forEach(({ guide, dot, y, values }) => {
         guide.attr("x1", x(hour)).attr("x2", x(hour));
-        dot.attr("cx", x(hour)).attr("cy", y(values[hour]));
+        const value = values[hour];
+        const ink = Math.abs(value) < 0.03 ? "ink" : value > 0 ? "blue" : "orange";
+        dot.attr("class", `ring f-${ink}`).attr("cx", x(hour)).attr("cy", y(value));
       });
       svg.append("rect").attr("class", "hit").attr("x", left).attr("width", right - left).attr("height", height)
         .on("pointermove pointerdown", (event) => {
