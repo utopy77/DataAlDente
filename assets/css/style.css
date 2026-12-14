@@ -209,6 +209,7 @@ html.reduced .bike__halo { animation: none; }
   opacity: 0; pointer-events: none; transition: opacity 0.15s;
 }
 .stops-nav a:hover span, .stops-nav a:focus-visible span { opacity: 1; }
+.mobile-stops { display: none; }
 
 .map-legend {
   position: absolute; left: 1.25rem; bottom: 1.1rem; z-index: 3;
@@ -487,12 +488,66 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
   .computer__time { font-size: 0.88rem; }
   .computer__icon { width: 18px; height: 18px; }
   .stops-nav { display: none; }
+  .mobile-stops:not([hidden]) {
+    display: block;
+    position: absolute;
+    z-index: 4;
+    inset: 0.6rem 0.6rem auto auto;
+    font: 600 0.78rem/1.3 var(--sans);
+  }
+  .mobile-stops summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 2.45rem;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--ink);
+    border-radius: 10px;
+    background: var(--bg);
+    cursor: pointer;
+    list-style: none;
+  }
+  .mobile-stops summary::-webkit-details-marker { display: none; }
+  .mobile-stops summary::after {
+    content: "";
+    width: 0.4rem;
+    height: 0.4rem;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-0.1rem) rotate(45deg);
+  }
+  .mobile-stops[open] summary::after { transform: translateY(0.1rem) rotate(225deg); }
+  .mobile-stops nav {
+    position: absolute;
+    inset: calc(100% + 0.35rem) 0 auto auto;
+    width: min(15rem, calc(100vw - 1.2rem));
+    max-height: calc(42svh - 3.9rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--bg);
+    box-shadow: 0 5px 18px rgb(15 22 34 / 0.13);
+  }
+  .mobile-stops nav a {
+    display: grid;
+    align-content: center;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.55rem;
+    border-radius: 6px;
+    text-decoration: none;
+  }
+  .mobile-stops nav a[aria-current] { background: var(--land); }
+  .mobile-stops nav a:focus-visible { outline-offset: -2px; }
+  .mobile-stops nav small { font-weight: 400; color: var(--muted); }
   .map-legend { left: 0.4rem; bottom: 0.4rem; font-size: 0.72rem; max-width: calc(100% - 0.8rem); }
   .map-legend:not(:empty) { padding: 0.3rem 0.5rem; }
   .legend-ramp, .legend-ticks { width: 8rem; }
-  .balance-legend { font: 700 0.87rem var(--mono); color: #3a6965; letter-spacing: -0.07em; }
-.legend-note { display: none; }
+  .legend-note { display: none; }
   .hero { min-height: 58vh; min-height: 58svh; padding-block: 2.5rem 3rem; justify-content: flex-start; }
+  .hero h1 { font-size: clamp(1.75rem, 11.9vw, 2.7rem); }
   .hero .lede { font-size: 1.15rem; }
   .stop { min-height: 58vh; min-height: 58svh; padding-block: 3.2rem 5rem; scroll-margin-top: 42vh; scroll-margin-top: 42svh; }
   .panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.75rem; }

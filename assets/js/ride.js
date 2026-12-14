@@ -43,6 +43,8 @@
   const placeEl = stage.querySelector("[data-ride-place]");
   const kmEl = stage.querySelector("[data-ride-km]");
   const navEl = stage.querySelector("[data-ride-nav]");
+  const mobileMenu = stage.querySelector("[data-ride-mobile-nav]");
+  const mobileLinks = mobileMenu.querySelector("[data-ride-mobile-links]");
 
   function fail(message) {
     const p = document.createElement("p");
@@ -206,7 +208,8 @@
       when.className = "stop__when";
       when.textContent = [s.time, s.place].filter(Boolean).join(" · ");
       s.el.insertBefore(when, s.el.firstChild);
-      const title = s.el.querySelector("h2")?.textContent || s.place;
+      const heading = s.el.querySelector("h2");
+      const title = heading?.textContent || s.place;
       const a = document.createElement("a");
       a.href = `#${s.el.id}`;
       const label = document.createElement("span");
@@ -214,7 +217,35 @@
       a.appendChild(label);
       a.setAttribute("aria-label", `${label.textContent}, ${when.textContent}`);
       navEl.appendChild(a);
+
+      const mobileLink = document.createElement("a");
+      mobileLink.href = a.hash;
+      const mobileTitle = document.createElement("strong");
+      mobileTitle.textContent = title;
+      const mobilePlace = document.createElement("small");
+      mobilePlace.textContent = when.textContent;
+      mobileLink.append(mobileTitle, mobilePlace);
+      mobileLink.addEventListener("click", (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        mobileMenu.open = false;
+        if (heading) {
+          heading.tabIndex = -1;
+          heading.focus({ preventScroll: true });
+        }
+      });
+      mobileLinks.appendChild(mobileLink);
       s.nav = a;
+      s.mobileLink = mobileLink;
+    });
+    mobileMenu.hidden = false;
+    mobileMenu.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !mobileMenu.open) return;
+      event.preventDefault();
+      mobileMenu.open = false;
+      mobileMenu.querySelector("summary").focus();
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (mobileMenu.open && !mobileMenu.contains(event.target)) mobileMenu.open = false;
     });
     const dotSel = stopDots.selectAll("circle").data(stops).join("circle").attr("class", "stop-dot").attr("r", 4);
 
@@ -575,7 +606,10 @@
         stops.forEach((s, i) => {
           s.nav.classList.toggle("is-passed", i < act);
           s.nav.classList.toggle("is-current", i === act);
-          if (i === act) s.nav.setAttribute("aria-current", "step"); else s.nav.removeAttribute("aria-current");
+          [s.nav, s.mobileLink].forEach((link) => {
+            if (i === act) link.setAttribute("aria-current", "step");
+            else link.removeAttribute("aria-current");
+          });
           s.el.classList.toggle("is-active", i === act);
         });
         rain.toggle(document.body.dataset.light === "rain");
