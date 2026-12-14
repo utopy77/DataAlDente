@@ -57,6 +57,40 @@
     else window.addEventListener("resize", run);
   }
 
+  function firstInView(element, show) {
+    if (!window.IntersectionObserver) {
+      show();
+      return;
+    }
+
+    const mobile = window.matchMedia("(max-width: 899px)");
+    const stage = document.querySelector("[data-ride-stage]");
+    let observer;
+    function watch() {
+      observer?.disconnect();
+      const top = mobile.matches && stage ? Math.round(stage.clientHeight) : 0;
+      // Let the top of the plot enter the readable area before starting.
+      const bottom = Math.min(76, Math.max(0, window.innerHeight - top - 8));
+      observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        window.removeEventListener("resize", watch);
+        show();
+      }, { rootMargin: `-${top}px 0px -${bottom}px 0px` });
+      observer.observe(element);
+    }
+    window.addEventListener("resize", watch);
+    watch();
+  }
+
+  function revealPlot(plot) {
+    plot.classList.add("chart-awaiting-reveal");
+    firstInView(plot, () => {
+      plot.querySelectorAll(".chart-trace, .chart-endpoint").forEach((mark) => mark.classList.add("chart-revealing"));
+      plot.classList.remove("chart-awaiting-reveal");
+    });
+  }
+
   function svgIn(d3, node, width, height, label) {
     d3.select(node).selectAll("svg").remove();
     return d3.select(node).append("svg")
@@ -82,7 +116,7 @@
         const value = el("span", "comparison__value");
         line.append(track, value);
         item.appendChild(line);
-        return { id, label, bar, value, current: row[id] };
+        return { id, label, bar, value, current: 0 };
       });
       list.appendChild(item);
       return pairs;
@@ -97,23 +131,29 @@
     }
 
     let animation;
-    function update(nextRows, duration = 510, stagger = 23) {
+    let shown = false;
+    let latestRows = rows;
+    const reduced = () => document.documentElement.classList.contains("reduced");
+
+    function update(nextRows, duration = 510, stagger = 23, sequence = false) {
+      latestRows = nextRows;
       cancelAnimationFrame(animation);
-      const changes = marks.flatMap((pairs, row) => pairs.map((mark) => {
+      const changes = marks.flatMap((pairs, row) => pairs.map((mark, index) => {
         const to = nextRows[row][mark.id];
         mark.value.setAttribute("aria-label", `${mark.label}: ${format(to)}`);
-        return { mark, from: mark.current, to, delay: row * stagger };
+        return { mark, from: mark.current, to, delay: (row + (sequence ? index / pairs.length : 0)) * stagger };
       }));
-      if (!duration || document.documentElement.classList.contains("reduced")) {
+      if (!shown && !reduced()) return;
+      if (!duration || reduced()) {
         changes.forEach(({ mark, to }) => paint(mark, to));
         return;
       }
 
       const start = performance.now();
-      const end = duration + (rows.length - 1) * stagger;
+      const end = duration + changes[changes.length - 1].delay;
       function tick(now) {
         const elapsed = now - start;
-        const finish = elapsed >= end || document.documentElement.classList.contains("reduced");
+        const finish = elapsed >= end || reduced();
         changes.forEach(({ mark, from, to, delay }) => {
           const t = finish ? 1 : Math.min(1, Math.max(0, (elapsed - delay) / duration));
           const eased = t * t * (3 - 2 * t);
@@ -124,7 +164,12 @@
       animation = requestAnimationFrame(tick);
     }
 
+    marks.flat().forEach((mark) => paint(mark, 0));
     update(rows, 0);
+    firstInView(list, () => {
+      shown = true;
+      update(latestRows, 480, 94, true);
+    });
     return update;
   }
 
@@ -255,12 +300,12 @@
         gradient.append("stop").attr("offset", "50%").attr("class", "rhythm-arrivals");
         gradient.append("stop").attr("offset", "50%").attr("class", "rhythm-departures");
         const area = d3.area().x((_, i) => x(i)).y0(y(0)).y1(y);
-        svg.append("path").attr("class", "rhythm-area").attr("fill", color).attr("d", area(values));
-        svg.append("path").attr("class", "line").attr("stroke", color).attr("d", d3.line()
+        svg.append("path").attr("class", "rhythm-area chart-endpoint").attr("fill", color).attr("d", area(values));
+        svg.append("path").attr("class", "line chart-trace").attr("pathLength", 1).attr("stroke", color).attr("d", d3.line()
           .x((_, i) => x(i)).y(y)(values));
-        const guide = svg.append("line").attr("class", "s-ink rhythm-guide")
+        const guide = svg.append("line").attr("class", "s-ink rhythm-guide chart-endpoint")
           .attr("y1", top).attr("y2", bottom);
-        const dot = svg.append("circle").attr("r", 4.5);
+        const dot = svg.append("circle").attr("class", "ring chart-endpoint").attr("r", 4.5);
         selected.push({ guide, dot, y, values });
       });
       DAYS.forEach((day, i) => svg.append("text").attr("x", x(i * 24 + 11.5)).attr("y", height - 8)
@@ -269,7 +314,8 @@
         guide.attr("x1", x(hour)).attr("x2", x(hour));
         const value = values[hour];
         const ink = Math.abs(value) < 0.03 ? "ink" : value > 0 ? "blue" : "orange";
-        dot.attr("class", `ring f-${ink}`).attr("cx", x(hour)).attr("cy", y(value));
+        dot.classed("f-ink", ink === "ink").classed("f-blue", ink === "blue")
+          .classed("f-orange", ink === "orange").attr("cx", x(hour)).attr("cy", y(value));
       });
       let touchStart;
       function scrub(event) {
@@ -311,6 +357,7 @@
         .on("pointercancel lostpointercapture", hidePreview);
       moveCursor();
     });
+    revealPlot(plot);
     selectHour(hour, false);
   };
 
@@ -367,16 +414,17 @@
         .attr("text-anchor", "middle").attr("x", x(hour)).attr("y", height - 7).text(hourLabel(hour)));
       const line = d3.line().x((_, i) => x(i)).y(y);
       const curves = Object.entries(RIDERS).map(([name, color]) => ({
-        name, path: svg.append("path").attr("class", `line s-${color}`),
+        name, path: svg.append("path").attr("class", `line s-${color} chart-trace`).attr("pathLength", 1),
       }));
       const peaks = svg.selectAll("circle").data([8, 17]).join("circle")
-        .attr("class", `f-${RIDERS.Subscriber} ring`).attr("cx", x);
+        .attr("class", `f-${RIDERS.Subscriber} ring chart-endpoint`).attr("cx", x);
       drawProfile = () => {
         curves.forEach(({ name, path }) => path.attr("d", line(current.profiles[name])));
         peaks.attr("cy", (hour) => y(current.profiles.Subscriber[hour])).attr("r", 4.5 * current.peaks);
       };
       drawProfile();
     });
+    revealPlot(plot);
   };
 
   charts.flow = function (root, ride) {
@@ -482,7 +530,8 @@
       const rows = riders.map((rider) => data.rain.find((r) => r.period === period && r.rider === rider)).filter(Boolean);
       const panel = el("div", "panel");
       panel.appendChild(el("p", "panel__title", titles[period] || period));
-      const plot = el("div");
+      const plot = el("div", "rain-plot");
+      plot.style.setProperty("--chart-delay", `${pi * 75}ms`);
       panel.appendChild(plot);
       const gap = Math.abs(rows[0].drop - rows[1].drop);
       panel.appendChild(el("p", "panel__foot", `gap: ${gap.toFixed(1)} points`));
@@ -502,9 +551,9 @@
         rows.forEach((r) => {
           const c = RIDERS[r.rider];
           const end = 100 - r.drop;
-          svg.append("line").attr("class", `line s-${c}`).attr("x1", xDry).attr("x2", xRain).attr("y1", y(100)).attr("y2", y(end));
-          svg.append("circle").attr("class", `f-${c} ring`).attr("r", 5).attr("cx", xRain).attr("cy", y(end));
-          svg.append("text").attr("class", "strong tick-label").attr("x", xRain + 9).attr("y", y(end)).attr("dy", "0.35em").text(`−${Math.round(r.drop)}%`);
+          svg.append("line").attr("class", `line s-${c} chart-trace`).attr("pathLength", 1).attr("x1", xDry).attr("x2", xRain).attr("y1", y(100)).attr("y2", y(end));
+          svg.append("circle").attr("class", `f-${c} ring chart-endpoint`).attr("r", 5).attr("cx", xRain).attr("cy", y(end));
+          svg.append("text").attr("class", "strong tick-label chart-endpoint").attr("x", xRain + 9).attr("y", y(end)).attr("dy", "0.35em").text(`−${Math.round(r.drop)}%`);
         });
         svg.append("circle").attr("class", "f-ink ring").attr("r", 4).attr("cx", xDry).attr("cy", y(100));
         svg.append("rect").attr("class", "hit").attr("width", width).attr("height", h)
@@ -512,6 +561,7 @@
             `<br>${r.rider}s: ${r.dry} rides an hour dry, ${r.rainy} in the rain (−${r.drop.toFixed(2)}%)`).join(""), event))
           .on("pointerleave", tip.hide);
       });
+      revealPlot(plot);
     });
 
     tableView(root, [{

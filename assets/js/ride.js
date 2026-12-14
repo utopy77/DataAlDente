@@ -517,6 +517,12 @@
     let active = -2;
     let scrollKey = "";
     const listeners = [];
+    const chosenLooks = new Map();
+    const oneTimeCues = stops.flatMap((stop) => stop.subs
+      .filter((el) => el.hasAttribute("data-map-once"))
+      .map((el) => ({ stop, el })));
+    const passedCues = new WeakSet();
+    let previousScrollY = window.scrollY;
     const ease = d3.easeSinInOut;
 
     function readingLine() {
@@ -547,9 +553,21 @@
         view: viewBetween(act, inTransition ? next : act, amount),
       };
 
-      // which look: the stop's own, or the last data-map element that crossed the reading line
-      let key = act < 0 ? "hero" : stops[act].key;
-      if (act >= 0) stops[act].subs.forEach((el) => { if (el.getBoundingClientRect().top <= line) key = el.dataset.map; });
+      const scrollY = window.scrollY;
+      if (scrollY > previousScrollY) {
+        oneTimeCues.forEach(({ stop, el }) => {
+          if (passedCues.has(el) || el.getBoundingClientRect().top > line) return;
+          passedCues.add(el);
+          chosenLooks.set(stop.key, el.dataset.map);
+        });
+      }
+      previousScrollY = scrollY;
+
+      const stop = stops[act];
+      let key = stop ? chosenLooks.get(stop.key) || stop.key : "hero";
+      stop?.subs.forEach((el) => {
+        if (!el.hasAttribute("data-map-once") && el.getBoundingClientRect().top <= line) key = el.dataset.map;
+      });
 
       if (act !== active) {
         active = act;
@@ -649,7 +667,9 @@
       d3, data, tip, displayName, escapeHtml,
       /** A chart can change the map while its section is active. */
       setLook(key) {
-        if (key.split("-")[0] === scrollKey.split("-")[0] && key !== lookKey) applyLook(key);
+        const base = key.split("-")[0];
+        chosenLooks.set(base, key);
+        if (stops[active]?.key === base && key !== lookKey) applyLook(key);
       },
       onLook(fn) { listeners.push(fn); },
       setRhythmPreview(show) {

@@ -88,7 +88,7 @@ If the morning rush continued indefinitely, 41.0% of bikes would end up in the L
 <div class="chart" data-chart="flow"></div>
 
 In the evening, the long-run share in the Loop falls to 5.8%, and the observed share of arrivals falls to 12.4%. Both figures shift in the same direction. The model gives a more extreme result because it repeats the same movement pattern indefinitely.
-{: data-map="flow-evening"}
+{: data-map="flow-evening" data-map-once="true"}
 
 The daily commute redistributes bikes across Chicago, but the working day isn’t the only thing setting the pace. As you leave the Loop and head south, the weather is about to have its say.
 
