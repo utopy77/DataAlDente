@@ -279,6 +279,7 @@
 
     const overviewControls = stage.querySelector("[data-map-overview-controls]");
     const overviewContinue = overviewControls.querySelector("[data-map-overview-continue]");
+    const profileReset = overviewControls.querySelector("[data-reset-profile]");
     const overviewOptions = new Map([...overviewControls.querySelectorAll("[data-overview-options]")].map((group) => {
       const buttons = [...group.querySelectorAll("[data-overview-mode]")];
       return [group.dataset.overviewOptions, { group, buttons, selected: buttons[0] }];
@@ -286,6 +287,7 @@
     const rainAvailable = overviewOptions.get("rain").buttons.every((button) => data.rainAreas?.[button.dataset.overviewMode]);
     let overview = null;
     let pickedArea = null;
+    let selectedProfile = null;
 
     // ---------------------------------------------------------------- map looks
 
@@ -375,7 +377,7 @@
       groups: (mode) => {
         if (mode !== "city" || !profiles.size) return {};
         const items = [...profiles.values()].map(({ id, color }) =>
-          `<span class="legend-item"><span class="legend-swatch" style="background:${color}"></span>${profileNames[id]}</span>`);
+          `<span class="legend-item" data-profile-legend="${id}"><span class="legend-swatch" style="background:${color}"></span>${profileNames[id]}</span>`);
         return cityLook(
           (id) => profiles.get(areaProfiles.get(id))?.color || "var(--land)",
           (id) => profileNames[areaProfiles.get(id)] || "Outside the analysis",
@@ -478,6 +480,23 @@
     let lookKey = "";       // e.g. "flow-evening"
     let labels = [];        // [{ x, y (map units), text, value, el }]
 
+    function paintProfileSelection() {
+      const focused = overview?.key === "groups" && selectedProfile !== null;
+      const matches = ({ id }) => focused && areaProfiles.get(id) === selectedProfile;
+      profileReset.hidden = !focused;
+      areaSel.classed("is-profile-active", matches)
+        .classed("is-profile-muted", (area) => focused && !matches(area));
+      if (focused) areaSel.filter(matches).raise();
+      legendEl.querySelectorAll("[data-profile-legend]").forEach((item) => {
+        const sameProfile = Number(item.dataset.profileLegend) === selectedProfile;
+        item.classList.toggle("is-profile-active", focused && sameProfile);
+        item.classList.toggle("is-profile-muted", focused && !sameProfile);
+      });
+      if (overview?.key === "groups") {
+        svg.attr("aria-label", focused ? `${overview.mapLabel} · ${profileNames[selectedProfile]}` : overview.mapLabel);
+      }
+    }
+
     function showOverviewSelection() {
       const selected = legendEl.querySelector("[data-map-overview-selection]");
       if (!selected) return;
@@ -507,6 +526,7 @@
         legendEl.innerHTML = next.legend || "";
       }
       if (overview) showOverviewSelection();
+      if (base === "groups") paintProfileSelection();
       labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "", visible = true }) => {
         const anchor = stop?.labelAnchors?.[id];
         const [x, y] = anchor ? projection(anchor) : areas.get(id).centroid;
@@ -704,6 +724,7 @@
       svg.attr("data-map-overview", overview?.key || null).attr("aria-label", overview?.mapLabel || routeMapLabel);
       pickedArea = null;
       areaSel.classed("is-picked", false);
+      paintProfileSelection();
       tip.hide();
       updateOverviewZoom();
     }
@@ -1035,6 +1056,7 @@
       income: data.areas.length > 0,
       groups: profiles.size > 0,
     };
+    const overviewEntries = new Map();
     stops.forEach(({ key, el }) => {
       const button = el.querySelector("[data-map-overview-open]");
       const resume = el.querySelector("[data-map-overview-resume]");
@@ -1043,6 +1065,7 @@
       const action = button.querySelector("[data-map-overview-action]");
       const mapLabel = `Citywide map of Chicago · ${el.querySelector("h2").textContent}`;
       const entry = { key, button, resume, end, action, mapLabel, caption: action.textContent };
+      overviewEntries.set(key, entry);
       button.hidden = false;
       button.addEventListener("click", () => {
         setOverview(overview === entry ? null : entry);
@@ -1054,6 +1077,70 @@
         }
       });
     });
+    const groupsEntry = overviewEntries.get("groups");
+    if (groupsEntry) {
+      const explorer = groupsEntry.button.closest(".stop").querySelector("[data-profile-cards]");
+      if (explorer) {
+        const cards = [];
+        function selectProfile(id) {
+          selectedProfile = id;
+          cards.forEach((card) => {
+            const expanded = card.id === id;
+            card.el.classList.toggle("is-open", expanded);
+            card.button.setAttribute("aria-expanded", String(expanded));
+            card.panel.setAttribute("aria-hidden", String(!expanded));
+          });
+          pickedArea = null;
+          areaSel.classed("is-picked", false);
+          tip.hide();
+          showOverviewSelection();
+          paintProfileSelection();
+        }
+
+        explorer.querySelectorAll("[data-profile-id]").forEach((el) => {
+          const id = Number(el.dataset.profileId);
+          const profile = profiles.get(id);
+          const title = el.querySelector("h4");
+          if (!profile || !title) return;
+
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "profile-card__toggle";
+          button.setAttribute("aria-expanded", "false");
+          button.setAttribute("aria-controls", `profile-details-${id}`);
+          button.innerHTML = `<span class="profile-card__dot" aria-hidden="true"></span><span>
+            ${escapeHtml(title.textContent)}<span class="profile-card__meta">Cluster ${id} · ${profile.count} ${profile.count === 1 ? "area" : "areas"}</span>
+            </span><span class="profile-card__chevron" aria-hidden="true">+</span>`;
+
+          const panel = document.createElement("div");
+          panel.id = `profile-details-${id}`;
+          panel.className = "profile-card__body";
+          panel.setAttribute("aria-hidden", "true");
+          const content = document.createElement("div");
+          content.className = "profile-card__body-inner";
+          content.append(...Array.from(el.childNodes).filter((node) => node !== title));
+          panel.append(content);
+          title.replaceChildren(button);
+          el.append(panel);
+          el.style.setProperty("--profile-color", profile.color);
+          cards.push({ id, el, button, panel });
+
+          button.addEventListener("click", () => {
+            const next = selectedProfile === id ? null : id;
+            selectProfile(next);
+            if (next !== null && overview?.key !== "groups") {
+              setOverview(groupsEntry);
+              update();
+            }
+          });
+        });
+        explorer.classList.add("is-enhanced");
+        profileReset.addEventListener("click", () => {
+          selectProfile(null);
+          overviewContinue.focus({ preventScroll: true });
+        });
+      }
+    }
     overviewOptions.forEach((options) => {
       options.buttons.forEach((button) => button.addEventListener("click", () => {
         selectOverviewMode(options, button);

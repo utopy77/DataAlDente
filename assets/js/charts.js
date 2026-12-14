@@ -25,21 +25,24 @@
     return body;
   }
 
+  function dataTable({ caption, columns, rows }) {
+    const table = el("table");
+    if (caption) table.appendChild(el("caption", null, caption));
+    const thead = el("thead");
+    thead.appendChild(el("tr", null, columns.map((c) => `<th scope="col"${c.num ? ' class="num"' : ""}>${c.label}</th>`).join("")));
+    const tbody = el("tbody");
+    rows.forEach((r) => tbody.appendChild(el("tr", null, r.map((v, i) => `<td${columns[i].num ? ' class="num"' : ""}>${v}</td>`).join(""))));
+    table.append(thead, tbody);
+    return table;
+  }
+
   /** The numbers behind a chart, as a table anyone can read. */
   function tableView(root, tables) {
     const details = el("details", "table-view");
     details.appendChild(el("summary", null, "Show the numbers"));
-    tables.forEach(({ caption, columns, rows }) => {
+    tables.forEach((table) => {
       const wrap = el("div", "scroll");
-      const table = el("table");
-      if (caption) table.appendChild(el("caption", null, caption));
-      const thead = el("thead");
-      thead.appendChild(el("tr", null, columns.map((c) => `<th scope="col"${c.num ? ' class="num"' : ""}>${c.label}</th>`).join("")));
-      table.appendChild(thead);
-      const tbody = el("tbody");
-      rows.forEach((r) => tbody.appendChild(el("tr", null, r.map((v, i) => `<td${columns[i].num ? ' class="num"' : ""}>${v}</td>`).join(""))));
-      table.appendChild(tbody);
-      wrap.appendChild(table);
+      wrap.appendChild(dataTable(table));
       details.appendChild(wrap);
     });
     root.appendChild(details);
@@ -669,6 +672,48 @@
       columns: [{ label: "Groups", num: true }, ...series.map(({ label }) => ({ label, num: true }))],
       rows: silhouette.map((row) => [row.k, ...series.map(({ key }) => score(row[key]))]),
     }]);
+  };
+
+  charts.mobilityResults = function (root, { d3, data }) {
+    const profiles = data.mobility?.profiles;
+    if (!profiles?.every(({ medians }) => medians)) return;
+    const windows = [
+      ["weekday_morning_rush", "Weekday morning rush"],
+      ["weekday_evening_rush", "Weekday evening rush"],
+      ["friday_saturday_night", "Friday and Saturday night"],
+      ["weekend_afternoon", "Weekend afternoon"],
+    ];
+    const details = el("details", "table-view profile-results");
+    details.appendChild(el("summary", null, "View cluster results"));
+    const controls = el("div", "controls");
+    const label = el("label", null, "Time window");
+    const select = el("select");
+    windows.forEach(([value, caption]) => {
+      const option = el("option", null, caption);
+      option.value = value;
+      select.appendChild(option);
+    });
+    label.appendChild(select);
+    controls.appendChild(label);
+    const plot = el("div");
+    details.append(controls, plot);
+    root.appendChild(details);
+
+    const value = d3.format(".4f");
+    function draw() {
+      const columns = [
+        { label: "Cluster" }, { label: "Areas", num: true }, { label: "Net flow", num: true },
+        { label: "Modeled share", num: true }, { label: "Entropy", num: true },
+      ];
+      const rows = profiles.map(({ id, count, color, medians }) => {
+        const { netFlow, stationaryProbability, entropy } = medians[select.value];
+        return [`<span class="profile-result-dot" aria-hidden="true" style="background:${color}"></span>${id}`,
+          count, value(netFlow), value(stationaryProbability), value(entropy)];
+      });
+      plot.replaceChildren(dataTable({ columns, rows }));
+    }
+    select.addEventListener("change", draw);
+    draw();
   };
 
   charts.rain = function (root, ride) {

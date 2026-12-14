@@ -111,7 +111,7 @@ a:hover { text-decoration-thickness: 2px; }
   stroke: var(--bg);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
-  transition: fill 0.7s ease, stroke 0.9s ease;
+  transition: fill 0.7s ease, stroke 0.9s ease, fill-opacity 0.24s ease, stroke-opacity 0.24s ease;
 }
 .area.no-trips, .map[data-state="hero"] .area { fill: var(--bg); stroke: var(--outline); }
 .area.is-outlined { stroke: var(--ink); stroke-width: 1.5px; }
@@ -284,6 +284,11 @@ html.reduced .bike__halo { animation: none; }
 .map-overview-scale { display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem 0.7rem; }
 .map-profile-legend { display: grid; gap: 0.15rem; }
 .map-profile-legend .legend-item { line-height: 1.25; }
+.map-profile-legend .is-profile-muted .legend-swatch { opacity: 0.45; }
+.map-profile-legend .is-profile-active { color: var(--ink); font-weight: 650; }
+.map[data-map-overview="groups"] .area.is-profile-muted { fill-opacity: 0.24; stroke-opacity: 0.5; }
+.map[data-map-overview="groups"] .area.is-profile-active { stroke: color-mix(in srgb, var(--ink) 59%, var(--bg)); }
+.map[data-map-overview="groups"] .area.is-picked { stroke: var(--ink); }
 [data-map-overview-resume], [data-map-overview-end] { scroll-margin-top: 1.5rem; }
 
 .map-error { position: absolute; inset: auto 1.25rem 4rem; font: 0.9rem var(--sans); color: var(--muted); }
@@ -337,6 +342,55 @@ html.reduced .scroll-cue::after { animation: none; }
 }
 .stop h3 { font-size: 1.2rem; line-height: 1.25; margin: 2.4rem 0 0.7rem; }
 .stop p { margin: 0 0 1.1rem; }
+.profile-map-entry { margin-block: 0.65rem 0.9rem; }
+.profile-cards { display: grid; gap: 0.55rem; margin: 0 0 1.5rem; }
+.profile-card h4 { margin: 0; }
+.profile-cards.is-enhanced .profile-card {
+  border: 1px solid var(--rule);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--profile-color) 7%, var(--bg));
+  min-width: 0;
+  transition: background 0.24s ease, border-color 0.24s ease;
+}
+.profile-cards.is-enhanced .profile-card.is-open {
+  border-color: color-mix(in srgb, var(--profile-color) 58%, var(--rule));
+  background: color-mix(in srgb, var(--profile-color) 12%, var(--bg));
+}
+.profile-card__toggle {
+  display: grid;
+  grid-template-columns: 0.7rem minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  width: 100%;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--ink);
+  font: 650 0.91rem/1.3 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.profile-card__toggle:hover { background: color-mix(in srgb, var(--profile-color) 9%, transparent); }
+.profile-card__dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--profile-color); }
+.profile-card__meta { display: block; margin-top: 0.2rem; color: var(--muted); font: 0.72rem/1.25 var(--mono); }
+.profile-card__chevron { font: 500 1.15rem/1 var(--sans); text-align: center; transition: transform 0.24s ease; }
+.profile-card.is-open .profile-card__chevron { transform: rotate(45deg); }
+.profile-card__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.28s ease, opacity 0.2s ease, visibility 0s linear 0.28s;
+}
+.profile-card.is-open .profile-card__body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.profile-card__body-inner { min-height: 0; overflow: hidden; }
+.stop .profile-card__body p { margin: 0; padding: 0.15rem 0.9rem 0.85rem 2.3rem; font-size: 0.96rem; }
 .stop ol, .stop ul { padding-left: 1.2rem; margin: 0 0 1.1rem; }
 .stop li { margin-bottom: 0.6rem; }
 .stop li::marker { font-family: var(--sans); font-weight: 600; color: var(--muted); }
@@ -457,6 +511,11 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .table-view th, .table-view td { text-align: left; padding: 0.3rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .table-view th { font-weight: 600; color: var(--ink); }
 .table-view td.num, .table-view th.num { text-align: right; padding-right: 0; padding-left: 0.6rem; }
+.profile-results { font-family: var(--sans); margin: 0.4rem 0 1.25rem; }
+.profile-results table { table-layout: fixed; font-size: 0.75rem; line-height: 1.35; }
+.profile-results th.num, .profile-results td.num { padding-left: 0.22rem; }
+.profile-results .controls { margin: 0.35rem 0 0.65rem; }
+.profile-result-dot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.25rem; }
 
 .tip {
   position: fixed; z-index: 40; left: 0; top: 0; pointer-events: none;

@@ -194,15 +194,32 @@ def mobility_results(cells, area_ids):
     pca_cell = "a19e2eed"
     pca, = output(cells, pca_cell, "application/vnd.plotly.v1+json")["data"]
     variance = re.search(r"Variance explained by the first two PCs: ([\d.]+)%", output(cells, pca_cell, "stream"))
-    cluster_map = output(cells, "8d613fc4", "application/vnd.plotly.v1+json")["data"]
+    cluster_cell = "8d613fc4"
+    cluster_map = output(cells, cluster_cell, "application/vnd.plotly.v1+json")["data"]
+    medians = table(cells, cluster_cell)
+    windows = ["weekday_morning_rush", "weekday_evening_rush", "friday_saturday_night", "weekend_afternoon"]
     membership = {}
     profiles = []
     for trace in cluster_map:
         if trace["name"] == "No data":
             continue
         group = int(trace["name"])
-        profiles.append({"id": group, "color": trace["colorscale"][0][1]})
-        for area in array(trace["locations"]):
+        members = array(trace["locations"])
+        row = medians[str(group)]
+        if len(members) != int(row["Areas"]):
+            raise ValueError(f"The map and the profile table disagree on the size of cluster {group}")
+        profiles.append({
+            "id": group, "color": trace["colorscale"][0][1], "count": len(members),
+            "medians": {
+                window: {
+                    "netFlow": float(row[f"net_flow_{window}"]),
+                    "stationaryProbability": float(row[f"pi_{window}"]),
+                    "entropy": float(row[f"H_{window}"]),
+                }
+                for window in windows
+            },
+        })
+        for area in members:
             if area in membership:
                 raise ValueError(f"Area {area} belongs to more than one mobility profile")
             membership[area] = group

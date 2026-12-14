@@ -352,23 +352,138 @@
     "profiles": [
       {
         "id": 0,
-        "color": "#257de0"
+        "color": "#257de0",
+        "count": 26,
+        "medians": {
+          "weekday_morning_rush": {
+            "netFlow": -0.1876,
+            "stationaryProbability": 0.0008,
+            "entropy": 0.4762
+          },
+          "weekday_evening_rush": {
+            "netFlow": 0.1374,
+            "stationaryProbability": 0.0043,
+            "entropy": 0.5213
+          },
+          "friday_saturday_night": {
+            "netFlow": 0.2329,
+            "stationaryProbability": 0.0053,
+            "entropy": 0.486
+          },
+          "weekend_afternoon": {
+            "netFlow": 0.0002,
+            "stationaryProbability": 0.002,
+            "entropy": 0.5404
+          }
+        }
       },
       {
         "id": 1,
-        "color": "#f47230"
+        "color": "#f47230",
+        "count": 12,
+        "medians": {
+          "weekday_morning_rush": {
+            "netFlow": -0.0276,
+            "stationaryProbability": 0.0006,
+            "entropy": 0.3277
+          },
+          "weekday_evening_rush": {
+            "netFlow": -0.0186,
+            "stationaryProbability": 0.0006,
+            "entropy": 0.3546
+          },
+          "friday_saturday_night": {
+            "netFlow": 0.1578,
+            "stationaryProbability": 0.0015,
+            "entropy": 0.3029
+          },
+          "weekend_afternoon": {
+            "netFlow": -0.0128,
+            "stationaryProbability": 0.0005,
+            "entropy": 0.4194
+          }
+        }
       },
       {
         "id": 2,
-        "color": "#00b894"
+        "color": "#00b894",
+        "count": 4,
+        "medians": {
+          "weekday_morning_rush": {
+            "netFlow": -0.2171,
+            "stationaryProbability": 0.0188,
+            "entropy": 0.4304
+          },
+          "weekday_evening_rush": {
+            "netFlow": 0.1453,
+            "stationaryProbability": 0.1249,
+            "entropy": 0.4479
+          },
+          "friday_saturday_night": {
+            "netFlow": 0.0423,
+            "stationaryProbability": 0.1122,
+            "entropy": 0.4452
+          },
+          "weekend_afternoon": {
+            "netFlow": 0.0086,
+            "stationaryProbability": 0.0861,
+            "entropy": 0.4594
+          }
+        }
       },
       {
         "id": 3,
-        "color": "#f2a600"
+        "color": "#f2a600",
+        "count": 1,
+        "medians": {
+          "weekday_morning_rush": {
+            "netFlow": 0.5327,
+            "stationaryProbability": 0.0011,
+            "entropy": 0.3966
+          },
+          "weekday_evening_rush": {
+            "netFlow": -0.4384,
+            "stationaryProbability": 0.0002,
+            "entropy": 0.5244
+          },
+          "friday_saturday_night": {
+            "netFlow": -0.075,
+            "stationaryProbability": 0.0004,
+            "entropy": 0.5909
+          },
+          "weekend_afternoon": {
+            "netFlow": 0.2328,
+            "stationaryProbability": 0.0007,
+            "entropy": 0.5542
+          }
+        }
       },
       {
         "id": 4,
-        "color": "#ee7fac"
+        "color": "#ee7fac",
+        "count": 2,
+        "medians": {
+          "weekday_morning_rush": {
+            "netFlow": 0.269,
+            "stationaryProbability": 0.3299,
+            "entropy": 0.3416
+          },
+          "weekday_evening_rush": {
+            "netFlow": -0.2023,
+            "stationaryProbability": 0.0857,
+            "entropy": 0.4957
+          },
+          "friday_saturday_night": {
+            "netFlow": -0.0146,
+            "stationaryProbability": 0.0879,
+            "entropy": 0.4618
+          },
+          "weekend_afternoon": {
+            "netFlow": 0.0167,
+            "stationaryProbability": 0.1798,
+            "entropy": 0.4455
+          }
+        }
       }
     ],
     "areas": [

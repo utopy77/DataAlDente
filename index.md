@@ -173,7 +173,7 @@ The income estimates describe neighborhoods. We can’t identify where individua
 
 ## Mobility Profiles
 
-You decide it’s time to head back, so you turn north and pedal through a few new neighborhoods until you reach the Lower West Side. It’s around 6:00 p.m., and you see people heading home from downtown. Could you group Chicago’s neighborhoods by how bikes move through them?
+It’s 16:30. You decide it’s time to head back, so you turn north and pedal through a few new neighborhoods until you reach the Lower West Side. You see people heading home from downtown. Could you group Chicago’s neighborhoods by how bikes move through them?
 {: .ride-there}
 
 We use three measures from earlier in the ride. Net flow tells us whether more bikes arrive or leave. Stationary probability estimates where bikes would accumulate if the same travel pattern kept repeating. Transition entropy measures how widely departing rides spread across destinations. We calculate each measure for four time windows, giving us 12 features for each community area, and standardize them so they contribute on a comparable scale.
@@ -186,17 +186,64 @@ We use K-means to group neighborhoods with similar features. To compare differen
 
 <div class="chart" data-chart="mobilitySilhouette"></div>
 
-When we measure separation across all 12 features, fitting on those features works better for the five-group solution than fitting on the two PCA axes. Two groups give the highest score (0.374), and five give the highest score among the remaining options (0.301). We explore five groups to distinguish more travel patterns. The score for four groups is close (0.292), so some patterns overlap.
+The orange line scores groups fitted on the two PCA axes. Those axes explain about 54% of the variation, so we also score the same groups using distances across all 12 features (green). The blue line shows K-means both fitted and scored on all 12 features. For five groups, the blue score is 0.301 and the green score is 0.151, so we use all 12 standardized features for the final fit.
 
-<div class="map-overview-entry">
-  <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>See the five profiles on the map</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
+Two groups give the highest score (0.374). Among the remaining options, five score highest (0.301), just ahead of four (0.292). We choose five so we can distinguish more travel patterns.
+
+<div data-chart="mobilityResults"></div>
+
+### Explore the five mobility profiles
+
+<div class="map-overview-entry profile-map-entry">
+  <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>Explore profiles on the map</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
 </div>
 
-The Lower West Side belongs to a group of 26 areas that tend to lose bikes in the morning and gain them in the evening. The Loop and Near North Side form a morning hub. Lake View, Lincoln Park, West Town, and Near West Side form an evening hub. A fourth group has rides spread across fewer destinations. North Lawndale forms its own group, with a strong morning inflow and evening outflow based on relatively few trips.
-{: data-map-overview-resume=""}
+<div class="profile-cards" data-profile-cards markdown="1">
 
-We can group 45 of Chicago’s 77 community areas using the recorded trips. The map leaves the other areas gray. You’ve just seen how these travel patterns differ. As you ride on, you wonder whether the groups also differ in income.
-{: data-map-overview-end=""}
+<div class="profile-card" data-profile-id="0" markdown="1">
+
+#### Morning outflow and evening inflow
+
+The median normalized flow is −0.188 in the morning and +0.137 in the evening. The Lower West Side is part of this group. The pattern could reflect residential neighborhoods where riders leave in the morning and return home in the evening.
+
+</div>
+
+<div class="profile-card" data-profile-id="1" markdown="1">
+
+#### Low transition entropy
+
+This group has the lowest median transition entropy in all four time windows. Riders may tend to go to the same few destinations. Areas with few recorded departures can also have fewer observed destinations, which may partly explain the low entropy.
+
+</div>
+
+<div class="profile-card" data-profile-id="2" markdown="1">
+
+#### Evening concentration
+
+These four areas have the highest median stationary probability in the evening (0.125). The evening concentration could reflect people returning home or going out after work.
+
+</div>
+
+<div class="profile-card" data-profile-id="3" markdown="1">
+
+#### Strong morning inflow and evening outflow
+
+North Lawndale is the only area in this group. Its normalized flow is +0.533 in the morning and −0.438 in the evening. We recorded 9,286 departures there over the whole period, so we treat it as a low-volume outlier. Later in the ride, we see that the group changes when we remove some trips.
+
+</div>
+
+<div class="profile-card" data-profile-id="4" markdown="1">
+
+#### Morning concentration
+
+The Loop and Near North Side have the highest median stationary probability in the morning (0.330). Given their downtown location and the concentration of bikes in the morning, many of these trips may be work-related.
+
+</div>
+
+</div>
+
+We can group 45 of Chicago’s 77 community areas using the recorded trips. The map leaves the other areas gray. As you ride on, you wonder whether the groups also differ in income.
+{: data-map-overview-resume="" data-map-overview-end=""}
 
 </section>
 
