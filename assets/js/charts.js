@@ -67,27 +67,65 @@
 
   function comparisonBars(body, rows, series, { max, format }) {
     const list = el("ul", "comparison");
-    rows.forEach((row) => {
+    const marks = rows.map((row) => {
       const item = el("li", "comparison__row");
       const name = el("strong", "comparison__name");
       name.textContent = row.label;
       item.appendChild(name);
 
-      series.forEach(({ id, label, color }) => {
+      const pairs = series.map(({ id, label, color }) => {
         const line = el("div", "comparison__line");
         const track = el("div", "comparison__track");
         track.setAttribute("aria-hidden", "true");
         const bar = el("span", `comparison__bar comparison__bar--${color}`);
-        bar.style.width = `${row[id] / max * 100}%`;
         track.appendChild(bar);
-        const value = el("span", "comparison__value", format(row[id]));
-        value.setAttribute("aria-label", `${label}: ${format(row[id])}`);
+        const value = el("span", "comparison__value");
         line.append(track, value);
         item.appendChild(line);
+        return { id, label, bar, value, current: row[id] };
       });
       list.appendChild(item);
+      return pairs;
     });
     body.replaceChildren(list);
+
+    function paint(mark, number) {
+      mark.current = number;
+      mark.bar.style.width = `${number / max * 100}%`;
+      const caption = format(number);
+      if (mark.value.textContent !== caption) mark.value.textContent = caption;
+    }
+
+    let animation;
+    function update(nextRows, duration = 0, stagger = 0) {
+      cancelAnimationFrame(animation);
+      const changes = marks.flatMap((pairs, row) => pairs.map((mark) => {
+        const to = nextRows[row][mark.id];
+        mark.value.setAttribute("aria-label", `${mark.label}: ${format(to)}`);
+        return { mark, from: mark.current, to, delay: row * stagger };
+      }));
+      if (!duration || document.documentElement.classList.contains("reduced")) {
+        changes.forEach(({ mark, to }) => paint(mark, to));
+        return;
+      }
+
+      const start = performance.now();
+      const end = duration + (rows.length - 1) * stagger;
+      function tick(now) {
+        const elapsed = now - start;
+        const finish = elapsed >= end || document.documentElement.classList.contains("reduced");
+        changes.forEach(({ mark, from, to, delay }) => {
+          const t = finish ? 1 : Math.min(1, Math.max(0, (elapsed - delay) / duration));
+          const eased = t * t * (3 - 2 * t);
+          paint(mark, from + (to - from) * eased);
+        });
+        if (!finish) animation = requestAnimationFrame(tick);
+      }
+      animation = requestAnimationFrame(tick);
+    }
+
+    update(rows);
+    return update;
   }
 
   function segmented(body, label, options, onSelect) {
@@ -286,6 +324,7 @@
   };
 
   charts.flow = function (root, ride) {
+    root.classList.add("chart--rush");
     const series = [
       { id: "model", label: "Modeled bike share", color: "blue" },
       { id: "real", label: "Observed arrival share", color: "orange" },
@@ -306,14 +345,22 @@
     body.append(legend, plot);
     const percent = (value) => `${value.toFixed(1)}%`;
 
+    const rowsFor = (period) => ride.data.flow.map((row) => ({
+      label: ride.displayName(row.id),
+      model: row[`model_${period}`],
+      real: row[`real_${period}`],
+    }));
+    let currentPeriod = "morning";
+    const updateBars = comparisonBars(plot, rowsFor(currentPeriod), series, { max: 45, format: percent });
+    root.dataset.rushPeriod = currentPeriod;
+    select(currentPeriod);
+
     function render(period) {
+      if (period === currentPeriod) return;
+      currentPeriod = period;
+      root.dataset.rushPeriod = period;
       select(period);
-      const rows = ride.data.flow.map((row) => ({
-        label: ride.displayName(row.id),
-        model: row[`model_${period}`],
-        real: row[`real_${period}`],
-      }));
-      comparisonBars(plot, rows, series, { max: 45, format: percent });
+      updateBars(rowsFor(period), 510, 23);
     }
 
     ride.onLook((key) => {
@@ -321,8 +368,6 @@
         render(key === "flow-evening" ? "evening" : "morning");
       }
     });
-    render("morning");
-
     tableView(root, ["morning", "evening"].map((period) => ({
       caption: period === "morning" ? "Morning rush" : "Evening rush",
       columns: [{ label: "Community area" }, ...series.map(({ label }) => ({ label, num: true }))],

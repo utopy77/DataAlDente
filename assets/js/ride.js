@@ -247,12 +247,16 @@
 
       flow: (arg) => {
         const period = arg === "evening" ? "evening" : "morning";
-        const share = new Map(data.flow.map((row) => [row.id, row[`model_${period}`]]));
-        const top = Array.from(share).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        const modeledShare = (row, time) => row[`model_${time}`];
+        const topAreas = (time) => data.flow.slice()
+          .sort((a, b) => modeledShare(b, time) - modeledShare(a, time)).slice(0, 3).map(({ id }) => id);
+        const top = topAreas(period);
+        const labels = [...new Set([...topAreas("morning"), ...topAreas("evening")])];
+        const share = new Map(data.flow.map((row) => [row.id, modeledShare(row, period)]));
         const percent = (value) => `${value.toFixed(1)}%`;
         return {
           fill: (id) => share.has(id) ? seq(share.get(id) / 45) : null,
-          labels: top.map(([id, value]) => ({ id, value: percent(value) })),
+          labels: labels.map((id) => ({ id, value: percent(share.get(id)), visible: top.includes(id) })),
           tip: (id) => share.has(id) ? `${percent(share.get(id))} of bikes in the long run` : null,
           legend: scaleLegend(`Modeled bike share · ${period} rush`, "0%", "45%") +
             `<p class="legend-note">Six areas compared in the notebook.</p>`,
@@ -374,11 +378,11 @@
         legendEl.dataset.html = next.legend || "";
         legendEl.innerHTML = next.legend || "";
       }
-      labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "" }) => {
+      labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "", visible = true }) => {
         const [x, y] = areas.get(id).centroid;
-        return { x, y, text: displayName(id), value, balance: showBalances };
+        return { id, x, y, text: displayName(id), value, visible, balance: showBalances };
       });
-      const sel = labelLayer.selectAll("text").data(labels).join("text").attr("class", "map-label");
+      const sel = labelLayer.selectAll("text").data(labels, (label) => label.id).join("text").attr("class", "map-label");
       sel.each(function (d) {
         const t = d3.select(this);
         t.text(d.text);
@@ -492,7 +496,7 @@
         }
         const inside = box.x0 > 4 && box.x1 < size.w - 4 && box.y0 > 4 && box.y1 < size.h - 4;
         const free = placed.every((b) => !hits(box, b));
-        const show = inside && free;
+        const show = l.visible && inside && free;
         if (show) placed.push(box);
         l.el.setAttribute("x", x.toFixed(1));
         l.el.setAttribute("y", (y + 4).toFixed(1));
