@@ -1068,7 +1068,9 @@
       overviewEntries.set(key, entry);
       button.hidden = false;
       button.addEventListener("click", () => {
-        setOverview(overview === entry ? null : entry);
+        const closing = overview === entry;
+        if (closing) entry.onClose?.();
+        setOverview(closing ? null : entry);
         update();
         if (overview) {
           const options = overviewOptions.get(key);
@@ -1135,6 +1137,7 @@
           });
         });
         explorer.classList.add("is-enhanced");
+        groupsEntry.onClose = () => selectProfile(null);
         profileReset.addEventListener("click", () => {
           selectProfile(null);
           overviewContinue.focus({ preventScroll: true });
