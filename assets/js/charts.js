@@ -97,7 +97,7 @@
     }
 
     let animation;
-    function update(nextRows, duration = 0, stagger = 0) {
+    function update(nextRows, duration = 510, stagger = 23) {
       cancelAnimationFrame(animation);
       const changes = marks.flatMap((pairs, row) => pairs.map((mark) => {
         const to = nextRows[row][mark.id];
@@ -124,7 +124,7 @@
       animation = requestAnimationFrame(tick);
     }
 
-    update(rows);
+    update(rows, 0);
     return update;
   }
 
@@ -413,7 +413,7 @@
       if (period === currentPeriod) return;
       currentPeriod = period;
       select(period);
-      updateBars(rowsFor(period), 510, 23);
+      updateBars(rowsFor(period));
     }
 
     ride.onLook((key) => {
@@ -439,20 +439,22 @@
       title: "How closely do ride rates track household income?",
       sub: "Pearson correlation across community areas. Morning departures and evening arrivals are measured per 1,000 residents.",
     });
-    const select = segmented(body, "Years included", periods, render);
+    let currentPeriod = periods[0][0];
+    const select = segmented(body, "Years included", periods, (period) => {
+      if (currentPeriod === period) return;
+      currentPeriod = period;
+      select(period);
+      updateBars(rowsFor(period));
+    }, { slide: true });
     const plot = el("div");
     body.appendChild(plot);
     const coefficient = (value) => value.toFixed(2);
+    const rowsFor = (period) => measures.map((row) => ({ label: row.measure, value: row.periods[period] }));
+    const updateBars = comparisonBars(plot, rowsFor(currentPeriod), [
+      { id: "value", label: "Pearson r", color: "blue" },
+    ], { max: 1, format: coefficient });
+    select(currentPeriod);
 
-    function render(period) {
-      select(period);
-      const rows = measures.map((row) => ({ label: row.measure, value: row.periods[period] }));
-      comparisonBars(plot, rows, [{ id: "value", label: "Pearson r", color: "blue" }], {
-        max: 1, format: coefficient,
-      });
-    }
-
-    render(periods[0][0]);
     tableView(root, [{
       columns: [{ label: "Measure" }, ...periods.map(([, label]) => ({ label, num: true }))],
       rows: measures.map((row) => [
