@@ -125,17 +125,18 @@ a:hover { text-decoration-thickness: 2px; }
 .map:not([data-state="rhythms"]) .map-balance-layer { visibility: hidden; }
 .map-balance { color: var(--ink); }
 .map-balance__halo { fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-opacity: 0.24; }
-.map-balance__mass { fill: var(--bg); stroke: currentColor; stroke-width: 1.4px; }
-.map-balance__mass.is-gaining { fill: currentColor; fill-opacity: 0.6; }
+.map-balance__mass {
+  fill: color-mix(in srgb, var(--bg), currentColor var(--balance-fill, 0%));
+  stroke: currentColor;
+  stroke-width: 1.4px;
+}
 .map-balance__arrows {
   fill: none;
-  stroke: var(--rhythm-orange);
+  stroke: currentColor;
   stroke-width: 1.6px;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
-.map-balance__arrows.is-gaining { stroke: var(--rhythm-blue); }
 
 .stations {
   fill: none;
@@ -480,6 +481,7 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .rhythm-play:hover { background: var(--land); }
 .rhythm-scrub { touch-action: pan-y; }
 .rhythm-guide { stroke-width: 1px; stroke-dasharray: 3 3; }
+.chart .rhythm-cursor { transition-property: stroke; }
 .rhythm-controls input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--ink); }
 .rhythm-time { display: block; font: 600 0.78rem var(--mono); }
 .stop p.rhythm-status {

@@ -66,6 +66,16 @@
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const cssVar = (name) => getComputedStyle(document.body).getPropertyValue(name).trim();
+  function sampleRhythmFlow(values, hour) {
+    const index = Math.floor(hour);
+    return lerp(values[index % values.length], values[(index + 1) % values.length], hour - index);
+  }
+  function rhythmColor(flow) {
+    const tint = flow > 0 ? "--rhythm-blue" : "--rhythm-orange";
+    const strength = Math.abs(flow) * 1000;
+    if (strength >= 100) return `var(${tint})`;
+    return `color-mix(in srgb, var(--ink), var(${tint}) ${strength.toFixed(1)}%)`;
+  }
   const fmt = {
     usd: (v) => `$${Math.round(v / 1000)}k`,
     int: d3.format(","),
@@ -350,8 +360,8 @@
       },
     };
 
-    // Each neighborhood shows its own balance. One animation follows the latest
-    // selected hour so fast scrubbing never queues a transition for every hour.
+    // Manual scrubbing eases towards the latest value. Playback already supplies
+    // an interpolated value every frame, so the map and chart stay in sync.
     const rhythmSeries = data.rhythms.netFlow;
     let rhythmHour = 104;
     let rhythmPreview = false;
@@ -375,26 +385,28 @@
     function paintBalances() {
       const mobile = MOBILE.matches;
       balances.forEach(({ value, halo, mass, arrows }) => {
-        const strength = clamp((Math.abs(value) - 0.025) / 0.4, 0, 1);
-        const gain = value > 0;
+        const strength = clamp(Math.abs(value) / 0.4, 0, 1);
+        const gain = d3.easeSinInOut(clamp(0.5 + value / 0.16, 0, 1));
+        const direction = 2 * gain - 1;
         const radius = (mobile ? 19 : 28) + strength * (mobile ? 6 : 11);
-        const core = gain ? 5 + strength * radius * 0.48 : 5 + strength * radius * 0.4;
-        const opacity = clamp(strength * 6, 0, 1);
+        const core = 5 + strength * radius * lerp(0.4, 0.48, gain);
+        const opacity = clamp(Math.abs(value) / 0.09, 0, 1);
         const inside = core + 3;
         const outside = radius + 1;
-        const tail = gain ? outside : inside;
-        const tip = gain ? inside : outside;
-        const wing = tip + (gain ? 3 : -3);
+        const tail = lerp(inside, outside, gain);
+        const tip = lerp(outside, inside, gain);
+        const wing = tip + 3 * direction;
+        const wingSpan = 3 * Math.abs(direction);
         halo.attr("r", radius.toFixed(2)).style("opacity", opacity * (0.38 + strength * 0.5));
-        mass.attr("r", core.toFixed(2)).classed("is-gaining", gain).style("opacity", opacity);
-        arrows.classed("is-gaining", gain).style("opacity", opacity).selectAll("path")
-          .attr("d", `M${tail},0H${tip}M${wing},-3L${tip},0L${wing},3`);
+        mass.attr("r", core.toFixed(2)).style("--balance-fill", `${Math.max(0, direction) * 60}%`).style("opacity", opacity);
+        arrows.style("color", rhythmColor(value)).style("opacity", opacity).selectAll("path")
+          .attr("d", `M${tail},0H${tip}M${wing},${-wingSpan}L${tip},0L${wing},${wingSpan}`);
       });
     }
 
     function stepBalances(now) {
       const elapsed = previousBalanceTime == null ? 16 : Math.max(0, now - previousBalanceTime);
-      const blend = 1 - Math.exp(-elapsed / 63);
+      const blend = 1 - Math.exp(-elapsed / 82);
       previousBalanceTime = now;
       let moving = false;
       balances.forEach((balance) => {
@@ -410,24 +422,31 @@
       if (!moving) previousBalanceTime = undefined;
     }
 
+    function stopBalanceAnimation() {
+      cancelAnimationFrame(balanceFrame);
+      balanceFrame = 0;
+      previousBalanceTime = undefined;
+    }
+
+    function updateBalanceValues(immediate) {
+      const snap = immediate || reduced;
+      if (snap && balanceFrame) stopBalanceAnimation();
+      balances.forEach((balance) => {
+        balance.target = sampleRhythmFlow(rhythmSeries[balance.id], rhythmHour);
+        if (snap) balance.value = balance.target;
+      });
+      if (snap) paintBalances();
+      else if (!balanceFrame && balances.some(({ value, target }) => value !== target)) {
+        balanceFrame = requestAnimationFrame(stepBalances);
+      }
+    }
+
     function updateBalances(active, immediate = false) {
       balanceLayer.classed("is-visible", active);
       legendEl.hidden = lookKey === "rhythms" && !active;
       balanceActive = active;
-      if (!active || immediate || reduced) {
-        cancelAnimationFrame(balanceFrame);
-        balanceFrame = 0;
-        previousBalanceTime = undefined;
-      }
-      if (!active) return;
-      balances.forEach((balance) => {
-        balance.target = rhythmSeries[balance.id][rhythmHour];
-        if (immediate || reduced) balance.value = balance.target;
-      });
-      if (immediate || reduced) paintBalances();
-      else if (!balanceFrame && balances.some(({ value, target }) => value !== target)) {
-        balanceFrame = requestAnimationFrame(stepBalances);
-      }
+      if (active) updateBalanceValues(immediate);
+      else stopBalanceAnimation();
     }
 
     let look = {};          // what the map currently shows
@@ -840,7 +859,7 @@
     // ---------------------------------------------------------------- what the charts can use
 
     const api = {
-      d3, data, tip, displayName, escapeHtml,
+      d3, data, tip, displayName, escapeHtml, sampleRhythmFlow, rhythmColor,
       /** A chart can change the map while its section is active. */
       setLook(key) {
         const base = key.split("-")[0];
@@ -853,10 +872,9 @@
         rhythmPreview = show;
         if (lookKey === "rhythms") updateBalances(show, show);
       },
-      setRhythmHour(hour) {
-        if (hour === rhythmHour) return;
+      setRhythmHour(hour, { immediate = false } = {}) {
         rhythmHour = hour;
-        if (balanceActive) updateBalances(true);
+        if (balanceActive) updateBalanceValues(immediate);
       },
     };
     window.Ride = api;

@@ -210,8 +210,10 @@
   }
 
   charts.rhythms = function (root, ride) {
-    const { d3, data } = ride;
+    const { d3, data, sampleRhythmFlow, rhythmColor } = ride;
     const series = [7, 32].map((id) => ({ id, name: ride.displayName(id), values: data.rhythms.netFlow[id] }));
+    const weekHours = DAYS.length * 24;
+    const msPerHour = 160;
     const body = frame(root, {
       title: "When the Loop fills, Lincoln Park empties",
       sub: "Hourly net flow in a typical week, 2013–2019.",
@@ -222,7 +224,7 @@
     const play = el("button", "btn rhythm-play", "Play the week");
     play.type = "button";
     const slider = el("input");
-    Object.assign(slider, { id: "rhythm-hour", type: "range", min: 0, max: 167, step: 1 });
+    Object.assign(slider, { id: "rhythm-hour", type: "range", min: 0, max: weekHours, step: "any" });
     slider.setAttribute("aria-label", "Hour of the week");
     controls.append(time, play, slider);
     const plot = el("div", "rhythm-plot");
@@ -235,25 +237,31 @@
     body.append(legend, controls, status, plot, source);
 
     let hour = 4 * 24 + 8;
+    let displayedHour = -1;
     let playback = 0;
     let moveCursor = () => {};
-    function selectHour(value, updateMap = true) {
+    function selectHour(value, { updateMap = true, immediate = false } = {}) {
       hour = value;
       slider.value = hour;
-      const stamp = `${DAYS[Math.floor(hour / 24)]} · ${hourLabel(hour % 24)}`;
-      time.textContent = stamp;
-      slider.setAttribute("aria-valuetext", stamp);
-      status.textContent = series.map(({ name, values }) => {
-        const flow = values[hour];
+      const wholeHour = Math.floor(hour) % weekHours;
+      if (wholeHour !== displayedHour) {
+        displayedHour = wholeHour;
+        const stamp = `${DAYS[Math.floor(wholeHour / 24)]} · ${hourLabel(wholeHour % 24)}`;
+        time.textContent = stamp;
+        slider.setAttribute("aria-valuetext", stamp);
+      }
+      const caption = series.map(({ name, values }) => {
+        const flow = sampleRhythmFlow(values, hour);
         const direction = Math.abs(flow) < 0.03 ? "roughly balanced" : flow > 0 ? "net arrivals" : "net departures";
         return `${name}: ${direction}`;
       }).join(" · ");
+      if (status.textContent !== caption) status.textContent = caption;
       moveCursor();
-      if (updateMap) ride.setRhythmHour(hour);
+      if (updateMap) ride.setRhythmHour(hour, { immediate });
     }
     function stopPlayback() {
       if (!playback) return;
-      clearInterval(playback);
+      cancelAnimationFrame(playback);
       playback = 0;
       play.textContent = "Play the week";
     }
@@ -272,7 +280,16 @@
       }
       ride.setRhythmPreview(true);
       play.textContent = "Pause";
-      playback = setInterval(() => selectHour((hour + 1) % (Number(slider.max) + 1)), 160);
+      const startHour = hour;
+      const started = performance.now();
+      function tick(now) {
+        const position = (startHour + Math.max(0, now - started) / msPerHour) % weekHours;
+        const reduced = document.documentElement.classList.contains("reduced");
+        const next = reduced ? Math.floor(position) : position;
+        if (next !== hour) selectHour(next, { immediate: true });
+        playback = requestAnimationFrame(tick);
+      }
+      playback = requestAnimationFrame(tick);
     });
     ride.onLook((key) => {
       if (key !== "rhythms" && playback) pausePreview();
@@ -295,7 +312,15 @@
       stopPlayback();
       selectHour(Number(slider.value));
     });
-    slider.addEventListener("keydown", () => ride.setRhythmPreview(true));
+    slider.addEventListener("keydown", (event) => {
+      ride.setRhythmPreview(true);
+      const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      stopPlayback();
+      const next = step > 0 ? Math.floor(hour) + 1 : Math.ceil(hour) - 1;
+      selectHour(Math.max(0, Math.min(weekHours, next)));
+    });
     slider.addEventListener("blur", () => {
       if (!plot.matches(":hover")) hidePreview();
     });
@@ -312,7 +337,7 @@
       const left = 42;
       const right = width - 10;
       const height = 272;
-      const x = d3.scaleLinear().domain([0, 167]).range([left, right]);
+      const x = d3.scaleLinear().domain([0, weekHours]).range([left, right]);
       const svg = svgIn(d3, plot, width, height, "Hourly net bike flow in Lincoln Park and the Loop. Blue above zero marks more arrivals. Orange below zero marks more departures.");
       const defs = svg.append("defs");
       const selected = [];
@@ -335,28 +360,27 @@
           .attr("y1", top).attr("y2", bottom);
         gradient.append("stop").attr("offset", "50%").attr("class", "rhythm-arrivals");
         gradient.append("stop").attr("offset", "50%").attr("class", "rhythm-departures");
+        const week = [...values, values[0]];
         const area = d3.area().x((_, i) => x(i)).y0(y(0)).y1(y);
-        svg.append("path").attr("class", "rhythm-area chart-endpoint").attr("fill", color).attr("d", area(values));
+        svg.append("path").attr("class", "rhythm-area chart-endpoint").attr("fill", color).attr("d", area(week));
         svg.append("path").attr("class", "line chart-trace").attr("pathLength", 1).attr("stroke", color).attr("d", d3.line()
-          .x((_, i) => x(i)).y(y)(values));
+          .x((_, i) => x(i)).y(y)(week));
         const guide = svg.append("line").attr("class", "s-ink rhythm-guide chart-endpoint")
           .attr("y1", top).attr("y2", bottom);
-        const dot = svg.append("circle").attr("class", "ring chart-endpoint").attr("r", 4.5);
+        const dot = svg.append("circle").attr("class", "ring rhythm-cursor chart-endpoint").attr("r", 4.5);
         selected.push({ guide, dot, y, values });
       });
-      DAYS.forEach((day, i) => svg.append("text").attr("x", x(i * 24 + 11.5)).attr("y", height - 8)
+      DAYS.forEach((day, i) => svg.append("text").attr("x", x(i * 24 + 12)).attr("y", height - 8)
         .attr("text-anchor", "middle").text(day));
       moveCursor = () => selected.forEach(({ guide, dot, y, values }) => {
         guide.attr("x1", x(hour)).attr("x2", x(hour));
-        const value = values[hour];
-        const ink = Math.abs(value) < 0.03 ? "ink" : value > 0 ? "blue" : "orange";
-        dot.classed("f-ink", ink === "ink").classed("f-blue", ink === "blue")
-          .classed("f-orange", ink === "orange").attr("cx", x(hour)).attr("cy", y(value));
+        const value = sampleRhythmFlow(values, hour);
+        dot.style("fill", rhythmColor(value)).attr("cx", x(hour)).attr("cy", y(value));
       });
       let touchStart;
       function scrub(event) {
-        const position = Math.round(x.invert(d3.pointer(event, svg.node())[0]));
-        const next = Math.max(0, Math.min(167, position));
+        const position = x.invert(d3.pointer(event, svg.node())[0]);
+        const next = Math.max(0, Math.min(weekHours, position));
         if (next !== hour) selectHour(next);
       }
       svg.classed("rhythm-scrub", true);
@@ -395,7 +419,7 @@
       moveCursor();
     });
     revealPlot(plot);
-    selectHour(hour, false);
+    selectHour(hour, { updateMap: false });
   };
 
   charts.riderProfiles = function (root, { d3, data }) {
