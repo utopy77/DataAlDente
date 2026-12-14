@@ -5,12 +5,13 @@ import base64
 import json
 import re
 import struct
+from collections import Counter, defaultdict
 from html import unescape
 from io import BytesIO
 from pathlib import Path
 from statistics import median
 
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 
 SITE = Path(__file__).resolve().parents[1]
@@ -120,6 +121,75 @@ def rhythm_results(figures):
     return {"netFlow": flow, "riderProfiles": profiles}
 
 
+def rain_area_results(figure, geometry, expected_count):
+    """Read the flat neighborhood colors against the saved rain figure's shared scale."""
+    image = Image.open(BytesIO(png_bytes(figure))).convert("RGB")
+    if image.size != (931, 608):
+        raise ValueError("The rain figure changed size; check the map and color scale calibration")
+
+    features = geometry["features"]
+    shapes = {
+        int(feature["properties"]["area_id"]): (
+            feature["geometry"]["coordinates"]
+            if feature["geometry"]["type"] == "MultiPolygon"
+            else [feature["geometry"]["coordinates"]]
+        )
+        for feature in features
+    }
+    points = [point for polygons in shapes.values() for shell, *_ in polygons for point in shell]
+    west = min(point[0] for point in points)
+    east = max(point[0] for point in points)
+    south = min(point[1] for point in points)
+    north = max(point[1] for point in points)
+
+    swatches = defaultdict(list)
+    for x in range(270, 662):
+        swatches[image.getpixel((x, 544))].append(x)
+    # The two labeled ticks used to calibrate the scale are 0% and 70%.
+    percentages = {color: round((median(xs) - 270) * 70 / (624 - 270)) for color, xs in swatches.items()}
+    blank = (217, 217, 217)
+
+    result = {}
+    for rider, left in (("Customer", 47), ("Subscriber", 542)):
+        data = {}
+        panel = image.crop((left, 82, left + 342, 499))
+
+        def to_pixel(point):
+            lon, lat = point
+            return ((lon - west) * 341 / (east - west), (north - lat) * 416 / (north - south))
+
+        for area, polygons in shapes.items():
+            mask = Image.new("L", panel.size)
+            draw = ImageDraw.Draw(mask)
+            for shell, *holes in polygons:
+                draw.polygon(list(map(to_pixel, shell)), fill=255)
+                for hole in holes:
+                    draw.polygon(list(map(to_pixel, hole)), fill=0)
+            # Read the dominant solid fill away from borders and antialiasing.
+            interior = mask.filter(ImageFilter.MinFilter(5))
+            if interior.getbbox():
+                mask = interior
+            bounds = mask.getbbox()
+            panel_pixels = struct.iter_unpack("BBB", panel.crop(bounds).tobytes())
+            pixels = Counter(
+                color for color, inside in zip(panel_pixels, mask.crop(bounds).tobytes(), strict=True)
+                if inside and (color in percentages or color == blank)
+            )
+            if not pixels:
+                raise ValueError(f"No rain figure color at area {area}; check the map calibration")
+            color = pixels.most_common(1)[0][0]
+            if color != blank:
+                data[str(area)] = percentages[color]
+
+        if len(data) != expected_count:
+            raise ValueError(f"{rider}: expected {expected_count} rain areas, found {len(data)}")
+        result[rider] = data
+
+    if result["Customer"].keys() != result["Subscriber"].keys():
+        raise ValueError("The rain maps have different matched areas")
+    return result
+
+
 def export(notebook):
     cells = {cell["id"]: cell for cell in json.loads(notebook.read_text())["cells"]}
     boundaries, stations = output(cells, "df91a2bc", "application/vnd.plotly.v1+json")["data"]
@@ -209,6 +279,7 @@ def export(notebook):
     data["rhythms"] = rhythm_results(figures)
     rain_figures = [item["data"]["image/png"] for item in cells["fdcbb7864127a02d"]["outputs"]]
     figures["rain-by-area.png"] = rain_figures[1]
+    data["rainAreas"] = rain_area_results(figures["rain-by-area.png"], boundaries["geojson"], areas_with_trips)
     figure_dir = SITE / "assets/figures"
     figure_dir.mkdir(exist_ok=True)
     for filename, content in figures.items():

@@ -119,11 +119,16 @@ In all 45 areas with comparable data for both rider types, we see fewer rides wh
 
 <div class="chart" data-chart="rain"></div>
 
-{% include figure.html src="/assets/figures/rain-by-area.png" width="931" height="608" alt="Maps of the percentage drop in rides by community area. Customers generally cut back more than Subscribers." %}
+<div class="rain-map-entry">
+  <button class="btn rain-map-open" type="button" data-rain-map-open aria-controls="rain-map-controls" aria-expanded="false" hidden><span data-rain-map-action>See rain across Chicago</span> <span class="rain-map-open__icon" aria-hidden="true">↗</span></button>
+  <noscript><p><a href="{{ '/assets/figures/rain-by-area.png' | relative_url }}">View the neighborhood rain comparison</a></p></noscript>
+</div>
 
 The gap between the two rider types is slightly larger during weekday rush hours (15.1 percentage points) than at the same hours on weekends (11.5 percentage points). Many Subscribers may have less flexibility if they cycle to work. We don’t know the purpose of each trip, and we haven’t tested whether the difference between the gaps could arise by chance.
+{: #rain-map-reading}
 
 Subscribers seem more willing to keep cycling through the rain. Could transport costs be part of the reason? As you hop back on your bike, you start to wonder how bike use relates to income across Chicago’s neighborhoods.
+{: #rain-ride-on}
 
 </section>
 
