@@ -323,7 +323,9 @@
       const mark = d3.select(this);
       balance.halo = mark.append("circle").attr("class", "map-balance__halo");
       balance.mass = mark.append("circle").attr("class", "map-balance__mass");
-      balance.arrows = mark.append("path").attr("class", "map-balance__arrows");
+      balance.arrows = mark.append("g").attr("class", "map-balance__arrows");
+      balance.arrows.selectAll("path").data(d3.range(0, 360, 60)).join("path")
+        .attr("transform", (angle) => `rotate(${angle})`);
     });
 
     function paintBalances() {
@@ -341,10 +343,8 @@
         const wing = tip + (gain ? 3 : -3);
         halo.attr("r", radius.toFixed(2)).style("opacity", opacity * (0.38 + strength * 0.5));
         mass.attr("r", core.toFixed(2)).classed("is-gaining", gain).style("opacity", opacity);
-        arrows.attr("d",
-          `M${tail},0H${tip}M${wing},-3L${tip},0L${wing},3` +
-          `M${-tail},0H${-tip}M${-wing},-3L${-tip},0L${-wing},3`)
-          .style("opacity", opacity);
+        arrows.style("opacity", opacity).selectAll("path")
+          .attr("d", `M${tail},0H${tip}M${wing},-3L${tip},0L${wing},3`);
       });
     }
 
