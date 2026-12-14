@@ -140,12 +140,26 @@
 
     // ---------------------------------------------------------------- the route
 
-    // Each leg (previous stop -> ride points -> this stop) is a smooth curve. We measure it once
-    // and keep points every ~0.6 map units, with the kilometres ridden and the area underneath.
+    // One continuous curve gives arrivals and departures the same tangent at each stop.
+    // Sample each leg separately so the bike still reaches every stop at its scroll boundary.
     const samples = [];
     const stopSample = []; // index in samples where each route stop sits
     (function buildRoute() {
-      const line = d3.line().curve(d3.curveCatmullRom.alpha(0.5));
+      const vertices = [];
+      const stopVertices = route.stops.map((stop, index) => {
+        if (index) vertices.push(...(stop.ride || []).map(projection));
+        vertices.push(projection(stop.at));
+        return vertices.length - 1;
+      });
+      const commands = [];
+      d3.line().curve(d3.curveCatmullRom.alpha(0.5)).context({
+        moveTo: (x, y) => commands.push(`M${x},${y}`),
+        lineTo: (x, y) => commands.push(`L${x},${y}`),
+        bezierCurveTo: (x1, y1, x2, y2, x, y) => commands.push(`C${x1},${y1},${x2},${y2},${x},${y}`),
+        closePath() {},
+      })(vertices);
+      ghost.attr("d", commands.join(""));
+
       const probe = cam.append("path").attr("fill", "none").attr("stroke", "none");
       let km = 0;
       let lastLL = null;
@@ -161,22 +175,25 @@
         lastArea = areaId;
         samples.push({ x, y, km, areaId });
       };
-      route.stops.forEach((stop, i) => {
-        const at = projection(stop.at);
-        if (i === 0) { push(at[0], at[1]); stopSample.push(0); return; }
-        const pts = [projection(route.stops[i - 1].at), ...(stop.ride || []).map((p) => projection(p)), at];
-        probe.attr("d", line(pts));
-        const node = probe.node();
-        const total = node.getTotalLength();
-        const n = Math.max(2, Math.ceil(total / 0.6));
-        for (let j = 1; j <= n; j++) {
-          const p = node.getPointAtLength((total * j) / n);
-          push(p.x, p.y);
+      stopVertices.forEach((end, i) => {
+        if (i === 0) {
+          push(...vertices[end]);
+        } else {
+          const start = stopVertices[i - 1];
+          const [x, y] = vertices[start];
+          probe.attr("d", `M${x},${y}${commands.slice(start + 1, end + 1).join("")}`);
+          const node = probe.node();
+          const length = node.getTotalLength();
+          const n = Math.max(2, Math.ceil(length / 0.6));
+          for (let j = 1; j < n; j++) {
+            const p = node.getPointAtLength((length * j) / n);
+            push(p.x, p.y);
+          }
+          push(...vertices[end]);
         }
         stopSample.push(samples.length - 1);
       });
       probe.remove();
-      ghost.attr("d", "M" + samples.map((s) => `${s.x.toFixed(2)},${s.y.toFixed(2)}`).join("L"));
     })();
 
     function pointAt(pos) { // pos: fractional index into samples
