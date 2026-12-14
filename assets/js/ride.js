@@ -307,19 +307,6 @@
       fill, tip, labels: [], outline: [],
       legend: `${legend}<p class="map-overview-selection" data-map-overview-selection role="status" hidden></p>`,
     });
-    function rainLook(rider, { showRainLabel = false } = {}) {
-      const values = rider && data.rainAreas?.[rider];
-      if (!values) return {};
-      const max = 80;
-      const title = `Fewer rides per hour${showRainLabel ? " in rain" : ""} · ${rider}s`;
-      return cityLook(
-        (id) => values[id] == null ? "var(--land)" : seq(values[id] / max),
-        (id) => values[id] == null ? "No matched data" : `About ${values[id]}% fewer rides per hour`,
-        `<div class="map-overview-scale"><div>${scaleLegend(title, "0%", `${max}%`)}</div>${noDataSwatch("No matched data")}</div>
-          <p class="legend-note">Approximate values · May–Oct, 2013–2019</p>`,
-      );
-    }
-
     const MAP_STATES = {
       hero: () => ({}),
 
@@ -337,7 +324,18 @@
           <span class="legend-item"><span class="balance-legend" aria-hidden="true">←<span>○</span>→</span>More bikes leaving</span></div>`,
       }),
 
-      rain: rainLook,
+      rain: (rider) => {
+        const values = rider && data.rainAreas?.[rider];
+        if (!values) return {};
+        const max = 80;
+        const title = `Fewer rides per hour · ${rider}s`;
+        return cityLook(
+          (id) => values[id] == null ? "var(--land)" : seq(values[id] / max),
+          (id) => values[id] == null ? "No matched data" : `About ${values[id]}% fewer rides per hour`,
+          `<div class="map-overview-scale"><div>${scaleLegend(title, "0%", `${max}%`)}</div>${noDataSwatch("No matched data")}</div>
+            <p class="legend-note">Approximate values · May–Oct, 2013–2019</p>`,
+        );
+      },
 
       flow: (arg) => {
         const period = arg === "evening" ? "evening" : "morning";
@@ -358,7 +356,6 @@
       },
 
       income: (mode) => {
-        if (mode && mode !== "city") return rainLook(mode, { showRainLabel: true });
         const max = Math.ceil(d3.max(data.areas, (area) => area.income) / 20000) * 20000;
         const fill = (id) => areaData.has(id) ? seq(areaData.get(id).income / max) : null;
         const tip = (id) => areaData.has(id)
@@ -716,10 +713,6 @@
       }
       overviewControls.hidden = !overview;
       overviewOptions.forEach(({ group }, key) => { group.hidden = !rainAvailable || key !== overview?.key; });
-      if (overview?.key === "income") {
-        const options = overviewOptions.get("income");
-        selectOverviewMode(options, options.buttons[0]);
-      }
       stage.classList.toggle("is-map-overview", Boolean(overview));
       svg.attr("data-map-overview", overview?.key || null).attr("aria-label", overview?.mapLabel || routeMapLabel);
       pickedArea = null;
