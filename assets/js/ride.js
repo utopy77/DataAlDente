@@ -839,7 +839,7 @@
         function channel(anchors, weight, delay) {
           let points = anchors.map(([x, y]) => [x * width, y * height]);
           // Subdivide each bend with smaller offsets along the perpendicular.
-          for (let detail = 0; detail < 3; detail++) {
+          for (let detail = 0; detail < 4; detail++) {
             const refined = [points[0]];
             for (let i = 1; i < points.length; i++) {
               const [x1, y1] = points[i - 1];
@@ -858,9 +858,9 @@
             path.lineTo(x, y);
           }
           const strokes = [
-            { color: "#786bfc", opacity: 0.24, width: 10 * weight + 1, blur: 16 },
-            { color: "#4d62dc", opacity: 0.84, width: 4.4 * weight + 0.55, blur: 0 },
-            { color: "#f9fdff", opacity: 1, width: 2.9 * weight + 0.25, blur: 0 },
+            { color: "#ffffff", opacity: 0.18, width: 12 * weight + 0.8, blur: 18 },
+            { color: "#ffffff", opacity: 0.39, width: 6 * weight + 0.4, blur: 5 },
+            { color: "#ffffff", opacity: 1, width: 3.5 * weight + 0.2, blur: 0 },
           ];
           if (weight < 1) strokes.forEach((stroke) => {
             const taper = ctx.createLinearGradient(...points[0], ...points.at(-1));
@@ -869,7 +869,7 @@
             taper.addColorStop(1, `${stroke.color}00`);
             stroke.color = taper;
           });
-          return { path, length, strokes, delay };
+          return { path, length, strokes, delay, weight };
         }
 
         const trunk = [[0.89, -0.05], [0.79, 0.14], [0.69, 0.22], [0.72, 0.28], [0.54, 0.41],
@@ -887,6 +887,10 @@
           channel([west[2], [0.25, 0.61], [0.16, 0.74], [0.20, 0.81]], 0.25, 51),
           channel([south[2], [0.48, 0.84], [0.51, 0.94]], 0.19, 62),
           channel([trunk[8], [0.14, 0.77], [0.05, 0.83]], 0.21, 54),
+          channel([trunk[3], [0.72, 0.35], [0.78, 0.38], [0.76, 0.44]], 0.14, 34),
+          channel([trunk[5], [0.39, 0.53], [0.33, 0.56], [0.28, 0.54]], 0.16, 42),
+          channel([west[4], [0.13, 0.71], [0.09, 0.76]], 0.13, 57),
+          channel([south[3], [0.77, 0.85], [0.8, 0.92]], 0.16, 65),
         ];
       }
 
@@ -925,26 +929,29 @@
 
         lightningPlayed = true;
         lightning.channels ??= lightningChannels();
-        const fade = (1 - Math.max(0, elapsed - 65) / 415) ** 2;
+        const fade = (1 - Math.max(0, elapsed - 80) / 400) ** 2;
         const x = width * 0.5;
         const y = height * 0.44;
 
         ctx.save();
-        const glow = ctx.createRadialGradient(x, y, 0, x, y, Math.max(width, height) * 0.59);
-        glow.addColorStop(0, "#b3bcff");
-        glow.addColorStop(1, "#b3bcff00");
-        ctx.globalAlpha = fade * 0.28;
-        ctx.fillStyle = glow;
+        // A soft cloud shadow gives the white discharge contrast on the pale map.
+        const cloud = ctx.createRadialGradient(x, y, 0, x, y, Math.hypot(width, height) * 0.66);
+        cloud.addColorStop(0, "#20273552");
+        cloud.addColorStop(0.58, "#20273525");
+        cloud.addColorStop(1, "#20273500");
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = cloud;
         ctx.fillRect(0, 0, width, height);
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
-        ctx.shadowColor = "#685aff";
-        lightning.channels.forEach(({ path, length, strokes, delay }) => {
+        ctx.shadowColor = "#ffffff";
+        lightning.channels.forEach(({ path, length, strokes, delay, weight }) => {
           if (elapsed <= delay) return;
-          const grown = Math.min(1, (elapsed - delay) / 72);
+          const grown = Math.min(1, (elapsed - delay) / 48);
+          const filamentFade = weight < 0.3 ? clamp(1 - (elapsed - delay - 40) / 175, 0, 1) : 1;
           ctx.setLineDash(grown < 1 ? [length * grown, length] : []);
           strokes.forEach(({ color, opacity, width, blur }) => {
-            ctx.globalAlpha = fade * opacity;
+            ctx.globalAlpha = fade * opacity * filamentFade;
             ctx.strokeStyle = color;
             ctx.shadowBlur = blur;
             ctx.lineWidth = width;
