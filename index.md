@@ -85,7 +85,7 @@ For each window, we built a transition matrix containing the probability that a 
 
 If the morning rush continued indefinitely, 41.0% of bikes would end up in the Loop. In the recorded trips, 30.5% of morning-rush arrivals are in the Loop.
 
-<div class="chart" data-chart="flow"></div>
+<div class="chart" data-chart="flow" data-source="{{ '/assets/figures/arrival-shares.png' | relative_url }}"></div>
 
 In the evening, the long-run share in the Loop falls to 5.8%, and the observed share of arrivals falls to 12.4%. Both figures shift in the same direction. The model gives a more extreme result because it repeats the same movement pattern indefinitely.
 {: data-map="flow-evening" data-map-once="true"}
@@ -117,11 +117,11 @@ For each rider type, we compared rides starting in the same neighborhood during 
 
 In all 45 areas with comparable data for both rider types, we see fewer rides when it rains. The decrease ranges from 27% to 78% for Customers and from 17% to 52% for Subscribers. Overall, the decrease is 56% for Customers and 39% for Subscribers.
 
-<div class="chart" data-chart="rain"></div>
+<div class="chart" data-chart="rain" data-source="{{ '/assets/figures/rain-rider-types.png' | relative_url }}"></div>
 
 <div class="map-overview-entry">
   <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>See rain across Chicago</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
-  <noscript><p><a href="{{ '/assets/figures/rain-by-area.png' | relative_url }}">View the neighborhood rain comparison</a></p></noscript>
+  <a class="chart-source" href="{{ '/assets/figures/rain-by-area.png' | relative_url }}" target="_blank" rel="noopener">Notebook map (new tab)</a>
 </div>
 
 The gap between the two rider types is slightly larger during weekday rush hours (15.1 percentage points) than at the same hours on weekends (11.5 percentage points). Many Subscribers may have less flexibility if they cycle to work. We don’t know the purpose of each trip, and we haven’t tested whether the difference between the gaps could arise by chance.
@@ -184,7 +184,7 @@ Principal component analysis (PCA) projects the 12 features onto two axes so we 
 
 We use K-means to group neighborhoods with similar features. To compare different numbers of groups, we use the silhouette score. A higher score means neighborhoods tend to be closer to others in their own group and farther from the next closest group.
 
-<div class="chart" data-chart="mobilitySilhouette"></div>
+<div class="chart" data-chart="mobilitySilhouette" data-source="{{ '/assets/figures/silhouette-scores.png' | relative_url }}"></div>
 
 The orange line scores groups fitted on the two PCA axes. Those axes explain about 54% of the variation, so we also score the same groups using distances across all 12 features (green). The blue line shows K-means both fitted and scored on all 12 features. For five groups, the blue score is 0.301 and the green score is 0.151, so we use all 12 standardized features for the final fit.
 
@@ -256,7 +256,7 @@ We can group 45 of Chicago’s 77 community areas using the recorded trips. The 
 
 We compared the five mobility clusters with the estimated household income of each community area. The **Kruskal–Wallis test** ranks the area incomes and checks whether those ranks differ across clusters. Since some groups contain very few areas, we estimated the p-value by shuffling incomes between groups 100,000 times while keeping the group sizes fixed.
 
-<div class="chart" data-chart="incomeProfiles"></div>
+<div class="chart" data-chart="incomeProfiles" data-source="{{ '/assets/figures/income-by-cluster.png' | relative_url }}"></div>
 
 Clusters 4 and 2 have the highest median incomes, at about $105,000 and $97,000 respectively. Near West Side is in Cluster 2. Across all five groups, the test gives **p = 0.0002**. Some groups are small. Cluster 4 contains two areas, and Cluster 3 contains only North Lawndale.
 

@@ -102,7 +102,7 @@
       .attr("role", "img").attr("aria-label", label);
   }
 
-  function comparisonBars(body, rows, series, { max, format }) {
+  function comparisonBars(body, rows, series, { max, format, axisLabel, ticks }) {
     const list = el("ul", "comparison");
     const marks = rows.map((row) => {
       const item = el("li", "comparison__row");
@@ -124,7 +124,18 @@
       list.appendChild(item);
       return pairs;
     });
-    body.replaceChildren(list);
+    const axis = el("div", "comparison__axis");
+    const scale = el("div", "comparison__ticks");
+    ticks.forEach((value) => {
+      const tick = el("span");
+      tick.textContent = String(value);
+      tick.style.left = `${value / max * 100}%`;
+      scale.appendChild(tick);
+    });
+    const axisTitle = el("div", "comparison__axis-title");
+    axisTitle.textContent = axisLabel;
+    axis.append(scale, axisTitle);
+    body.replaceChildren(list, axis);
 
     function paint(mark, number) {
       mark.current = number;
@@ -212,9 +223,21 @@
     });
   }
 
+  function yAxisTitle(svg, title, left, top, bottom) {
+    svg.append("line").attr("class", "axis").attr("x1", left).attr("x2", left).attr("y1", top).attr("y2", bottom);
+    svg.append("text").attr("class", "axis-title").attr("text-anchor", "middle")
+      .attr("transform", `translate(11,${(top + bottom) / 2}) rotate(-90)`).text(title);
+  }
+
+  function xAxisTitle(svg, title, left, right, bottom, height) {
+    svg.append("line").attr("class", "axis").attr("x1", left).attr("x2", right).attr("y1", bottom).attr("y2", bottom);
+    svg.append("text").attr("class", "axis-title").attr("text-anchor", "middle")
+      .attr("x", (left + right) / 2).attr("y", height - 4).text(title);
+  }
+
   charts.rhythms = function (root, ride) {
     const { d3, data, sampleRhythmFlow, rhythmColor } = ride;
-    const series = [7, 32].map((id) => ({ id, name: ride.displayName(id), values: data.rhythms.netFlow[id] }));
+    const series = [7, 32, 41].map((id) => ({ id, name: ride.displayName(id), values: data.rhythms.netFlow[id] }));
     const weekHours = DAYS.length * 24;
     const msPerHour = 160;
     const body = frame(root, {
@@ -235,9 +258,7 @@
     const legend = el("div", "chart__legend",
       '<span class="legend-item"><span class="legend-swatch is-blue"></span>More arrivals</span>' +
       '<span class="legend-item"><span class="legend-swatch is-orange"></span>More departures</span>');
-    const source = el("a", "chart-source", "Notebook figure");
-    source.href = root.dataset.source;
-    body.append(legend, controls, status, plot, source);
+    body.append(legend, controls, status, plot);
 
     let hour = 4 * 24 + 8;
     let displayedHour = -1;
@@ -337,20 +358,21 @@
     });
 
     responsive(plot, (width) => {
-      const left = 42;
+      const left = 54;
       const right = width - 10;
-      const height = 272;
+      const height = 26 + (series.length - 1) * 128 + 96 + 39;
       const x = d3.scaleLinear().domain([0, weekHours]).range([left, right]);
-      const svg = svgIn(d3, plot, width, height, "Hourly net bike flow in Lincoln Park and the Loop. Blue above zero marks more arrivals. Orange below zero marks more departures.");
+      const svg = svgIn(d3, plot, width, height, "Hourly normalized net flow in Lincoln Park, the Loop and Hyde Park. Blue above zero marks more arrivals. Orange below zero marks more departures.");
       const defs = svg.append("defs");
       const selected = [];
       series.forEach(({ id, name, values }, index) => {
-        const top = 26 + index * 121;
+        const top = 26 + index * 128;
         const bottom = top + 96;
-        const y = d3.scaleLinear().domain([-0.5, 0.5]).range([bottom, top]);
+        const y = d3.scaleLinear().domain([-1, 1]).range([bottom, top]);
         svg.append("rect").attr("class", "rhythm-weekend")
           .attr("x", x(120)).attr("y", top).attr("width", right - x(120)).attr("height", bottom - top);
-        horizontalGrid(svg, y, [-0.5, 0, 0.5], left, right, d3.format(".0%"));
+        horizontalGrid(svg, y, [-1, -0.5, 0, 0.5, 1], left, right, d3.format(".0%"));
+        yAxisTitle(svg, "Net flow (%)", left, top, bottom);
         for (let day = 1; day < 7; day += 1) {
           svg.append("line").attr("class", "grid").attr("x1", x(day * 24)).attr("x2", x(day * 24))
             .attr("y1", top).attr("y2", bottom);
@@ -373,7 +395,8 @@
         const dot = svg.append("circle").attr("class", "ring rhythm-cursor chart-endpoint").attr("r", 4.5);
         selected.push({ guide, dot, y, values });
       });
-      DAYS.forEach((day, i) => svg.append("text").attr("x", x(i * 24 + 12)).attr("y", height - 8)
+      xAxisTitle(svg, "Day of a typical week", left, right, height - 39, height);
+      DAYS.forEach((day, i) => svg.append("text").attr("x", x(i * 24 + 12)).attr("y", height - 22)
         .attr("text-anchor", "middle").text(day));
       moveCursor = () => selected.forEach(({ guide, dot, y, values }) => {
         guide.attr("x1", x(hour)).attr("x2", x(hour));
@@ -459,23 +482,23 @@
     const legend = el("div", "chart__legend", Object.entries(RIDERS).map(([name, color]) =>
       `<span class="legend-item"><span class="legend-swatch is-${color}"></span>${name}s</span>`).join(""));
     const plot = el("div", "rhythm-plot");
-    const source = el("a", "chart-source", "Notebook figure");
-    source.href = root.dataset.source;
-    body.append(legend, plot, source);
+    body.append(legend, plot);
     select(period);
 
     responsive(plot, (width) => {
-      const height = 205;
-      const left = 43;
-      const right = width - 10;
+      const height = 225;
+      const left = 57;
+      const right = width - 18;
       const top = 10;
-      const bottom = height - 28;
+      const bottom = height - 39;
       const x = d3.scaleLinear().domain([0, 23]).range([left, right]);
       const y = d3.scaleLinear().domain([0, 1150]).range([bottom, top]);
       const svg = svgIn(d3, plot, width, height, describe());
       horizontalGrid(svg, y, [0, 250, 500, 750, 1000], left, right, d3.format(","));
+      yAxisTitle(svg, "Average trips per hour", left, top, bottom);
+      xAxisTitle(svg, "Hour of day", left, right, bottom, height);
       [0, 6, 12, 18].forEach((hour) => svg.append("text")
-        .attr("text-anchor", "middle").attr("x", x(hour)).attr("y", height - 7).text(hourLabel(hour)));
+        .attr("text-anchor", "middle").attr("x", x(hour)).attr("y", bottom + 16).text(hourLabel(hour)));
       const line = d3.line().x((_, i) => x(i)).y(y);
       const curves = Object.entries(RIDERS).map(([name, color]) => ({
         name, path: svg.append("path").attr("class", `line s-${color} chart-trace`).attr("pathLength", 1),
@@ -518,7 +541,9 @@
       real: row[`real_${period}`],
     }));
     let currentPeriod = "morning";
-    const updateBars = comparisonBars(plot, rowsFor(currentPeriod), series, { max: 45, format: percent });
+    const updateBars = comparisonBars(plot, rowsFor(currentPeriod), series, {
+      max: 45, format: percent, axisLabel: "Share (%)", ticks: [0, 15, 30, 45],
+    });
     select(currentPeriod);
 
     function render(period) {
@@ -564,7 +589,7 @@
     const rowsFor = (period) => measures.map((row) => ({ label: row.measure, value: row.periods[period] }));
     const updateBars = comparisonBars(plot, rowsFor(currentPeriod), [
       { id: "value", label: "Pearson r", color: "blue" },
-    ], { max: 1, format: coefficient });
+    ], { max: 1, format: coefficient, axisLabel: "Pearson correlation (r)", ticks: [0, 0.25, 0.5, 0.75, 1] });
     select(currentPeriod);
 
     tableView(root, [{
@@ -609,8 +634,8 @@
         svg.append("text").attr("class", "tick-label").attr("text-anchor", "middle")
           .attr("x", x(value)).attr("y", bottom + 16).text(value);
       });
-      svg.append("text").attr("text-anchor", "middle").attr("x", (left + right) / 2).attr("y", height - 4).text("PC1");
-      svg.append("text").attr("text-anchor", "middle").attr("transform", `translate(12,${(top + bottom) / 2}) rotate(-90)`).text("PC2");
+      xAxisTitle(svg, "Principal component 1", left, right, bottom, height);
+      yAxisTitle(svg, "Principal component 2", left, top, bottom);
 
       const points = svg.append("g").selectAll("circle").data(areas, ({ id }) => id).join("circle")
         .attr("class", "mobility-point chart-endpoint").attr("r", 4.7)
@@ -651,14 +676,15 @@
     const score = d3.format(".3f");
 
     responsive(plot, (width) => {
-      const left = 36, right = width - 12, top = 13, bottom = 170, height = 214;
+      const left = 51, right = width - 12, top = 13, bottom = 170, height = 214;
       const x = d3.scaleLinear().domain(d3.extent(silhouette, ({ k }) => k)).range([left, right]);
       const y = d3.scaleLinear().domain([0, 0.6]).range([bottom, top]);
       const svg = svgIn(d3, plot, width, height, "Silhouette scores for two to eight groups. Five groups are used for the mobility map.");
       horizontalGrid(svg, y, [0, 0.2, 0.4, 0.6], left, right, d3.format(".1f"));
+      yAxisTitle(svg, "Mean silhouette score", left, top, bottom);
       silhouette.forEach(({ k }) => svg.append("text").attr("class", "tick-label").attr("text-anchor", "middle")
         .attr("x", x(k)).attr("y", bottom + 16).text(k));
-      svg.append("text").attr("text-anchor", "middle").attr("x", (left + right) / 2).attr("y", height - 5).text("Number of groups");
+      xAxisTitle(svg, "Number of groups", left, right, bottom, height);
       svg.append("line").attr("class", "mobility-guide chart-endpoint").attr("x1", x(selected.k)).attr("x2", x(selected.k))
         .attr("y1", y(selected.features)).attr("y2", bottom);
       series.forEach(({ key, color }) => svg.append("path").attr("class", "line chart-trace").attr("stroke", color)
@@ -720,11 +746,13 @@
     if (!data.incomeProfiles) return;
     const { groups, tests } = data.incomeProfiles;
     const color = new Map(data.mobility.profiles.map(({ id, color }) => [id, color]));
+    const income = new Map(data.areas.map(({ id, income }) => [id, income / 1000]));
+    const areaIncomes = d3.group(data.mobility.areas, ({ profile }) => profile);
     const highest = new Set([...groups].sort((a, b) => b.median - a.median).slice(0, 2).map(({ id }) => id));
     const money = (value) => `$${value}k`;
     const body = frame(root, {
       title: "Household income across the five mobility profiles",
-      sub: "Each line spans the lowest to highest area estimate. Dots mark the cluster medians.",
+      sub: "Each dot is a community area. The vertical marks show the cluster medians.",
     });
     let mode = "all";
     let marks;
@@ -748,7 +776,7 @@
 
     responsive(plot, (width) => {
       const left = 68, right = width - 47, top = 18, rowHeight = 32;
-      const bottom = top + groups.length * rowHeight, height = bottom + 31;
+      const bottom = top + groups.length * rowHeight, height = bottom + 39;
       const x = d3.scaleLinear().domain([0, d3.max(groups, (row) => row.high)]).nice(3).range([left, right]);
       const svg = svgIn(d3, plot, width, height, "Lowest, median and highest household income estimates for each of the five mobility clusters.");
       x.ticks(3).forEach((tick) => {
@@ -756,13 +784,18 @@
         svg.append("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", x(tick))
           .attr("y", bottom + 18).text(money(tick));
       });
+      xAxisTitle(svg, "Estimated household income (USD)", left, right, bottom, height);
       marks = svg.selectAll("g.income-range").data(groups, ({ id }) => id).join("g")
         .attr("class", "income-range").attr("transform", (_, i) => `translate(0,${top + (i + 0.5) * rowHeight})`);
       marks.append("text").attr("class", "strong").attr("dy", "0.33em").text(({ id }) => `Cluster ${id}`);
       marks.append("line").attr("class", "line chart-trace").attr("pathLength", 1)
         .attr("stroke", ({ id }) => color.get(id)).attr("x1", ({ low }) => x(low)).attr("x2", ({ high }) => x(high));
-      marks.append("circle").attr("class", "ring chart-endpoint").attr("r", 5)
-        .attr("cx", ({ median }) => x(median)).attr("fill", ({ id }) => color.get(id));
+      marks.selectAll("circle").data(({ id }) => (areaIncomes.get(id) || []).map(({ id: area }) => ({ id, income: income.get(area) })))
+        .join("circle").attr("class", "income-area-dot chart-endpoint").attr("r", 3.3)
+        .attr("cx", (area) => x(area.income)).attr("cy", (_, i) => (i % 3 - 1) * 6)
+        .attr("fill", ({ id }) => color.get(id));
+      marks.append("line").attr("class", "axis income-median chart-endpoint").attr("y1", -11).attr("y2", 11)
+        .attr("x1", ({ median }) => x(median)).attr("x2", ({ median }) => x(median));
       marks.append("text").attr("class", "strong chart-endpoint").attr("text-anchor", "end").attr("dy", "0.33em")
         .attr("x", width).text(({ median }) => money(median));
       marks.append("rect").attr("class", "hit").attr("x", 0).attr("y", -rowHeight / 2).attr("width", width).attr("height", rowHeight)
@@ -795,7 +828,7 @@
     comparisonBars(plot, nearby.map((row) => ({ ...row, label: row.trips })), [
       { id: "availableRate", label: "When available", color: "blue" },
       { id: "conditionRate", label: "When empty or full", color: "orange" },
-    ], { max: Math.ceil(ride.d3.max(nearby, (row) => row.conditionRate)), format: (value) => value.toFixed(2) });
+    ], { max: 8, format: (value) => value.toFixed(2), axisLabel: "Nearby trips per hour", ticks: [0, 2, 4, 6, 8] });
 
     const table = el("div", "table-view station-table");
     table.appendChild(dataTable({
@@ -850,16 +883,15 @@
       panels.appendChild(panel);
 
       responsive(plot, (width) => {
-        const h = 190, top = 12, bottom = 22;
+        const h = 203, top = 12, bottom = 36;
         const svg = svgIn(d3, plot, width, h, `${titles[period] || period}: ${rows.map((r) => `${r.rider}s ${Math.round(r.drop)}% fewer rides in the rain`).join(", ")}.`);
-        const xDry = 10, xRain = Math.max(xDry + 30, width - 50);
+        const xDry = 49, xRain = width - 40;
         const y = d3.scaleLinear().domain([0, 100]).range([h - bottom, top]);
-        [0, 50, 100].forEach((t) => {
-          svg.append("line").attr("class", t ? "grid" : "axis").attr("x1", 0).attr("x2", width).attr("y1", y(t)).attr("y2", y(t));
-          if (pi === 0 && t === 50) svg.append("text").attr("class", "tick-label").attr("x", 0).attr("y", y(t) - 4).text("half");
-        });
-        svg.append("text").attr("x", xDry).attr("y", h - 6).attr("text-anchor", "start").text("dry");
-        svg.append("text").attr("x", xRain).attr("y", h - 6).attr("text-anchor", "middle").text("rain");
+        horizontalGrid(svg, y, [0, 25, 50, 75, 100], xDry, xRain, (value) => `${value}%`);
+        yAxisTitle(svg, "% of dry-weather trips", xDry, top, h - bottom);
+        svg.append("text").attr("x", xDry).attr("y", h - 21).attr("text-anchor", "middle").text("Dry");
+        svg.append("text").attr("x", xRain).attr("y", h - 21).attr("text-anchor", "middle").text("Rain");
+        xAxisTitle(svg, "Weather condition", xDry, xRain, h - bottom, h);
         rows.forEach((r) => {
           const c = RIDERS[r.rider];
           const end = 100 - r.drop;

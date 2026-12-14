@@ -105,7 +105,7 @@ def rhythm_results(figures):
     blue, orange = (37, 125, 224), (244, 114, 48)
     flow = {
         area: trace_curve(weekly, (89, 35, 1282, 456), color, 168, 245.8, 1 / 211.5, 2)
-        for area, color in ((7, orange), (32, blue))
+        for area, color in ((7, orange), (32, blue), (41, (0, 184, 148)))
     }
     profiles = {}
     for period, left, right in (("weekday", 81, 733), ("weekend", 756, 1407)):
@@ -385,10 +385,13 @@ def export(notebook):
     figures = {
         "weekly-flows.png": output(cells, "1134eb1c", "image/png"),
         "rider-profiles.png": output(cells, "2245fc2d", "image/png"),
+        "arrival-shares.png": output(cells, "70f62e61", "image/png"),
+        "silhouette-scores.png": output(cells, "c2c1cea2", "image/png"),
+        "income-by-cluster.png": output(cells, "a524296c", "image/png"),
     }
     data["rhythms"] = rhythm_results(figures)
     rain_figures = [item["data"]["image/png"] for item in cells["fdcbb7864127a02d"]["outputs"]]
-    figures["rain-by-area.png"] = rain_figures[1]
+    figures["rain-rider-types.png"], figures["rain-by-area.png"] = rain_figures
     data["rainAreas"] = rain_area_results(figures["rain-by-area.png"], boundaries["geojson"], areas_with_trips)
     figure_dir = SITE / "assets/figures"
     figure_dir.mkdir(exist_ok=True)

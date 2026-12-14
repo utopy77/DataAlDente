@@ -412,8 +412,7 @@
     let balanceActive = false;
     let balanceFrame = 0;
     let previousBalanceTime;
-    const balances = Object.keys(rhythmSeries).map((key) => {
-      const id = +key;
+    const balances = [7, 32].map((id) => {
       return { id, point: areas.get(id).centroid, value: 0, target: 0 };
     });
     const balanceMarks = balanceLayer.selectAll("g").data(balances).join("g").attr("class", "map-balance");
@@ -1187,7 +1186,18 @@
     document.querySelectorAll("[data-chart]").forEach((el) => {
       const make = (window.RideCharts || {})[el.dataset.chart];
       if (!make) { console.warn(`No chart called "${el.dataset.chart}" in charts.js.`); return; }
-      try { make(el, api); } catch (err) { console.error(`Chart "${el.dataset.chart}" failed`, err); }
+      try {
+        make(el, api);
+        if (el.dataset.source) {
+          const source = document.createElement("a");
+          source.className = "chart-source";
+          source.textContent = "Notebook figure (new tab)";
+          source.href = el.dataset.source;
+          source.target = "_blank";
+          source.rel = "noopener";
+          el.appendChild(source);
+        }
+      } catch (err) { console.error(`Chart "${el.dataset.chart}" failed`, err); }
     });
     // charts change the height of the page, so measure again once they are in
     update();
