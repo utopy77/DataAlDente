@@ -829,7 +829,13 @@
       let last = 0;
       let width = 0;
       let height = 0;
+      let lightning = null;
+      let lightningPlayed = false;
       const randomX = () => Math.random() * (width + 200) - 100;
+      const bolt = [
+        [[0.12, 0], [-0.07, 0.33], [0.07, 0.29], [-0.12, 0.59], [0.01, 0.54], [-0.22, 0.94]],
+        [[-0.04, 0.47], [0.16, 0.57], [0.11, 0.65], [0.27, 0.78]],
+      ];
 
       function resize() {
         width = window.innerWidth;
@@ -838,6 +844,7 @@
         canvas.width = width * dpr;
         canvas.height = height * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (lightning) lightning.bounds = stage.getBoundingClientRect();
         if (emitting) {
           const n = Math.round((width * height) / 9000);
           drops = d3.range(n).map(() => ({
@@ -853,6 +860,53 @@
         drops = [];
         ctx.clearRect(0, 0, width, height);
         canvas.classList.remove("is-falling");
+      }
+
+      function drawLightning(now) {
+        if (!lightning || now < lightning.at) return;
+        const progress = (now - lightning.at) / 360;
+        if (progress >= 1) {
+          lightning = null;
+          return;
+        }
+
+        lightningPlayed = true;
+        const { left, top, width, height } = lightning.bounds;
+        const length = Math.min(110, height * 0.32);
+        const x = left + width * 0.73;
+        const y = top + height * 0.08;
+        const fade = (1 - progress) ** 2;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(left, top, width, height);
+        ctx.clip();
+        const glow = ctx.createRadialGradient(x, y + length * 0.35, 0, x, y + length * 0.35, length * 1.2);
+        glow.addColorStop(0, "#f3f7ff");
+        glow.addColorStop(1, "#f3f7ff00");
+        ctx.globalAlpha = fade * 0.68;
+        ctx.fillStyle = glow;
+        ctx.fillRect(left, top, width, height);
+
+        ctx.beginPath();
+        bolt.forEach((branch) => {
+          branch.forEach(([dx, dy], i) => {
+            const px = x + dx * length;
+            const py = y + dy * length;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+        });
+        ctx.lineJoin = "round";
+        ctx.globalAlpha = fade * 0.62;
+        ctx.strokeStyle = "#8299c5";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.globalAlpha = fade;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.35;
+        ctx.stroke();
+        ctx.restore();
       }
 
       function tick(now) {
@@ -878,6 +932,7 @@
           ctx.lineTo(d.x - d.len * 0.18, d.y + d.len);
           ctx.stroke();
         });
+        drawLightning(now);
 
         // Let the existing drops finish falling after their source is turned off.
         if (emitting || remaining) raf = requestAnimationFrame(tick);
@@ -887,9 +942,14 @@
       function toggle(on) {
         if (!ctx) return;
         if (reduced || document.hidden) {
+          lightning = null;
           emitting = false;
           if (raf) stop();
           return;
+        }
+        if (!on) lightning = null;
+        else if (!emitting && !lightningPlayed) {
+          lightning = { at: performance.now() + 560, bounds: stage.getBoundingClientRect() };
         }
         emitting = on;
         if (!emitting || raf) return;
