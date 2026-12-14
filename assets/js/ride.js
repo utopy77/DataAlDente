@@ -412,8 +412,9 @@
         legendEl.innerHTML = next.legend || "";
       }
       labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "", visible = true }) => {
-        const [x, y] = areas.get(id).centroid;
-        return { id, x, y, text: displayName(id), value, visible, balance: showBalances };
+        const anchor = stop?.labelAnchors?.[id];
+        const [x, y] = anchor ? projection(anchor) : areas.get(id).centroid;
+        return { id, x, y, text: displayName(id), value, visible, balance: showBalances, anchored: Boolean(anchor) };
       });
       const sel = labelLayer.selectAll("text").data(labels, (label) => label.id).join("text").attr("class", "map-label");
       sel.each(function (d) {
@@ -521,18 +522,20 @@
         const ax = sx(l.x);
         // keep a name on the map when its area is only partly in view
         const x = ax > 0 && ax < size.w ? clamp(ax, l.w / 2 + 6, size.w - l.w / 2 - 6) : ax;
-        let y = sy(l.y) + (l.balance ? MOBILE.matches ? 33 : 42 : 0);
-        let box = { x0: x - l.w / 2, x1: x + l.w / 2, y0: y - 9, y1: y + 9 };
-        if (hits(box, bikeBox)) { // the bike is parked on the name: write it just underneath
-          y = bikeBox.y1 + 12;
-          box = { x0: box.x0, x1: box.x1, y0: y - 9, y1: y + 9 };
-        }
-        const inside = box.x0 > 4 && box.x1 < size.w - 4 && box.y0 > 4 && box.y1 < size.h - 4;
-        const free = placed.every((b) => !hits(box, b));
-        const show = l.visible && inside && free;
-        if (show) placed.push(box);
+        const y = sy(l.y) + (l.balance ? MOBILE.matches ? 33 : 42 : 0);
+        const boxAt = (cy) => ({ x0: x - l.w / 2, x1: x + l.w / 2, y0: cy - 9, y1: cy + 9 });
+        const belowBike = hits(boxAt(y), bikeBox) ? bikeBox.y1 + 12 : y;
+        // Give explicitly placed labels a few nearby slots before hiding them.
+        const candidates = l.anchored ? [y, y - 22, y + 22, y - 40, y + 40, belowBike] : [belowBike];
+        const position = l.visible ? candidates.find((cy) => {
+          const box = boxAt(cy);
+          return box.x0 > 4 && box.x1 < size.w - 4 && box.y0 > 4 && box.y1 < size.h - 4
+            && placed.every((b) => !hits(box, b));
+        }) : undefined;
+        const show = position !== undefined;
+        if (show) placed.push(boxAt(position));
         l.el.setAttribute("x", x.toFixed(1));
-        l.el.setAttribute("y", (y + 4).toFixed(1));
+        l.el.setAttribute("y", ((position ?? y) + 4).toFixed(1));
         l.el.style.opacity = show ? 1 : 0;
       });
 
