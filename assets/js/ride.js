@@ -580,8 +580,11 @@
       return { vh, line, distance, tops, act };
     }
 
-    function cueTop(element) {
-      return (readingMode ? element.closest(".reading-zone") || element : element).getBoundingClientRect().top;
+    function cueReached(element, line) {
+      if (!readingMode) return element.getBoundingClientRect().top <= line;
+      const zone = element.closest(".reading-zone");
+      if (zone.getBoundingClientRect().bottom <= line) return true;
+      return zone === readingZone?.track && element.getBoundingClientRect().top <= readingBottom() - 40;
     }
 
     function update() {
@@ -606,7 +609,7 @@
       const scrollY = window.scrollY;
       if (scrollY > previousScrollY) {
         oneTimeCues.forEach(({ stop, el }) => {
-          if (passedCues.has(el) || cueTop(el) > line) return;
+          if (passedCues.has(el) || !cueReached(el, line)) return;
           passedCues.add(el);
           chosenLooks.set(stop.key, el.dataset.map);
         });
@@ -616,7 +619,7 @@
       const stop = stops[act];
       let key = stop ? chosenLooks.get(stop.key) || stop.key : "hero";
       stop?.subs.forEach((el) => {
-        if (!el.hasAttribute("data-map-once") && cueTop(el) <= line) key = el.dataset.map;
+        if (!el.hasAttribute("data-map-once") && cueReached(el, line)) key = el.dataset.map;
       });
 
       if (act !== active) {
@@ -650,46 +653,43 @@
       });
     }
 
-    // Each zone holds one passage in the reading area. A tall passage uses part
-    // of its scroll range to bring its lower content into view.
+    // Each stop is one reading zone. Scroll through its complete text before
+    // handing off to the next stop.
     const magnetButton = document.querySelector("[data-scroll-magnet]");
     const story = document.querySelector(".story");
     const sections = [story.querySelector(".hero"), ...stops.map(({ el }) => el)].filter(Boolean);
-    const zones = sections.flatMap((section) => {
-      const groups = [];
-      for (const block of Array.from(section.children)) {
-        if (!groups.length || block.matches("[data-reading-break], .figure")) groups.push([]);
-        groups[groups.length - 1].push(block);
-      }
-      return groups.map((blocks) => {
-        const track = document.createElement("div");
-        track.className = "reading-zone";
-        const content = document.createElement("div");
-        content.className = "reading-zone__content";
-        blocks[0].before(track);
-        track.appendChild(content);
-        content.append(...blocks);
-        return { track, content, first: blocks[0], top: 0, length: 0, height: 0, pan: 0 };
-      });
+    const zones = sections.map((section, index) => {
+      const first = section.firstElementChild;
+      const blocks = Array.from(section.children);
+      const track = document.createElement("div");
+      track.className = "reading-zone";
+      const content = document.createElement("div");
+      content.className = "reading-zone__content";
+      section.appendChild(track);
+      track.appendChild(content);
+      content.append(...blocks);
+      return { index, track, content, first, top: 0, length: 0, pan: 0 };
     });
     let readingMode = false;
     let readingZone;
     let readingPan = 0;
-    const hold = 72;
+    const hold = 48;
 
     function readingTop() {
       return MOBILE.matches ? size.h + 18 : Math.min(72, window.innerHeight * 0.09);
     }
 
+    function readingBottom() {
+      return Math.max(readingTop() + 40, window.innerHeight - (MOBILE.matches ? 68 : 32));
+    }
+
     function measureZones() {
       if (!readingMode) return;
       const vh = window.innerHeight;
-      const pin = readingTop();
-      const visibleHeight = Math.max(40, vh - pin - (MOBILE.matches ? 68 : 32));
+      const visibleHeight = readingBottom() - readingTop();
       const minimum = MOBILE.matches ? clamp(vh * 0.34, 190, 330) : clamp(vh * 0.36, 240, 410);
       zones.forEach((zone) => {
-        zone.height = zone.content.offsetHeight;
-        zone.pan = Math.max(0, zone.height - visibleHeight);
+        zone.pan = Math.max(0, zone.content.offsetHeight - visibleHeight);
         zone.length = Math.ceil(Math.max(minimum, zone.pan + 2 * hold));
         zone.track.style.setProperty("--reading-length", `${zone.length}px`);
       });
@@ -720,7 +720,13 @@
         const traveled = Math.max(0, cursor - selected.top);
         const progress = clamp((traveled - hold) / Math.max(1, selected.length - 2 * hold), 0, 1);
         readingPan = selected.pan * progress;
-        const shift = traveled - readingPan;
+        const entering = reduced || selected.index === 0 ? 1 : ease(clamp(traveled / hold, 0, 1));
+        const leaving = reduced || selected.index === zones.length - 1
+          ? 1
+          : ease(clamp((selected.length - traveled) / hold, 0, 1));
+        const glide = (leaving - entering) * 9;
+        selected.content.style.opacity = (0.5 + Math.min(entering, leaving) * 0.5).toFixed(3);
+        const shift = traveled - readingPan + glide;
         selected.content.style.transform = `translateY(${shift.toFixed(2)}px)`;
         const trimBottom = Math.max(0, selected.pan - readingPan);
         selected.content.style.clipPath = selected.pan
@@ -758,6 +764,7 @@
           zone.content.inert = false;
           zone.content.style.removeProperty("transform");
           zone.content.style.removeProperty("clip-path");
+          zone.content.style.removeProperty("opacity");
         });
         if (visible && !atStart) {
           const top = visible.first.getBoundingClientRect().top + window.scrollY - pin + offset;
