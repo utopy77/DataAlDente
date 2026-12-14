@@ -128,9 +128,9 @@
     return update;
   }
 
-  function segmented(body, label, options, onSelect) {
+  function segmented(body, label, options, onSelect, { slide = false } = {}) {
     const controls = el("div", "controls");
-    const group = el("div", "segmented");
+    const group = el("div", slide ? "segmented segmented--slide" : "segmented");
     group.setAttribute("role", "group");
     group.setAttribute("aria-label", label);
     const buttons = options.map(([key, caption]) => {
@@ -142,9 +142,12 @@
     });
     controls.appendChild(group);
     body.appendChild(controls);
-    return (selected) => buttons.forEach(([key, button]) => {
-      button.setAttribute("aria-pressed", String(key === selected));
-    });
+    return (selected) => {
+      if (slide) group.classList.toggle("is-second", selected === options[1][0]);
+      buttons.forEach(([key, button]) => {
+        button.setAttribute("aria-pressed", String(key === selected));
+      });
+    };
   }
 
   const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -279,13 +282,32 @@
       title: "When Subscribers and Customers ride",
       sub: "Approximate average trips per hour of the day, 2013–2019.",
     });
+    const profiles = data.rhythms.riderProfiles;
     let period = "weekday";
+    let current = { profiles: profiles[period], peaks: 1 };
+    let animation;
     let drawProfile = () => {};
+    const describe = () => `Approximate hourly trips on ${period}s, by rider type.`;
     const select = segmented(body, "Type of day", [["weekday", "Weekdays"], ["weekend", "Weekends"]], (key) => {
+      if (period === key) return;
       period = key;
       select(key);
-      drawProfile();
-    });
+      plot.querySelector("svg")?.setAttribute("aria-label", describe());
+      cancelAnimationFrame(animation);
+
+      const next = { profiles: profiles[key], peaks: key === "weekday" ? 1 : 0 };
+      const mix = d3.interpolate(current, next);
+      const start = performance.now();
+      function tick(now) {
+        const progress = document.documentElement.classList.contains("reduced")
+          ? 1
+          : Math.min(1, Math.max(0, (now - start) / 620));
+        current = progress < 1 ? mix(d3.easeSinInOut(progress)) : next;
+        drawProfile();
+        if (progress < 1) animation = requestAnimationFrame(tick);
+      }
+      tick(start);
+    }, { slide: true });
     const legend = el("div", "chart__legend", Object.entries(RIDERS).map(([name, color]) =>
       `<span class="legend-item"><span class="legend-swatch is-${color}"></span>${name}s</span>`).join(""));
     const plot = el("div", "rhythm-plot");
@@ -302,29 +324,25 @@
       const bottom = height - 28;
       const x = d3.scaleLinear().domain([0, 23]).range([left, right]);
       const y = d3.scaleLinear().domain([0, 1150]).range([bottom, top]);
+      const svg = svgIn(d3, plot, width, height, describe());
+      horizontalGrid(svg, y, [0, 250, 500, 750, 1000], left, right, d3.format(","));
+      [0, 6, 12, 18].forEach((hour) => svg.append("text")
+        .attr("text-anchor", "middle").attr("x", x(hour)).attr("y", height - 7).text(hourLabel(hour)));
+      const line = d3.line().x((_, i) => x(i)).y(y);
+      const curves = Object.entries(RIDERS).map(([name, color]) => ({
+        name, path: svg.append("path").attr("class", `line s-${color}`),
+      }));
+      const peaks = svg.selectAll("circle").data([8, 17]).join("circle")
+        .attr("class", `f-${RIDERS.Subscriber} ring`).attr("cx", x);
       drawProfile = () => {
-        const svg = svgIn(d3, plot, width, height, `Approximate hourly trips on ${period}s, by rider type.`);
-        horizontalGrid(svg, y, [0, 250, 500, 750, 1000], left, right, d3.format(","));
-        [0, 6, 12, 18].forEach((hour) => svg.append("text")
-          .attr("text-anchor", "middle").attr("x", x(hour)).attr("y", height - 7).text(hourLabel(hour)));
-        const line = d3.line().x((_, i) => x(i)).y(y);
-        Object.entries(RIDERS).forEach(([name, color]) => {
-          const values = data.rhythms.riderProfiles[period][name];
-          svg.append("path").attr("class", `line s-${color}`).attr("d", line(values));
-          if (period === "weekday" && name === "Subscriber") {
-            [8, 17].forEach((hour) => {
-              svg.append("circle").attr("class", `f-${color} ring`).attr("r", 4.5)
-                .attr("cx", x(hour)).attr("cy", y(values[hour]));
-            });
-          }
-        });
+        curves.forEach(({ name, path }) => path.attr("d", line(current.profiles[name])));
+        peaks.attr("cy", (hour) => y(current.profiles.Subscriber[hour])).attr("r", 4.5 * current.peaks);
       };
       drawProfile();
     });
   };
 
   charts.flow = function (root, ride) {
-    root.classList.add("chart--rush");
     const series = [
       { id: "model", label: "Modeled bike share", color: "blue" },
       { id: "real", label: "Observed arrival share", color: "orange" },
@@ -338,7 +356,7 @@
     ], (period) => {
       render(period);
       ride.setLook(`flow-${period}`);
-    });
+    }, { slide: true });
     const legend = el("div", "chart__legend", series.map(({ label, color }) =>
       `<span class="legend-item"><span class="legend-swatch is-${color}"></span>${label}</span>`).join(""));
     const plot = el("div");
@@ -352,13 +370,11 @@
     }));
     let currentPeriod = "morning";
     const updateBars = comparisonBars(plot, rowsFor(currentPeriod), series, { max: 45, format: percent });
-    root.dataset.rushPeriod = currentPeriod;
     select(currentPeriod);
 
     function render(period) {
       if (period === currentPeriod) return;
       currentPeriod = period;
-      root.dataset.rushPeriod = period;
       select(period);
       updateBars(rowsFor(period), 510, 23);
     }

@@ -332,13 +332,13 @@ html.reduced .scroll-cue::after { animation: none; }
   min-height: 2rem;
 }
 .segmented button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.chart--rush .segmented {
+.segmented--slide {
   display: inline-grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   position: relative;
   isolation: isolate;
 }
-.chart--rush .segmented::before {
+.segmented--slide::before {
   content: "";
   position: absolute;
   inset: 2px auto 2px 2px;
@@ -348,9 +348,9 @@ html.reduced .scroll-cue::after { animation: none; }
   transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.24, 1);
   z-index: -1;
 }
-.chart--rush[data-rush-period="evening"] .segmented::before { transform: translateX(100%); }
-.chart--rush .segmented button { transition: color 0.24s ease; }
-.chart--rush .segmented button[aria-pressed="true"] { background: transparent; }
+.segmented--slide.is-second::before { transform: translateX(100%); }
+.segmented--slide button { transition: color 0.24s ease; }
+.segmented--slide button[aria-pressed="true"] { background: transparent; }
 .btn { border: 1px solid var(--ink); }
 .controls label { font-size: 0.82rem; color: var(--muted); display: inline-flex; align-items: center; gap: 0.4rem; }
 .controls select {
