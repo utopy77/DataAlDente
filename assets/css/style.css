@@ -299,23 +299,6 @@ html.reduced .scroll-cue::after { animation: none; }
 
 .formula { margin: 1rem 0 1.5rem; font-size: 1.16em; }
 
-.reading-zone, .reading-zone__content { display: contents; }
-html.reading-mode { overflow-anchor: none; scroll-behavior: auto; }
-.reading-mode .hero, .reading-mode .stop { display: block; min-height: 0; padding-block: 0; }
-.reading-mode .stop { scroll-margin-top: min(72px, 9vh); }
-.reading-mode .reading-zone {
-  display: block;
-  position: relative;
-  block-size: var(--reading-length, 260px);
-}
-.reading-mode .reading-zone__content {
-  display: flow-root;
-  position: absolute;
-  inset: 0 0 auto;
-  visibility: hidden;
-}
-.reading-mode .reading-zone.is-reading .reading-zone__content { visibility: visible; }
-
 /* ------------------------------------------------------------------ charts */
 
 .chart { margin: 0.4rem 0 1.8rem; font-family: var(--sans); min-height: 2rem; }
@@ -599,16 +582,10 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
   .hero h1 { font-size: clamp(1.75rem, 11.9vw, 2.7rem); }
   .hero .lede { font-size: 1.15rem; }
   .stop { min-height: 58vh; min-height: 58svh; padding-block: 3.2rem 5rem; scroll-margin-top: 42vh; scroll-margin-top: 42svh; }
-  .reading-mode .stop { scroll-margin-top: calc(42svh + 18px); }
   .panels { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 0.75rem; }
 }
 
 @media print {
-  .reading-mode .reading-zone, .reading-mode .reading-zone__content {
-    display: contents;
-    position: static;
-    visibility: visible;
-  }
   .stage, .rain, .tip, .skip-link, .scroll-magnet:not([hidden]) { display: none; }
   .ride { display: block; }
 }

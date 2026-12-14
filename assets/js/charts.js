@@ -71,20 +71,15 @@
       const top = mobile.matches && stage ? Math.round(stage.clientHeight) : 0;
       // Let the top of the plot enter the readable area before starting.
       const bottom = Math.min(76, Math.max(0, window.innerHeight - top - 8));
-      const entryObserver = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting || observer !== entryObserver) return;
-        if (document.documentElement.classList.contains("reading-mode")
-          && !element.closest(".reading-zone.is-reading")) return;
+      observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
         observer.disconnect();
         window.removeEventListener("resize", watch);
-        window.removeEventListener("readingzonechange", watch);
         show();
       }, { rootMargin: `-${top}px 0px -${bottom}px 0px` });
-      observer = entryObserver;
       observer.observe(element);
     }
     window.addEventListener("resize", watch);
-    window.addEventListener("readingzonechange", watch);
     watch();
   }
 

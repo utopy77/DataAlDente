@@ -34,6 +34,7 @@ For now, you’re still in Lake View, and you spot several other stations on you
 Indeed! Divvy started in 2013 and grew into a network of around 600 stations. We combined the historical Divvy trip records from 2013 to 2019 into one big dataset of more than 21 million trips! What do they reveal about Chicago’s neighborhoods?
 
 We use a dataset mapping Chicago’s 77 community areas, which you’ll see throughout the ride. Only 45 have recorded trip starts in our data, so we focus on those. There are also 28 stations outside the community area boundaries. Filtering out trips without a known community area at both ends removes roughly 110,000 trips, or 0.5% of the total. We group the remaining stations by community area. From now on, these are the areas we mean when we talk about neighborhoods.
+{: data-snap-point="true"}
 
 </section>
 
@@ -45,6 +46,7 @@ You continue south, toward the rain. It’s now 7:45, and the bike lanes are fil
 {: .ride-there}
 
 We analyzed these movements using the normalized net flow for each area and hour.
+{: data-snap-point="true"}
 
 <div class="formula" markdown="0">
 <math display="block" aria-label="F equals arrivals minus departures divided by arrivals plus departures">
@@ -75,6 +77,7 @@ This supports our commuting hypothesis, particularly for Subscribers. The Loop g
 {: .ride-there}
 
 To answer your question, we selected four time windows.
+{: data-snap-point="true"}
 
 - Weekday morning rush, 7–10 AM
 - Weekday evening rush, 4–7 PM
@@ -88,7 +91,7 @@ If the morning rush continued indefinitely, 41.0% of bikes would end up in the L
 <div class="chart" data-chart="flow"></div>
 
 In the evening, the long-run share in the Loop falls to 5.8%, and the observed share of arrivals falls to 12.4%. Both figures shift in the same direction. The model gives a more extreme result because it repeats the same movement pattern indefinitely.
-{: data-map="flow-evening" data-map-once="true"}
+{: data-map="flow-evening" data-map-once="true" data-snap-point="true"}
 
 The daily commute redistributes bikes across Chicago, but the working day isn’t the only thing setting the pace. As you leave the Loop and head south, the weather is about to have its say.
 
@@ -104,6 +107,7 @@ The daily commute redistributes bikes across Chicago, but the working day isn’
 How much does rain affect bike use for Subscribers and Customers? We used weather reports from Chicago Midway Airport covering 2013 to 2019, treating them as representative of conditions across the city. We focused on May through October to reduce the influence of snow, ice and cold weather.
 
 For each rider type, we compared rides starting in the same neighborhood during rainy and dry hours in the same month and year, on the same day of the week and at the same hour of the day. We then calculated the percentage decrease in average rides per hour, using each rider type’s dry-weather average as the baseline.
+{: data-snap-point="true"}
 
 <div class="formula" markdown="0">
 <math display="block" aria-label="Percentage decrease equals 100 times dry rides per hour minus rainy rides per hour, divided by dry rides per hour">
@@ -135,6 +139,7 @@ You continue south with the lake on your left until you reach Hyde Park. You see
 {: .ride-there}
 
 Chicago’s census data use different boundaries from the community areas on our map. We use a point inside each census tract to assign it to a community area, then sum the tract populations and estimate household income for the area with this weighted average.
+{: data-snap-point="true"}
 
 <div class="formula" markdown="0">
 <math display="block" aria-label="Estimated household income equals the sum of each tract's population times its median household income, divided by total population">

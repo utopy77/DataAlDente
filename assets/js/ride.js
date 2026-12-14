@@ -561,7 +561,6 @@
     const ease = d3.easeSinInOut;
 
     function readingLine() {
-      if (readingMode) return readingTop();
       const vh = window.innerHeight;
       if (!MOBILE.matches) return vh * 0.62;
       const sh = stage.getBoundingClientRect().height;
@@ -571,24 +570,14 @@
     function readScroll() {
       const vh = window.innerHeight;
       const line = readingLine();
-      const distance = readingMode
-        ? Math.min(180, Math.max(1, vh - line))
-        : Math.min(clamp(vh * 0.48, 180, 440), Math.max(1, vh - line));
+      const distance = Math.min(clamp(vh * 0.48, 180, 440), Math.max(1, vh - line));
       const tops = stops.map((s) => s.el.getBoundingClientRect().top);
       let act = -1;
       tops.forEach((top, index) => { if (top <= line) act = index; });
       return { vh, line, distance, tops, act };
     }
 
-    function cueReached(element, line) {
-      if (!readingMode) return element.getBoundingClientRect().top <= line;
-      const zone = element.closest(".reading-zone");
-      if (zone.getBoundingClientRect().bottom <= line) return true;
-      return zone === readingZone?.track && element.getBoundingClientRect().top <= readingBottom() - 40;
-    }
-
     function update() {
-      paintReadingZone();
       const { line, distance, tops, act } = readScroll();
       const next = act + 1;
       const inTransition = !reduced && next < stops.length && tops[next] < line + distance;
@@ -609,7 +598,7 @@
       const scrollY = window.scrollY;
       if (scrollY > previousScrollY) {
         oneTimeCues.forEach(({ stop, el }) => {
-          if (passedCues.has(el) || !cueReached(el, line)) return;
+          if (passedCues.has(el) || el.getBoundingClientRect().top > line) return;
           passedCues.add(el);
           chosenLooks.set(stop.key, el.dataset.map);
         });
@@ -619,7 +608,7 @@
       const stop = stops[act];
       let key = stop ? chosenLooks.get(stop.key) || stop.key : "hero";
       stop?.subs.forEach((el) => {
-        if (!el.hasAttribute("data-map-once") && cueReached(el, line)) key = el.dataset.map;
+        if (!el.hasAttribute("data-map-once") && el.getBoundingClientRect().top <= line) key = el.dataset.map;
       });
 
       if (act !== active) {
@@ -653,150 +642,172 @@
       });
     }
 
-    // Each stop is one reading zone. Scroll through its complete text before
-    // handing off to the next stop.
+    // The document scrolls normally. The magnet only settles at the end of a gesture.
     const magnetButton = document.querySelector("[data-scroll-magnet]");
-    const story = document.querySelector(".story");
-    const sections = [story.querySelector(".hero"), ...stops.map(({ el }) => el)].filter(Boolean);
-    const zones = sections.map((section, index) => {
-      const first = section.firstElementChild;
-      const blocks = Array.from(section.children);
-      const track = document.createElement("div");
-      track.className = "reading-zone";
-      const content = document.createElement("div");
-      content.className = "reading-zone__content";
-      section.appendChild(track);
-      track.appendChild(content);
-      content.append(...blocks);
-      return { index, track, content, first, top: 0, length: 0, pan: 0 };
-    });
-    let readingMode = false;
-    let readingZone;
-    let readingPan = 0;
-    const hold = 48;
+    const textBlocks = (section) => Array.from(section?.children || []).filter((el) =>
+      el.matches("h1, h2, h3, .chart, [data-snap-point]"));
+    const introBlocks = textBlocks(document.querySelector(".story > .hero"));
+    const stopBlocks = stops.map(({ el }) => textBlocks(el));
+    const supportsScrollEnd = "onscrollend" in document;
+    let magnetEnabled = false;
+    let pendingSettle = false;
+    let magnetTimer = 0;
+    let magnetFrame = 0;
+    let magnetLanding;
+    let lastPosition = window.scrollY;
+    let scrollDirection = 0;
+    let touching = false;
+    let pointerHeld = false;
 
-    function readingTop() {
-      return MOBILE.matches ? size.h + 18 : Math.min(72, window.innerHeight * 0.09);
+    function cancelMagnet() {
+      clearTimeout(magnetTimer);
+      cancelAnimationFrame(magnetFrame);
+      magnetFrame = 0;
+      magnetLanding = undefined;
     }
 
-    function readingBottom() {
-      return Math.max(readingTop() + 40, window.innerHeight - (MOBILE.matches ? 68 : 32));
-    }
-
-    function measureZones() {
-      if (!readingMode) return;
-      const vh = window.innerHeight;
-      const visibleHeight = readingBottom() - readingTop();
-      const minimum = MOBILE.matches ? clamp(vh * 0.34, 190, 330) : clamp(vh * 0.36, 240, 410);
-      zones.forEach((zone) => {
-        zone.pan = Math.max(0, zone.content.offsetHeight - visibleHeight);
-        zone.length = Math.ceil(Math.max(minimum, zone.pan + 2 * hold));
-        zone.track.style.setProperty("--reading-length", `${zone.length}px`);
-      });
-      const scrollY = window.scrollY;
-      zones.forEach((zone) => { zone.top = zone.track.getBoundingClientRect().top + scrollY; });
-    }
-
-    function showReadingZone(zone) {
-      if (zone === readingZone) return;
-      if (readingZone) {
-        readingZone.track.classList.remove("is-reading");
-        readingZone.content.inert = true;
+    function textSnap({ vh, line, distance, tops, act }) {
+      const targetLine = MOBILE.matches ? size.h + 30 : Math.min(132, vh * 0.18);
+      const reach = clamp(vh * 0.085, 42, 82);
+      const lower = act < 0 ? -Infinity : tops[act] - line;
+      const upper = (tops[act + 1] ?? Infinity) - line - distance;
+      const blocks = act < 0 ? introBlocks : stopBlocks[act];
+      let nearest;
+      for (const block of blocks) {
+        const offset = block.getBoundingClientRect().top - targetLine;
+        if (offset < lower || offset > upper || Math.abs(offset) > reach) continue;
+        if (nearest === undefined || Math.abs(offset) < Math.abs(nearest)) nearest = offset;
       }
-      readingZone = zone;
-      if (zone) {
-        zone.content.inert = false;
-        zone.track.classList.add("is-reading");
-      }
-      window.dispatchEvent(new Event("readingzonechange"));
+      return nearest ?? 0;
     }
 
-    function paintReadingZone() {
-      if (!readingMode) return;
-      const pin = readingTop();
-      const cursor = scrollY + pin;
-      const selected = zones.find((zone) => cursor < zone.top + zone.length);
-      if (selected) {
-        const traveled = Math.max(0, cursor - selected.top);
-        const progress = clamp((traveled - hold) / Math.max(1, selected.length - 2 * hold), 0, 1);
-        readingPan = selected.pan * progress;
-        const entering = reduced || selected.index === 0 ? 1 : ease(clamp(traveled / hold, 0, 1));
-        const leaving = reduced || selected.index === zones.length - 1
-          ? 1
-          : ease(clamp((selected.length - traveled) / hold, 0, 1));
-        const glide = (leaving - entering) * 9;
-        selected.content.style.opacity = (0.5 + Math.min(entering, leaving) * 0.5).toFixed(3);
-        const shift = traveled - readingPan + glide;
-        selected.content.style.transform = `translateY(${shift.toFixed(2)}px)`;
-        const trimBottom = Math.max(0, selected.pan - readingPan);
-        selected.content.style.clipPath = selected.pan
-          ? `inset(${readingPan.toFixed(2)}px 0 ${trimBottom.toFixed(2)}px 0)`
-          : "";
-      }
-      showReadingZone(selected);
-    }
+    function settleScroll() {
+      const layout = readScroll();
+      const { vh, line, distance, tops, act } = layout;
+      const next = act + 1;
+      const remaining = (tops[next] ?? Infinity) - line;
+      const betweenStops = act >= 0 && remaining > 1 && remaining < distance - 1;
+      const start = window.scrollY;
+      let offset;
 
-    function toggleReadingMode() {
-      const pin = readingTop();
-      const visible = readingMode ? readingZone : zones.find((zone) => {
-        const last = zone.content.lastElementChild;
-        return last.getBoundingClientRect().bottom >= pin;
-      });
-      const offset = readingMode ? readingPan : visible
-        ? Math.max(0, pin - visible.first.getBoundingClientRect().top)
-        : 0;
-      const atStart = window.scrollY < 2;
-      readingMode = !readingMode;
-      document.documentElement.classList.toggle("reading-mode", readingMode);
-      magnetButton.setAttribute("aria-pressed", String(readingMode));
-
-      if (readingMode) {
-        zones.forEach((zone) => { zone.content.inert = true; });
-        measureZones();
-        if (visible) {
-          const fraction = visible.pan ? clamp(offset / visible.pan, 0, 1) : 0;
-          const progress = fraction ? hold + fraction * (visible.length - 2 * hold) : 0;
-          window.scrollTo({ top: atStart ? 0 : Math.ceil(visible.top - pin + progress), behavior: "instant" });
+      if (betweenStops) {
+        const forwards = scrollDirection === 0 ? remaining <= distance / 2 : scrollDirection > 0;
+        offset = remaining - distance - 2;
+        if (forwards) {
+          // Land with the next heading in the reading area, before another leg can start.
+          const headingTop = stops[next].heading?.getBoundingClientRect().top ?? tops[next];
+          const headingLine = MOBILE.matches ? size.h + 62 : vh * 0.55;
+          const nextLeg = (tops[next + 1] ?? Infinity) - line - distance - 2;
+          offset = Math.min(nextLeg, Math.max(remaining + 2, headingTop - headingLine));
         }
       } else {
-        showReadingZone(undefined);
-        zones.forEach((zone) => {
-          zone.content.inert = false;
-          zone.content.style.removeProperty("transform");
-          zone.content.style.removeProperty("clip-path");
-          zone.content.style.removeProperty("opacity");
-        });
-        if (visible && !atStart) {
-          const top = visible.first.getBoundingClientRect().top + window.scrollY - pin + offset;
-          window.scrollTo({ top, behavior: "instant" });
-        }
+        offset = textSnap(layout);
       }
-      update();
+
+      const destination = clamp(start + offset, 0, document.documentElement.scrollHeight - vh);
+      if (Math.abs(destination - start) <= 1) return;
+      if (reduced) {
+        magnetLanding = destination;
+        window.scrollTo({ top: destination, behavior: "instant" });
+        return;
+      }
+
+      const begin = performance.now();
+      const duration = clamp(190 + Math.abs(destination - start) * 0.52, 210, 425);
+      function drift(now) {
+        const progress = clamp((now - begin) / duration, 0, 1);
+        if (progress === 1) magnetLanding = destination;
+        window.scrollTo({ top: lerp(start, destination, d3.easeCubicInOut(progress)), behavior: "instant" });
+        magnetFrame = progress < 1 ? requestAnimationFrame(drift) : 0;
+      }
+      magnetFrame = requestAnimationFrame(drift);
     }
 
-    if (magnetButton && zones.length) {
+    function finishScroll() {
+      if (!magnetEnabled || !pendingSettle || touching || pointerHeld || magnetFrame) return;
+      pendingSettle = false;
+      clearTimeout(magnetTimer);
+      settleScroll();
+    }
+
+    function scheduleFallback() {
+      clearTimeout(magnetTimer);
+      if (magnetEnabled && pendingSettle && !touching && !pointerHeld) {
+        magnetTimer = setTimeout(finishScroll, 150);
+      }
+    }
+
+    window.addEventListener("scroll", () => {
+      requestUpdate();
+      const scrollY = window.scrollY;
+      const delta = scrollY - lastPosition;
+      lastPosition = scrollY;
+      if (!delta || magnetFrame) return;
+      const landed = magnetLanding !== undefined && Math.abs(scrollY - magnetLanding) <= 1;
+      magnetLanding = undefined;
+      if (landed || !magnetEnabled) return;
+      scrollDirection = Math.sign(delta);
+      pendingSettle = true;
+      clearTimeout(magnetTimer);
+      if (!supportsScrollEnd) scheduleFallback();
+    }, { passive: true });
+
+    if (magnetButton) {
       magnetButton.hidden = false;
-      magnetButton.addEventListener("click", toggleReadingMode);
-      if (window.ResizeObserver) {
-        const zoneObserver = new ResizeObserver(() => {
-          if (!readingMode) return;
-          measureZones();
-          requestUpdate();
-        });
-        zones.forEach(({ content }) => zoneObserver.observe(content));
+      magnetButton.addEventListener("click", () => {
+        magnetEnabled = !magnetEnabled;
+        magnetButton.setAttribute("aria-pressed", String(magnetEnabled));
+        pendingSettle = false;
+        cancelMagnet();
+      });
+
+      document.addEventListener("scrollend", finishScroll);
+      window.addEventListener("wheel", cancelMagnet, { passive: true });
+      window.addEventListener("keydown", cancelMagnet);
+      window.addEventListener("pointerdown", (event) => {
+        if (event.isPrimary && event.pointerType === "mouse" && event.button === 0) pointerHeld = true;
+        cancelMagnet();
+      }, { passive: true });
+      for (const type of ["pointerup", "pointercancel"]) {
+        window.addEventListener(type, (event) => {
+          if (!pointerHeld || !event.isPrimary || event.pointerType !== "mouse") return;
+          pointerHeld = false;
+          scheduleFallback();
+        }, { passive: true });
       }
+      window.addEventListener("touchstart", () => {
+        touching = true;
+        cancelMagnet();
+      }, { passive: true });
+      for (const type of ["touchend", "touchcancel"]) {
+        window.addEventListener(type, (event) => {
+          touching = event.touches.length > 0;
+          scheduleFallback();
+        }, { passive: true });
+      }
+      window.addEventListener("blur", () => {
+        touching = false;
+        pointerHeld = false;
+        pendingSettle = false;
+        cancelMagnet();
+      });
     }
 
-    window.addEventListener("scroll", requestUpdate, { passive: true });
-    window.addEventListener("resize", () => { measure(); measureZones(); requestUpdate(); });
+    window.addEventListener("resize", () => {
+      pendingSettle = false;
+      cancelMagnet();
+      measure();
+      requestUpdate();
+    });
     if (window.ResizeObserver) new ResizeObserver(() => {
       measure();
-      measureZones();
       if (balanceActive) paintBalances();
       requestUpdate();
     }).observe(stage);
     MOTION.addEventListener("change", (ev) => {
       reduced = FORCE_REDUCED || ev.matches;
+      pendingSettle = false;
+      cancelMagnet();
       if (balanceActive) updateBalances(true, true);
       document.documentElement.classList.toggle("reduced", reduced);
       rain.toggle(document.body.dataset.light === "rain");
