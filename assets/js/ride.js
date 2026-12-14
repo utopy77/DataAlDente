@@ -658,22 +658,27 @@
     // ---------------------------------------------------------------- one frame
 
     let frame = { pos: 0, view: null, minutes: 0 };
-    const routeX = d3.extent(samples, (point) => point.x);
-
     function placeRouteLabels(sx, sy) {
       const top = MOBILE.matches ? 60 : 88;
       const bottom = size.h - 17;
-      [-1, 1].forEach((side, edge) => {
+      [-1, 1].forEach((side) => {
         const column = labels.filter((label) => label.side === side).sort((a, b) => a.y - b.y);
-        const x = sx(routeX[edge]) + side * 12;
         const spacing = 21;
         let previous = top - spacing;
         column.forEach((label, index) => {
-          const y = clamp(sy(label.y), previous + spacing, bottom - (column.length - index - 1) * spacing);
+          const stopY = sy(label.y);
+          const y = clamp(stopY, previous + spacing, bottom - (column.length - index - 1) * spacing);
           previous = y;
+          const minY = Math.min(stopY, y - 12);
+          const maxY = Math.max(stopY, y + 12);
+          const edge = d3.max(samples, (point) => {
+            const py = sy(point.y);
+            return py >= minY && py <= maxY ? side * point.x : undefined;
+          }) ?? side * label.x;
+          const x = sx(side * edge) + side * 10;
           d3.select(label.el).attr("x", x).attr("y", y + 4)
             .style("text-anchor", side < 0 ? "end" : "start").selectAll("tspan").attr("x", x);
-          d3.select(label.guide).attr("x1", sx(label.x)).attr("y1", sy(label.y))
+          d3.select(label.guide).attr("x1", sx(label.x)).attr("y1", stopY)
             .attr("x2", x - side * 4).attr("y2", y);
         });
       });
