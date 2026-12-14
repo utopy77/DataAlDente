@@ -572,6 +572,105 @@
     }]);
   };
 
+  charts.mobilityPca = function (root, ride) {
+    const { d3, data, displayName, escapeHtml, profileName, tip } = ride;
+    if (!data.mobility) return;
+    const { areas, profiles, varianceExplained } = data.mobility;
+    const colors = new Map(profiles.map(({ id, color }) => [id, color]));
+    const body = frame(root, {
+      title: "Chicago’s mobility patterns in two dimensions",
+      sub: `PC1 and PC2 explain ${varianceExplained.toFixed(1)}% of the variation. Colors show the five profiles fitted on all 12 features.`,
+    });
+    const plot = el("div");
+    body.appendChild(plot);
+    const pc1 = d3.extent(areas, (area) => area.pc1);
+    const pc2 = d3.extent(areas, (area) => area.pc2);
+    const number = d3.format(".2f");
+
+    responsive(plot, (width) => {
+      const height = Math.max(230, Math.min(320, Math.round(width * 0.65)));
+      const left = 46, right = width - 12, top = 12, bottom = height - 41;
+      // Preserve the same distance per unit on both axes, as in the notebook.
+      const units = Math.max((pc1[1] - pc1[0] + 1) / (right - left), (pc2[1] - pc2[0] + 1) / (bottom - top));
+      const centered = (extent, size) => {
+        const center = (extent[0] + extent[1]) / 2;
+        return [center - units * size / 2, center + units * size / 2];
+      };
+      const x = d3.scaleLinear().domain(centered(pc1, right - left)).range([left, right]);
+      const y = d3.scaleLinear().domain(centered(pc2, bottom - top)).range([bottom, top]);
+      const svg = svgIn(d3, plot, width, height, "PCA scatter plot of Chicago’s 45 community areas with mobility data, colored by profile.");
+      horizontalGrid(svg, y, y.ticks(5), left, right, d3.format("~g"));
+      x.ticks(6).forEach((value) => {
+        svg.append("line").attr("class", value === 0 ? "axis" : "grid")
+          .attr("x1", x(value)).attr("x2", x(value)).attr("y1", top).attr("y2", bottom);
+        svg.append("text").attr("class", "tick-label").attr("text-anchor", "middle")
+          .attr("x", x(value)).attr("y", bottom + 16).text(value);
+      });
+      svg.append("text").attr("text-anchor", "middle").attr("x", (left + right) / 2).attr("y", height - 4).text("PC1");
+      svg.append("text").attr("text-anchor", "middle").attr("transform", `translate(12,${(top + bottom) / 2}) rotate(-90)`).text("PC2");
+
+      const points = svg.append("g").selectAll("circle").data(areas, ({ id }) => id).join("circle")
+        .attr("class", "mobility-point chart-endpoint").attr("r", 4.7)
+        .attr("cx", ({ pc1 }) => x(pc1)).attr("cy", ({ pc2 }) => y(pc2))
+        .attr("fill", ({ profile }) => colors.get(profile))
+        .on("pointermove", (event, area) => tip.show(
+          `<strong>${escapeHtml(displayName(area.id))}</strong><br>${escapeHtml(profileName(area.profile))}<br>PC1 ${number(area.pc1)} · PC2 ${number(area.pc2)}`,
+          event,
+        ))
+        .on("pointerleave", tip.hide);
+      points.filter(({ id }) => id === 31).raise().classed("is-stop", true).attr("r", 5.8);
+    });
+    revealPlot(plot);
+    tableView(root, [{
+      columns: [{ label: "Community area" }, { label: "PC1", num: true }, { label: "PC2", num: true }, { label: "Profile" }],
+      rows: areas.map(({ id, pc1, pc2, profile }) => [escapeHtml(displayName(id)), number(pc1), number(pc2), escapeHtml(profileName(profile))]),
+    }]);
+  };
+
+  charts.mobilitySilhouette = function (root, ride) {
+    const { d3, data } = ride;
+    if (!data.mobility) return;
+    const { silhouette, profiles } = data.mobility;
+    const series = [
+      { key: "features", label: "12 features", color: "var(--blue)" },
+      { key: "pca", label: "2 PCA axes", color: "var(--orange)" },
+      { key: "pcaOnFeatures", label: "PCA groups scored on all 12 features", color: "#24766b" },
+    ];
+    const body = frame(root, {
+      title: "How well separated are the groups?",
+      sub: "Average silhouette score for two to eight groups.",
+    });
+    body.appendChild(el("div", "chart__legend", series.map(({ label, color }) =>
+      `<span class="legend-item"><span class="legend-swatch" style="background:${color}"></span>${label}</span>`).join("")));
+    const plot = el("div");
+    body.appendChild(plot);
+    const selected = silhouette.find(({ k }) => k === profiles.length);
+    const score = d3.format(".3f");
+
+    responsive(plot, (width) => {
+      const left = 36, right = width - 12, top = 13, bottom = 170, height = 214;
+      const x = d3.scaleLinear().domain(d3.extent(silhouette, ({ k }) => k)).range([left, right]);
+      const y = d3.scaleLinear().domain([0, 0.6]).range([bottom, top]);
+      const svg = svgIn(d3, plot, width, height, "Silhouette scores for two to eight groups. Five groups are used for the mobility map.");
+      horizontalGrid(svg, y, [0, 0.2, 0.4, 0.6], left, right, d3.format(".1f"));
+      silhouette.forEach(({ k }) => svg.append("text").attr("class", "tick-label").attr("text-anchor", "middle")
+        .attr("x", x(k)).attr("y", bottom + 16).text(k));
+      svg.append("text").attr("text-anchor", "middle").attr("x", (left + right) / 2).attr("y", height - 5).text("Number of groups");
+      svg.append("line").attr("class", "mobility-guide chart-endpoint").attr("x1", x(selected.k)).attr("x2", x(selected.k))
+        .attr("y1", y(selected.features)).attr("y2", bottom);
+      series.forEach(({ key, color }) => svg.append("path").attr("class", "line chart-trace").attr("stroke", color)
+        .attr("pathLength", 1).attr("d", d3.line().x(({ k }) => x(k)).y((row) => y(row[key]))(silhouette)));
+      svg.append("circle").attr("class", "ring f-blue chart-endpoint").attr("cx", x(selected.k)).attr("cy", y(selected.features)).attr("r", 5);
+      svg.append("text").attr("class", "strong chart-endpoint").attr("text-anchor", "middle")
+        .attr("x", x(selected.k)).attr("y", y(selected.features) - 12).text(`Chosen · ${score(selected.features)}`);
+    });
+    revealPlot(plot);
+    tableView(root, [{
+      columns: [{ label: "Groups", num: true }, ...series.map(({ label }) => ({ label, num: true }))],
+      rows: silhouette.map((row) => [row.k, ...series.map(({ key }) => score(row[key]))]),
+    }]);
+  };
+
   charts.rain = function (root, ride) {
     const { d3, data, tip } = ride;
     const titles = { "Overall": "All hours", "Weekday rush": "Weekday rush hours", "Weekend same hours": "The same hours on weekends" };

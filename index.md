@@ -119,16 +119,16 @@ In all 45 areas with comparable data for both rider types, we see fewer rides wh
 
 <div class="chart" data-chart="rain"></div>
 
-<div class="rain-map-entry">
-  <button class="btn rain-map-open" type="button" data-rain-map-open aria-controls="rain-map-controls" aria-expanded="false" hidden><span data-rain-map-action>See rain across Chicago</span> <span class="rain-map-open__icon" aria-hidden="true">↗</span></button>
+<div class="map-overview-entry">
+  <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>See rain across Chicago</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
   <noscript><p><a href="{{ '/assets/figures/rain-by-area.png' | relative_url }}">View the neighborhood rain comparison</a></p></noscript>
 </div>
 
 The gap between the two rider types is slightly larger during weekday rush hours (15.1 percentage points) than at the same hours on weekends (11.5 percentage points). Many Subscribers may have less flexibility if they cycle to work. We don’t know the purpose of each trip, and we haven’t tested whether the difference between the gaps could arise by chance.
-{: #rain-map-reading}
+{: #rain-map-reading data-map-overview-resume=""}
 
 Subscribers seem more willing to keep cycling through the rain. Could transport costs be part of the reason? As you hop back on your bike, you start to wonder how bike use relates to income across Chicago’s neighborhoods.
-{: #rain-ride-on}
+{: #rain-ride-on data-map-overview-end=""}
 
 </section>
 
@@ -136,10 +136,10 @@ Subscribers seem more willing to keep cycling through the rain. Could transport 
 
 ## Income per Trip
 
-You continue south with the lake on your left until you reach Hyde Park. You see more people on bikes and realize you’re near the University of Chicago, surrounded by green parks. Is there a link between neighborhood income and shared bike use across the city?
+You continue south with the lake on your left until you reach Hyde Park. You see more people on bikes and realize you’re near the University of Chicago, with green parks around you and the lake still in view. Do people take more shared-bike trips in higher-income neighborhoods?
 {: .ride-there}
 
-Chicago’s census data use different boundaries from the community areas on our map. We use a point inside each census tract to assign it to a community area, then sum the tract populations and estimate household income for the area with this weighted average.
+To compare bike use with income, we start with Chicago’s census data. The census tracts use different boundaries from the community areas on our map. We use a point inside each tract to assign it to a community area, sum the tract populations, and take a population-weighted average of their median household incomes. A tract’s median is less sensitive to very high incomes than its mean.
 
 <div class="formula" markdown="0">
 <math display="block" aria-label="Estimated household income equals the sum of each tract's population times its median household income, divided by total population">
@@ -151,22 +151,52 @@ Chicago’s census data use different boundaries from the community areas on our
 </math>
 </div>
 
-Here, <var>p</var><sub>i</sub> is the population of tract <var>i</var>, and <var>I</var><sub>i</sub> is its median household income. The census estimates cover 2014–2018.
+Here, <var>p</var><sub>i</sub> is the population of tract <var>i</var>, and <var>I</var><sub>i</sub> is its median household income. The result is an estimate for each community area using census data from 2014–2018.
 
-Weekday morning departures and evening arrivals may reflect trips from and toward home. We calculate trips per 1,000 residents for each of these windows and compare the rates with neighborhood income using Pearson’s correlation. Since 24 of the 45 areas only recorded their first trips in 2015 or 2016, we also repeat the comparison using 2017–2019, when all 45 areas had bikes.
+<div class="map-overview-entry">
+  <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>See household income across Chicago</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
+</div>
+
+Weekday morning departures and evening arrivals may reflect trips from and toward home. To account for differences in population, we calculate trips per 1,000 residents for each window and compare those rates with estimated household income using Pearson’s correlation. Since 24 of the 45 areas only recorded their first departures in 2015 or 2016, we compare 2013–2019 with 2017–2019, when all 45 areas had recorded trips.
+{: data-map-overview-resume=""}
 
 <div class="chart" data-chart="income"></div>
 
-Both measures are positively correlated with income. For 2017–2019, the correlations are 0.66 for morning departures and 0.71 for evening arrivals. In a separate comparison using departures per station per estimated operating day, the correlation with income is 0.81 for 2013–2019 and 0.80 for 2017–2019.
+Both measures are positively correlated with income. For 2017–2019, the correlations are 0.66 for morning departures and 0.71 for evening arrivals. We also estimate how long each station operated from its first and last recorded departures. When we divide departures by the total estimated station operating days in each area, the correlation with income is 0.81 for 2013–2019 and 0.80 for 2017–2019.
 
-The income estimates describe neighborhoods. We can’t identify where individual riders live, and other factors, such as distance from downtown, could help explain the relationships.
-{: .caveat}
+The income estimates describe neighborhoods. We can’t identify where individual riders live or establish that income causes higher bike use. Other factors, such as distance from downtown, could help explain the relationships.
+{: .caveat data-map-overview-end=""}
 
 </section>
 
-<section class="stop stop--draft" id="groups" data-stop="groups" markdown="1">
+<section class="stop" id="groups" data-stop="groups" markdown="1">
 
 ## Mobility Profiles
+
+You decide it’s time to head back, so you turn north and pedal through a few new neighborhoods until you reach the Lower West Side. It’s around 6:00 p.m., and you see people heading home from downtown. Could you group Chicago’s neighborhoods by how bikes move through them?
+{: .ride-there}
+
+We use three measures from earlier in the ride. Net flow tells us whether more bikes arrive or leave. Stationary probability estimates where bikes would accumulate if the same travel pattern kept repeating. Transition entropy measures how widely departing rides spread across destinations. We calculate each measure for four time windows, giving us 12 features for each community area, and standardize them so they contribute on a comparable scale.
+
+Principal component analysis (PCA) projects the 12 features onto two axes so we can see which neighborhoods appear close together. Those two axes capture 53.8% of the variation.
+
+<div class="chart" data-chart="mobilityPca"></div>
+
+We use K-means to group neighborhoods with similar features. To compare different numbers of groups, we use the silhouette score. A higher score means neighborhoods tend to be closer to others in their own group and farther from the next closest group.
+
+<div class="chart" data-chart="mobilitySilhouette"></div>
+
+When we measure separation across all 12 features, fitting on those features works better for the five-group solution than fitting on the two PCA axes. Two groups give the highest score (0.374), and five give the highest score among the remaining options (0.301). We explore five groups to distinguish more travel patterns. The score for four groups is close (0.292), so some patterns overlap.
+
+<div class="map-overview-entry">
+  <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>See the five profiles on the map</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
+</div>
+
+The Lower West Side belongs to a group of 26 areas that tend to lose bikes in the morning and gain them in the evening. The Loop and Near North Side form a morning hub. Lake View, Lincoln Park, West Town, and Near West Side form an evening hub. A fourth group has rides spread across fewer destinations. North Lawndale forms its own group, with a strong morning inflow and evening outflow based on relatively few trips.
+{: data-map-overview-resume=""}
+
+We can group 45 of Chicago’s 77 community areas using the recorded trips. The map leaves the other areas gray. You’ve just seen how these travel patterns differ. As you ride on, you wonder whether the groups also differ in income.
+{: data-map-overview-end=""}
 
 </section>
 

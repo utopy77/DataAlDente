@@ -129,6 +129,7 @@
     // ---------------------------------------------------------------- drawing
 
     const svg = d3.select(stage).select("svg.map");
+    const routeMapLabel = svg.attr("aria-label");
     const cam = svg.append("g").attr("class", "cam");
     const areaSel = cam.append("g").selectAll("path")
       .data(Array.from(areas.values()))
@@ -276,15 +277,14 @@
     });
     const dotSel = stopDots.selectAll("circle").data(stops).join("circle").attr("class", "stop-dot").attr("r", 4);
 
-    const rainOpenButton = document.querySelector("[data-rain-map-open]");
-    const rainMapControls = stage.querySelector("[data-rain-map-controls]");
-    const rainRiderGroup = rainMapControls.querySelector(".segmented");
+    const overviewControls = stage.querySelector("[data-map-overview-controls]");
+    const overviewContinue = overviewControls.querySelector("[data-map-overview-continue]");
+    const overviewOptions = [...overviewControls.querySelectorAll("[data-overview-options]")];
+    const rainRiderGroup = overviewControls.querySelector('[data-overview-options="rain"]');
     const rainRiderButtons = [...rainRiderGroup.querySelectorAll("[data-rain-rider]")];
-    const rainReading = document.getElementById("rain-map-reading");
-    const rainRideOn = document.getElementById("rain-ride-on");
-    let rainOverview = false;
+    let overview = null;
     let rainRider = "Customer";
-    let pickedRainArea = null;
+    let pickedArea = null;
 
     // ---------------------------------------------------------------- map looks
 
@@ -295,6 +295,15 @@
         <div class="legend-ramp" style="background:linear-gradient(to right, ${ramp})"></div>
         <div class="legend-ticks"><span>${min}</span><span>${max}</span></div>`;
     }
+
+    const profileNames = ["Morning departures", "Lower transition entropy", "Evening hubs", "North Lawndale", "Morning hubs"];
+    const profiles = new Map((data.mobility?.profiles || []).map((profile) => [profile.id, profile]));
+    const areaProfiles = new Map((data.mobility?.areas || []).map(({ id, profile }) => [id, profile]));
+    const noDataSwatch = (caption) => `<span class="legend-item"><span class="legend-swatch is-land"></span>${caption}</span>`;
+    const cityLook = (fill, tip, legend) => ({
+      fill, tip, labels: [], outline: [],
+      legend: `${legend}<p class="map-overview-selection" data-map-overview-selection role="status" hidden></p>`,
+    });
 
     const MAP_STATES = {
       hero: () => ({}),
@@ -317,17 +326,14 @@
         const values = rider && data.rainAreas?.[rider];
         if (!values) return {};
         const max = 80;
-        return {
-          fill: (id) => values[id] == null ? "var(--land)" : seq(values[id] / max),
-          outline: [],
-          labels: [],
-          tip: (id) => values[id] == null ? "No matched data" : `About ${values[id]}% fewer rides per hour`,
-          legend: `<div class="rain-map-scale"><div>
+        return cityLook(
+          (id) => values[id] == null ? "var(--land)" : seq(values[id] / max),
+          (id) => values[id] == null ? "No matched data" : `About ${values[id]}% fewer rides per hour`,
+          `<div class="map-overview-scale"><div>
             ${scaleLegend(`Fewer rides per hour · ${rider}s`, "0%", `${max}%`)}
-            </div><span class="legend-item"><span class="legend-swatch is-land"></span>No matched data</span></div>
-            <p class="rain-map-selection" data-rain-selection role="status" hidden></p>
+            </div>${noDataSwatch("No matched data")}</div>
             <p class="legend-note">Approximate values · May–Oct, 2013–2019</p>`,
-        };
+        );
       },
 
       flow: (arg) => {
@@ -348,15 +354,32 @@
         };
       },
 
-      income: () => {
+      income: (mode) => {
         const max = Math.ceil(d3.max(data.areas, (area) => area.income) / 20000) * 20000;
-        return {
-          fill: (id) => areaData.has(id) ? seq(areaData.get(id).income / max) : null,
-          tip: (id) => areaData.has(id)
-            ? `${fmt.usd(areaData.get(id).income)} estimated household income · ${fmt.int(areaData.get(id).population)} residents`
-            : null,
-          legend: scaleLegend("Estimated household income", "$0", fmt.usd(max)),
-        };
+        const fill = (id) => areaData.has(id) ? seq(areaData.get(id).income / max) : null;
+        const tip = (id) => areaData.has(id)
+          ? `${fmt.usd(areaData.get(id).income)} estimated household income · ${fmt.int(areaData.get(id).population)} residents`
+          : null;
+        const legend = scaleLegend("Estimated household income", "$0", fmt.usd(max));
+        if (mode !== "city") return { fill, tip, legend };
+        return cityLook(
+          (id) => fill(id) || "var(--land)",
+          (id) => tip(id) || "Outside the analysis",
+          `<div class="map-overview-scale"><div>${legend}</div>${noDataSwatch("Outside the analysis")}</div>
+            <p class="legend-note">2014–2018 census estimates</p>`,
+        );
+      },
+
+      groups: (mode) => {
+        if (mode !== "city" || !profiles.size) return {};
+        const items = [...profiles.values()].map(({ id, color }) =>
+          `<span class="legend-item"><span class="legend-swatch" style="background:${color}"></span>${profileNames[id]}</span>`);
+        return cityLook(
+          (id) => profiles.get(areaProfiles.get(id))?.color || "var(--land)",
+          (id) => profileNames[areaProfiles.get(id)] || "Outside the analysis",
+          `<div class="legend-title">Mobility profiles</div>
+            <div class="map-profile-legend">${items.join("")}${noDataSwatch("Outside the analysis")}</div>`,
+        );
       },
     };
 
@@ -453,11 +476,11 @@
     let lookKey = "";       // e.g. "flow-evening"
     let labels = [];        // [{ x, y (map units), text, value, el }]
 
-    function showRainSelection() {
-      const selected = legendEl.querySelector("[data-rain-selection]");
+    function showOverviewSelection() {
+      const selected = legendEl.querySelector("[data-map-overview-selection]");
       if (!selected) return;
-      selected.hidden = pickedRainArea == null;
-      if (!selected.hidden) selected.textContent = `${displayName(pickedRainArea)} · ${look.tip(pickedRainArea)}`;
+      selected.hidden = pickedArea == null;
+      if (!selected.hidden) selected.textContent = `${displayName(pickedArea)} · ${look.tip(pickedArea)}`;
     }
 
     function applyLook(key) {
@@ -481,7 +504,7 @@
         legendEl.dataset.html = next.legend || "";
         legendEl.innerHTML = next.legend || "";
       }
-      if (rainOverview) showRainSelection();
+      if (overview) showOverviewSelection();
       labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "", visible = true }) => {
         const anchor = stop?.labelAnchors?.[id];
         const [x, y] = anchor ? projection(anchor) : areas.get(id).centroid;
@@ -507,12 +530,12 @@
         tip.show(`<strong>${escapeHtml(displayName(d.id))}</strong>${extra || none ? `<br>${escapeHtml(extra || none)}` : ""}`, event);
       })
       .on("pointerleave", tip.hide)
-      .on("click.rain", (_, { id }) => {
-        if (!rainOverview) return;
+      .on("click.overview", (_, { id }) => {
+        if (!overview) return;
         tip.hide();
-        pickedRainArea = id;
+        pickedArea = id;
         areaSel.classed("is-picked", (d) => d.id === id).filter((d) => d.id === id).raise();
-        showRainSelection();
+        showOverviewSelection();
       });
 
     // ---------------------------------------------------------------- camera
@@ -520,12 +543,12 @@
     let size = { w: 1, h: 1 };
     let views = [];        // per stop: [cx, cy, width in map units]
     let heroView = null;
-    let rainCityView = null;
-    let rainZoom = 0;
-    let rainZoomFrame = 0;
+    let cityOverviewView = null;
+    let overviewZoom = 0;
+    let overviewFrame = 0;
 
-    function pads(rainAmount = 0) {
-      if (MOBILE.matches) return { t: 50, r: lerp(14, size.w * 0.41, rainAmount), b: lerp(34, 12, rainAmount), l: 14 };
+    function pads(overviewAmount = 0) {
+      if (MOBILE.matches) return { t: 50, r: lerp(14, size.w * 0.41, overviewAmount), b: lerp(34, 12, overviewAmount), l: 14 };
       return { t: 88, r: 52, b: 78, l: 32 };
     }
     function viewOf(v, p = pads()) {
@@ -555,7 +578,7 @@
       const r = stage.getBoundingClientRect();
       size = { w: r.width, h: r.height };
       heroView = viewOf("city");
-      rainCityView = viewOf("city", pads(1));
+      cityOverviewView = viewOf("city", pads(1));
       views = stops.map((s) => viewOf(s.view));
     }
     function interpolateView(start, end, amount) {
@@ -572,8 +595,8 @@
 
     function drawFrame() {
       if (!frame.view) return;
-      const view = rainZoom ? interpolateView(frame.view, rainCityView, rainZoom) : frame.view;
-      const c = cameraFor(view, pads(rainZoom));
+      const view = overviewZoom ? interpolateView(frame.view, cityOverviewView, overviewZoom) : frame.view;
+      const c = cameraFor(view, pads(overviewZoom));
       cam.attr("transform", `translate(${c.tx},${c.ty}) scale(${c.k})`);
       const sx = (x) => x * c.k + c.tx;
       const sy = (y) => y * c.k + c.ty;
@@ -639,37 +662,44 @@
     let previousScrollY = window.scrollY;
     const ease = d3.easeSinInOut;
 
-    function updateRainZoom() {
-      cancelAnimationFrame(rainZoomFrame);
-      const end = Number(rainOverview);
-      if (reduced || rainZoom === end) {
-        rainZoom = end;
-        rainZoomFrame = 0;
+    function updateOverviewZoom() {
+      cancelAnimationFrame(overviewFrame);
+      const end = overview ? 1 : 0;
+      if (reduced || overviewZoom === end) {
+        overviewZoom = end;
+        overviewFrame = 0;
         drawFrame();
         return;
       }
-      const start = rainZoom;
+      const start = overviewZoom;
       const started = performance.now();
       const animate = (now) => {
         const progress = clamp((now - started) / 540, 0, 1);
-        rainZoom = lerp(start, end, ease(progress));
+        overviewZoom = lerp(start, end, ease(progress));
         drawFrame();
-        rainZoomFrame = progress < 1 ? requestAnimationFrame(animate) : 0;
+        overviewFrame = progress < 1 ? requestAnimationFrame(animate) : 0;
       };
-      rainZoomFrame = requestAnimationFrame(animate);
+      overviewFrame = requestAnimationFrame(animate);
     }
 
-    function setRainOverview(open) {
-      rainOverview = open;
-      rainMapControls.hidden = !open;
-      stage.classList.toggle("is-rain-overview", open);
-      svg.attr("data-rain-overview", open ? "" : null);
-      rainOpenButton.setAttribute("aria-expanded", String(open));
-      rainOpenButton.querySelector("[data-rain-map-action]").textContent = open ? "Close neighborhood map" : "See rain across Chicago";
-      pickedRainArea = null;
+    function setOverview(next) {
+      if (overview) {
+        overview.button.setAttribute("aria-expanded", "false");
+        overview.action.textContent = overview.caption;
+      }
+      overview = next;
+      if (overview) {
+        overview.button.setAttribute("aria-expanded", "true");
+        overview.action.textContent = "Close neighborhood map";
+      }
+      overviewControls.hidden = !overview;
+      overviewOptions.forEach((group) => { group.hidden = group.dataset.overviewOptions !== overview?.key; });
+      stage.classList.toggle("is-map-overview", Boolean(overview));
+      svg.attr("data-map-overview", overview?.key || null).attr("aria-label", overview?.mapLabel || routeMapLabel);
+      pickedArea = null;
       areaSel.classed("is-picked", false);
       tip.hide();
-      updateRainZoom();
+      updateOverviewZoom();
     }
 
     function focusStory(target) {
@@ -722,12 +752,14 @@
       stop?.subs.forEach((el) => {
         if (!el.hasAttribute("data-map-once") && el.getBoundingClientRect().top <= line) key = el.dataset.map;
       });
-      if (rainOverview) {
-        if (stop?.key !== "rain" || (movingDown && rainRideOn.getBoundingClientRect().top <= line)) {
-          const controlsHadFocus = rainMapControls.contains(document.activeElement);
-          setRainOverview(false);
-          if (controlsHadFocus) focusStory(stop?.key === "rain" ? rainRideOn : stop?.el.querySelector("h2"));
-        } else key = `rain-${rainRider}`;
+      if (overview) {
+        const sameStop = stop?.key === overview.key;
+        if (!sameStop || (movingDown && overview.end.getBoundingClientRect().top <= line)) {
+          const controlsHadFocus = overviewControls.contains(document.activeElement);
+          const resume = sameStop ? overview.end : stop?.el.querySelector("h2");
+          setOverview(null);
+          if (controlsHadFocus) focusStory(resume);
+        } else key = `${overview.key}-${overview.key === "rain" ? rainRider : "city"}`;
       }
 
       if (act !== active) {
@@ -765,7 +797,7 @@
     MOTION.addEventListener("change", (ev) => {
       reduced = FORCE_REDUCED || ev.matches;
       if (balanceActive) updateBalances(true, true);
-      if (rainZoomFrame) updateRainZoom();
+      if (overviewFrame) updateOverviewZoom();
       document.documentElement.classList.toggle("reduced", reduced);
       rain.toggle(document.body.dataset.light === "rain");
       requestUpdate();
@@ -860,6 +892,7 @@
 
     const api = {
       d3, data, tip, displayName, escapeHtml, sampleRhythmFlow, rhythmColor,
+      profileName: (id) => profileNames[id],
       /** A chart can change the map while its section is active. */
       setLook(key) {
         const base = key.split("-")[0];
@@ -879,33 +912,53 @@
     };
     window.Ride = api;
 
-    if (rainOpenButton && rainReading && rainRideOn && rainRiderButtons.every((button) => data.rainAreas?.[button.dataset.rainRider])) {
-      rainOpenButton.hidden = false;
-      rainOpenButton.addEventListener("click", () => {
-        setRainOverview(!rainOverview);
+    const availableOverviews = {
+      rain: rainRiderButtons.every((button) => data.rainAreas?.[button.dataset.rainRider]),
+      income: data.areas.length > 0,
+      groups: profiles.size > 0,
+    };
+    stops.forEach(({ key, el }) => {
+      const button = el.querySelector("[data-map-overview-open]");
+      const resume = el.querySelector("[data-map-overview-resume]");
+      const end = el.querySelector("[data-map-overview-end]");
+      if (!button || !resume || !end || !availableOverviews[key]) return;
+      const action = button.querySelector("[data-map-overview-action]");
+      const mapLabel = `Citywide map of Chicago · ${el.querySelector("h2").textContent}`;
+      const entry = { key, button, resume, end, action, mapLabel, caption: action.textContent };
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        setOverview(overview === entry ? null : entry);
         update();
-        if (rainOverview) rainRiderButtons.find((button) => button.dataset.rainRider === rainRider).focus({ preventScroll: true });
+        if (overview) {
+          const firstControl = key === "rain"
+            ? rainRiderButtons.find((option) => option.dataset.rainRider === rainRider)
+            : overviewContinue;
+          firstControl.focus({ preventScroll: true });
+        }
       });
-      rainRiderButtons.forEach((button) => button.addEventListener("click", () => {
-        rainRider = button.dataset.rainRider;
-        rainRiderGroup.classList.toggle("is-second", rainRider === "Subscriber");
-        rainRiderButtons.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
-        tip.hide();
-        update();
-      }));
-      rainMapControls.querySelector("[data-rain-continue]").addEventListener("click", () => {
-        setRainOverview(false);
-        update();
-        focusStory(rainReading);
-        rainReading.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
-      });
-      document.addEventListener("keydown", (event) => {
-        if (event.key !== "Escape" || !rainOverview) return;
-        setRainOverview(false);
-        update();
-        rainOpenButton.focus({ preventScroll: true });
-      });
-    }
+    });
+    rainRiderButtons.forEach((button) => button.addEventListener("click", () => {
+      rainRider = button.dataset.rainRider;
+      rainRiderGroup.classList.toggle("is-second", rainRider === "Subscriber");
+      rainRiderButtons.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
+      tip.hide();
+      update();
+    }));
+    overviewContinue.addEventListener("click", () => {
+      if (!overview) return;
+      const { resume } = overview;
+      setOverview(null);
+      update();
+      focusStory(resume);
+      resume.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !overview) return;
+      const { button } = overview;
+      setOverview(null);
+      update();
+      button.focus({ preventScroll: true });
+    });
 
     measure();
     document.querySelectorAll("[data-chart]").forEach((el) => {

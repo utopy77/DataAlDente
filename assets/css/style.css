@@ -243,14 +243,14 @@ html.reduced .bike__halo { animation: none; }
 .balance-legend span { color: var(--ink); }
 .legend-note { margin: 0.35rem 0 0; }
 
-.rain-map-entry { margin: 0.7rem 0 1.6rem; }
-.rain-map-entry noscript p { font: 0.9rem var(--sans); }
-.rain-map-entry .rain-map-open { min-height: 2.75rem; padding-inline: 1rem; background: var(--ink); color: var(--bg); }
-.rain-map-open__icon { margin-left: 0.35rem; }
-.rain-map-open[aria-expanded="true"] .rain-map-open__icon { display: none; }
-.rain-map-entry .rain-map-open:hover, .rain-map-entry .rain-map-open[aria-expanded="true"] { background: var(--bg); color: var(--ink); }
+.map-overview-entry { margin: 0.7rem 0 1.6rem; }
+.map-overview-entry noscript p { font: 0.9rem var(--sans); }
+.map-overview-entry .map-overview-open { min-height: 2.75rem; padding-inline: 1rem; background: var(--ink); color: var(--bg); }
+.map-overview-open__icon { margin-left: 0.35rem; }
+.map-overview-open[aria-expanded="true"] .map-overview-open__icon { display: none; }
+.map-overview-entry .map-overview-open:hover, .map-overview-entry .map-overview-open[aria-expanded="true"] { background: var(--bg); color: var(--ink); }
 
-.rain-map-controls:not([hidden]) {
+.map-overview-controls:not([hidden]) {
   position: absolute;
   inset: 1rem 3rem auto 1rem;
   z-index: 4;
@@ -260,27 +260,31 @@ html.reduced .bike__halo { animation: none; }
   gap: 0.35rem;
   pointer-events: none;
 }
-.rain-map-controls .segmented, .rain-map-controls > .btn {
+.map-overview-controls .segmented, .map-overview-controls > .btn {
   background: var(--bg);
   pointer-events: auto;
 }
-.rain-map-controls .segmented--slide { --segment-slide-duration: 0.42s; }
-.rain-map-controls [data-rain-rider] span {
+.map-overview-controls .segmented--slide:not([hidden]) { --segment-slide-duration: 0.42s; }
+.map-overview-controls [hidden] { display: none; }
+.map-overview-continue { margin-left: auto; }
+.map-overview-controls [data-rain-rider] span {
   color: white;
   mix-blend-mode: difference;
 }
-.rain-map-controls > .btn:hover { background: var(--ink); color: var(--bg); }
-.stage.is-rain-overview .computer, .stage.is-rain-overview .mobile-stops { visibility: hidden; }
-.map[data-rain-overview] .route-ghost,
-.map[data-rain-overview] .route-done,
-.map[data-rain-overview] .bike,
-.map[data-rain-overview] .stop-dot { opacity: 0; }
-.map[data-rain-overview] .overlay { pointer-events: none; }
-.map[data-rain-overview] .area { cursor: pointer; stroke: var(--bg); }
-.map[data-rain-overview] .area.is-picked { stroke: var(--ink); stroke-width: 1.8px; }
-.rain-map-selection { margin: 0.3rem 0 0; color: var(--ink); }
-.rain-map-scale { display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem 0.7rem; }
-#rain-map-reading, #rain-ride-on { scroll-margin-top: 1.5rem; }
+.map-overview-controls > .btn:hover { background: var(--ink); color: var(--bg); }
+.stage.is-map-overview .computer, .stage.is-map-overview .mobile-stops { visibility: hidden; }
+.map[data-map-overview] .route-ghost,
+.map[data-map-overview] .route-done,
+.map[data-map-overview] .bike,
+.map[data-map-overview] .stop-dot { opacity: 0; }
+.map[data-map-overview] .overlay { pointer-events: none; }
+.map[data-map-overview] .area { cursor: pointer; stroke: var(--bg); }
+.map[data-map-overview] .area.is-picked { stroke: var(--ink); stroke-width: 1.8px; }
+.map-overview-selection { margin: 0.3rem 0 0; color: var(--ink); }
+.map-overview-scale { display: flex; align-items: center; flex-wrap: wrap; gap: 0.15rem 0.7rem; }
+.map-profile-legend { display: grid; gap: 0.15rem; }
+.map-profile-legend .legend-item { line-height: 1.25; }
+[data-map-overview-resume], [data-map-overview-end] { scroll-margin-top: 1.5rem; }
 
 .map-error { position: absolute; inset: auto 1.25rem 4rem; font: 0.9rem var(--sans); color: var(--muted); }
 
@@ -370,6 +374,9 @@ html.reduced .scroll-cue::after { animation: none; }
 .chart .wash { fill-opacity: 0.16; }
 .chart svg * { transition: fill 0.9s ease, stroke 0.9s ease; }
 .chart .hit { fill: transparent; stroke: none; cursor: crosshair; }
+.chart .mobility-point { stroke: var(--bg); stroke-width: 1.4px; }
+.chart .mobility-point.is-stop { stroke: var(--ink); stroke-width: 1.8px; }
+.chart .mobility-guide { stroke: var(--outline); stroke-dasharray: 3 3; }
 
 html:not(.reduced) .chart-awaiting-reveal .chart-trace { stroke-dasharray: 1; stroke-dashoffset: 1; }
 html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
@@ -544,10 +551,10 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
   .computer__time { font-size: 0.88rem; }
   .computer__icon { width: 18px; height: 18px; }
   .stops-nav { display: none; }
-  .rain-map-controls:not([hidden]) { inset: 0.55rem 0.55rem auto; }
-  .rain-map-controls .segmented button, .rain-map-controls > .btn { padding-inline: 0.55rem; font-size: 0.75rem; }
-  .rain-map-controls > .btn { white-space: nowrap; }
-  #rain-map-reading, #rain-ride-on { scroll-margin-top: calc(42svh + 1rem); }
+  .map-overview-controls:not([hidden]) { inset: 0.55rem 0.55rem auto; }
+  .map-overview-controls .segmented button, .map-overview-controls > .btn { padding-inline: 0.55rem; font-size: 0.75rem; }
+  .map-overview-controls > .btn { white-space: nowrap; }
+  [data-map-overview-resume], [data-map-overview-end] { scroll-margin-top: calc(42svh + 1rem); }
   .mobile-stops:not([hidden]) {
     display: block;
     position: absolute;
@@ -606,16 +613,16 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
   .map-legend:not(:empty) { padding: 0.3rem 0.5rem; }
   .legend-ramp, .legend-ticks { width: 8rem; }
   .legend-note { display: none; }
-  .stage.is-rain-overview .map-legend {
+  .stage.is-map-overview .map-legend {
     inset: calc(50% + 1rem) 0.4rem auto auto;
     transform: translateY(-50%);
     width: calc(41% - 0.6rem);
     padding-inline: 0.3rem;
   }
-  .stage.is-rain-overview .legend-note { display: block; }
-  .rain-map-scale { display: block; }
-  .rain-map-scale .legend-ramp, .rain-map-scale .legend-ticks { width: min(8rem, 100%); }
-  .rain-map-scale .legend-item { margin-top: 0.25rem; }
+  .stage.is-map-overview .legend-note { display: block; }
+  .map-overview-scale { display: block; }
+  .map-overview-scale .legend-ramp, .map-overview-scale .legend-ticks { width: min(8rem, 100%); }
+  .map-overview-scale .legend-item { margin-top: 0.25rem; }
   .hero { min-height: 58vh; min-height: 58svh; padding-block: 2.5rem 3rem; justify-content: flex-start; }
   .hero h1 { font-size: clamp(1.75rem, 11.9vw, 2.7rem); }
   .hero .lede { font-size: 1.15rem; }

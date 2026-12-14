@@ -190,6 +190,43 @@ def rain_area_results(figure, geometry, expected_count):
     return result
 
 
+def mobility_results(cells, area_ids):
+    pca_cell = "a19e2eed"
+    pca, = output(cells, pca_cell, "application/vnd.plotly.v1+json")["data"]
+    variance = re.search(r"Variance explained by the first two PCs: ([\d.]+)%", output(cells, pca_cell, "stream"))
+    cluster_map = output(cells, "8d613fc4", "application/vnd.plotly.v1+json")["data"]
+    membership = {}
+    profiles = []
+    for trace in cluster_map:
+        if trace["name"] == "No data":
+            continue
+        group = int(trace["name"])
+        profiles.append({"id": group, "color": trace["colorscale"][0][1]})
+        for area in array(trace["locations"]):
+            if area in membership:
+                raise ValueError(f"Area {area} belongs to more than one mobility profile")
+            membership[area] = group
+
+    pca_areas = array(pca["customdata"])
+    if sorted(pca_areas) != sorted(membership) or set(membership) != set(area_ids):
+        raise ValueError("The saved PCA and mobility maps cover different community areas")
+    points = [
+        {"id": area, "pc1": round(x, 6), "pc2": round(y, 6), "profile": membership[area]}
+        for area, x, y in zip(pca_areas, array(pca["x"]), array(pca["y"]), strict=True)
+    ]
+
+    # The saved table has a second header row naming its index (k).
+    scores = table(cells, "c2c1cea2")
+    silhouette = [
+        {"k": int(k), "features": float(row["12 standardized features"]),
+         "pca": float(row["First 2 PCs"]), "pcaOnFeatures": float(row["First 2 PCs (scored on 12 features)"])}
+        for k, row in scores.items() if k.isdecimal()
+    ]
+    if len(profiles) not in {row["k"] for row in silhouette}:
+        raise ValueError("The silhouette table is missing the selected mobility group count")
+    return {"varianceExplained": float(variance[1]), "profiles": profiles, "areas": points, "silhouette": silhouette}
+
+
 def export(notebook):
     cells = {cell["id"]: cell for cell in json.loads(notebook.read_text())["cells"]}
     boundaries, stations = output(cells, "df91a2bc", "application/vnd.plotly.v1+json")["data"]
@@ -271,6 +308,7 @@ def export(notebook):
         "flow": flow,
         "rain": rain,
         "income": income,
+        "mobility": mobility_results(cells, area_ids),
     }
     figures = {
         "weekly-flows.png": output(cells, "1134eb1c", "image/png"),

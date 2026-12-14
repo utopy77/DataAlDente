@@ -55,6 +55,7 @@
     },
     {
       "key": "groups",
+      "time": "18:00",
       "place": "Lower West Side",
       "light": "day",
       "at": [-87.65649, 41.85817],
