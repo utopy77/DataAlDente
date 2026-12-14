@@ -161,6 +161,9 @@ body[data-light="night"] .route-done { filter: drop-shadow(0 0 5px var(--glow));
 
 .stop-dot { fill: var(--bg); stroke: var(--route-ghost); stroke-width: 1.5px; transition: fill 0.4s, stroke 0.4s, opacity 0.3s ease; }
 .stop-dot.is-passed { fill: var(--route); stroke: var(--bg); }
+.map[data-state="conclusion"] .stop-dot { fill: var(--route); stroke: var(--bg); stroke-width: 1.7px; }
+.map[data-state="conclusion"] .map-label { fill: var(--route); }
+.map[data-state="conclusion"] .bike { opacity: 0; pointer-events: none; }
 
 .bike { transition: opacity 0.3s ease; }
 .bike__halo { fill: var(--route); opacity: 0.18; transform-box: fill-box; transform-origin: center; animation: pulse 2.4s ease-out infinite; }
@@ -705,7 +708,8 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
 }
 
 @media (max-width: 430px) {
-  .map-overview-controls [data-overview-options="stations"] button { padding-inline: 0.38rem; }
+  .map-overview-controls [data-overview-options="stations"] button { padding-inline: 0.25rem; font-size: 0.71rem; }
+  .map[data-map-overview="stations"] ~ .map-overview-controls .map-overview-continue { padding-inline: 0.4rem; }
 }
 
 @media print {

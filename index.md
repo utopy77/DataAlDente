@@ -296,3 +296,9 @@ You find an open dock in Uptown and click the bike into place. The ride is over,
 {: .ride-there data-map-overview-end=""}
 
 </section>
+
+<section class="stop" id="conclusion" markdown="1">
+
+## Conclusion
+
+</section>

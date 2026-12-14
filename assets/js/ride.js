@@ -231,19 +231,26 @@
     });
     if (!stops.length) { fail("No stops found."); return; }
 
+    const routeStops = stops.slice();
+    const conclusion = document.getElementById("conclusion");
+    if (conclusion) {
+      const last = routeStops.at(-1);
+      stops.push({ key: "conclusion", el: conclusion, pos: last.pos, minutes: last.minutes, light: last.light, view: "route", subs: [] });
+    }
+
     stops.forEach((s, i) => {
       const when = document.createElement("p");
       when.className = "stop__when";
       when.textContent = [s.time, s.place].filter(Boolean).join(" · ");
-      s.el.insertBefore(when, s.el.firstChild);
+      if (when.textContent) s.el.insertBefore(when, s.el.firstChild);
       const heading = s.el.querySelector("h2");
       const title = heading?.textContent || s.place;
       const a = document.createElement("a");
       a.href = `#${s.el.id}`;
       const label = document.createElement("span");
-      label.textContent = `${i + 1}. ${title}`;
+      label.textContent = s.key === "conclusion" ? title : `${i + 1}. ${title}`;
       a.appendChild(label);
-      a.setAttribute("aria-label", `${label.textContent}, ${when.textContent}`);
+      a.setAttribute("aria-label", [label.textContent, when.textContent].filter(Boolean).join(", "));
       navEl.appendChild(a);
 
       const mobileLink = document.createElement("a");
@@ -252,7 +259,8 @@
       mobileTitle.textContent = title;
       const mobilePlace = document.createElement("small");
       mobilePlace.textContent = when.textContent;
-      mobileLink.append(mobileTitle, mobilePlace);
+      mobileLink.appendChild(mobileTitle);
+      if (when.textContent) mobileLink.appendChild(mobilePlace);
       mobileLink.addEventListener("click", (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         mobileMenu.open = false;
@@ -275,7 +283,8 @@
     document.addEventListener("pointerdown", (event) => {
       if (mobileMenu.open && !mobileMenu.contains(event.target)) mobileMenu.open = false;
     });
-    const dotSel = stopDots.selectAll("circle").data(stops).join("circle").attr("class", "stop-dot").attr("r", 4);
+    const dotSel = stopDots.selectAll("circle").data(routeStops).join("circle").attr("class", "stop-dot").attr("r", 4);
+    dotSel.append("title").text((stop) => [stop.time, stop.place].filter(Boolean).join(" · "));
 
     const overviewControls = stage.querySelector("[data-map-overview-controls]");
     const overviewContinue = overviewControls.querySelector("[data-map-overview-continue]");
@@ -325,6 +334,12 @@
     }
     const MAP_STATES = {
       hero: () => ({}),
+      conclusion: () => ({
+        labels: routeStops.map((stop) => {
+          const { x, y } = samples[stop.pos];
+          return { id: stop.key, point: [x, y], text: stop.place };
+        }),
+      }),
 
       unlock: () => ({
         stations: true,
@@ -532,6 +547,7 @@
       const showBalances = base === "rhythms";
       updateBalances(showBalances && rhythmPreview, showBalances && !balanceActive);
       svg.attr("data-state", base);
+      if (!overview) svg.attr("aria-label", base === "conclusion" ? "Full Chicago bike route at night with all eight stops marked in yellow." : routeMapLabel);
       const outline = new Set(next.outline || highlight);
       areaSel
         .style("fill", (d) => (next.fill ? next.fill(d.id) : null) || null)
@@ -544,10 +560,10 @@
       }
       if (overview) showOverviewSelection();
       if (base === "groups") paintProfileSelection();
-      labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "", visible = true }) => {
+      labels = (next.labels || highlight.map((id) => ({ id }))).map(({ id, value = "", visible = true, point, text = displayName(id) }) => {
         const anchor = stop?.labelAnchors?.[id];
-        const [x, y] = anchor ? projection(anchor) : areas.get(id).centroid;
-        return { id, x, y, text: displayName(id), value, visible, balance: showBalances, anchored: Boolean(anchor) };
+        const [x, y] = point || (anchor ? projection(anchor) : areas.get(id).centroid);
+        return { id, x, y, text, value, visible, balance: showBalances, anchored: Boolean(anchor), routeStop: Boolean(point) };
       });
       const sel = labelLayer.selectAll("text").data(labels, (label) => label.id).join("text").attr("class", "map-label");
       sel.each(function (d) {
@@ -592,7 +608,11 @@
     }
     function viewOf(v, p = pads()) {
       let b;
-      if (v && v.areas) {
+      if (v === "route") {
+        const [x0, x1] = d3.extent(samples, (p) => p.x);
+        const [y0, y1] = d3.extent(samples, (p) => p.y);
+        b = [[x0, y0], [x1, y1]];
+      } else if (v && v.areas) {
         const bs = v.areas.map((id) => areas.get(+id)).filter(Boolean).map((a) => a.bounds);
         b = [[d3.min(bs, (x) => x[0][0]), d3.min(bs, (x) => x[0][1])], [d3.max(bs, (x) => x[1][0]), d3.max(bs, (x) => x[1][1])]];
       } else if (v && v.center) {
@@ -659,7 +679,10 @@
       // labels: most important first, skip the ones that would overlap or leave the map
       const bikeBox = { x0: sx(p.x) - 13, x1: sx(p.x) + 13, y0: sy(p.y) - 13, y1: sy(p.y) + 13 };
       const hits = (a, b) => !(a.x1 < b.x0 || a.x0 > b.x1 || a.y1 < b.y0 || a.y0 > b.y1);
-      const placed = [bikeBox];
+      const placed = lookKey === "conclusion" ? routeStops.map((s) => {
+        const point = samples[s.pos];
+        return { x0: sx(point.x) - 5, x1: sx(point.x) + 5, y0: sy(point.y) - 5, y1: sy(point.y) + 5 };
+      }) : [bikeBox];
       labels.forEach((l) => {
         const ax = sx(l.x);
         // keep a name on the map when its area is only partly in view
@@ -668,7 +691,8 @@
         const boxAt = (cy) => ({ x0: x - l.w / 2, x1: x + l.w / 2, y0: cy - 9, y1: cy + 9 });
         const belowBike = hits(boxAt(y), bikeBox) ? bikeBox.y1 + 12 : y;
         // Give explicitly placed labels a few nearby slots before hiding them.
-        const candidates = l.anchored ? [y, y - 22, y + 22, y - 40, y + 40, belowBike] : [belowBike];
+        const candidates = l.routeStop ? [y + 17, y - 17, y + 33, y - 33]
+          : l.anchored ? [y, y - 22, y + 22, y - 40, y + 40, belowBike] : [belowBike];
         const position = l.visible ? candidates.find((cy) => {
           const box = boxAt(cy);
           return box.x0 > 4 && box.x1 < size.w - 4 && box.y0 > 4 && box.y1 < size.h - 4
@@ -727,7 +751,7 @@
         overview.action.textContent = overview.caption;
       }
       overview = next;
-      overviewContinueLabel.textContent = overview?.key === "stations" ? "Finish the ride" : "Continue ride";
+      overviewContinueLabel.textContent = overview?.key === "stations" && conclusion ? "Go to Conclusion" : "Continue ride";
       if (overview) {
         overview.button.setAttribute("aria-expanded", "true");
         overview.action.textContent = "Close neighborhood map";
@@ -1168,11 +1192,12 @@
     });
     overviewContinue.addEventListener("click", () => {
       if (!overview) return;
-      const { resume } = overview;
+      const destination = overview.key === "stations" && conclusion ? conclusion : overview.resume;
       setOverview(null);
       update();
-      focusStory(resume);
-      resume.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
+      focusStory(destination === conclusion ? conclusion.querySelector("h2") : destination);
+      if (destination === conclusion) history.replaceState(null, "", "#conclusion");
+      destination.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
     });
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || !overview) return;
