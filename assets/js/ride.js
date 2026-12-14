@@ -642,11 +642,17 @@
       });
     }
 
-    // Snap only after the reader pauses inside a leg. The scroll itself stays native.
+    // The scroll stays native until the reader pauses near a text block or inside a leg.
     const magnetButton = document.querySelector("[data-scroll-magnet]");
+    const textBlocks = (section) => Array.from(section?.children || []).filter((el) =>
+      el.matches("h1, h2, h3, p, ul, ol, blockquote, figure, .formula, .chart")
+      && !el.matches(".stop__when, .kicker") && !el.querySelector(".scroll-cue"));
+    const introBlocks = textBlocks(document.querySelector(".story > .hero"));
+    const stopBlocks = stops.map(({ el }) => textBlocks(el));
     let magnetEnabled = false;
     let magnetTimer = 0;
     let magnetFrame = 0;
+    let magnetLanding;
     let lastPosition = window.scrollY;
     let scrollDirection = 0;
     let touching = false;
@@ -656,29 +662,51 @@
       clearTimeout(magnetTimer);
       cancelAnimationFrame(magnetFrame);
       magnetFrame = 0;
+      magnetLanding = undefined;
+    }
+
+    function textSnap({ vh, line, distance, tops, act }) {
+      const targetLine = MOBILE.matches ? size.h + 30 : Math.min(132, vh * 0.18);
+      const reach = clamp(vh * 0.11, 52, 112);
+      const lower = act < 0 ? -Infinity : tops[act] - line;
+      const upper = (tops[act + 1] ?? Infinity) - line - distance;
+      const blocks = act < 0 ? introBlocks : stopBlocks[act];
+      let nearest;
+      for (const block of blocks) {
+        const offset = block.getBoundingClientRect().top - targetLine;
+        if (offset < lower || offset > upper || Math.abs(offset) > reach) continue;
+        if (nearest === undefined || Math.abs(offset) < Math.abs(nearest)) nearest = offset;
+      }
+      return nearest ?? 0;
     }
 
     function settleScroll() {
-      const { vh, line, distance, tops, act } = readScroll();
+      const layout = readScroll();
+      const { vh, line, distance, tops, act } = layout;
       const next = act + 1;
-      if (act < 0 || next >= stops.length) return;
-      const remaining = tops[next] - line;
-      if (remaining <= 1 || remaining >= distance - 1) return;
-
+      const remaining = (tops[next] ?? Infinity) - line;
+      const betweenStops = act >= 0 && remaining > 1 && remaining < distance - 1;
       const start = window.scrollY;
-      const forwards = scrollDirection === 0 ? remaining <= distance / 2 : scrollDirection > 0;
-      let destination = start + remaining - distance - 2;
-      if (forwards) {
-        // Land with the next heading in the reading area, before another leg can start.
-        const stop = stops[next];
-        const headingTop = stop.heading?.getBoundingClientRect().top ?? tops[next];
-        const headingLine = MOBILE.matches ? size.h + 62 : vh * 0.55;
-        const nextLeg = (tops[next + 1] ?? Infinity) - line - distance - 2;
-        destination = start + Math.min(nextLeg, Math.max(remaining + 2, headingTop - headingLine));
+      let offset;
+
+      if (betweenStops) {
+        const forwards = scrollDirection === 0 ? remaining <= distance / 2 : scrollDirection > 0;
+        offset = remaining - distance - 2;
+        if (forwards) {
+          // Land with the next heading in the reading area, before another leg can start.
+          const headingTop = stops[next].heading?.getBoundingClientRect().top ?? tops[next];
+          const headingLine = MOBILE.matches ? size.h + 62 : vh * 0.55;
+          const nextLeg = (tops[next + 1] ?? Infinity) - line - distance - 2;
+          offset = Math.min(nextLeg, Math.max(remaining + 2, headingTop - headingLine));
+        }
+      } else {
+        offset = textSnap(layout);
       }
-      destination = clamp(destination, 0, document.documentElement.scrollHeight - vh);
+
+      const destination = clamp(start + offset, 0, document.documentElement.scrollHeight - vh);
       if (Math.abs(destination - start) <= 1) return;
       if (reduced) {
+        magnetLanding = destination;
         window.scrollTo({ top: destination, behavior: "instant" });
         return;
       }
@@ -687,6 +715,7 @@
       const duration = clamp(190 + Math.abs(destination - start) * 0.52, 210, 425);
       function drift(now) {
         const progress = clamp((now - begin) / duration, 0, 1);
+        if (progress === 1) magnetLanding = destination;
         window.scrollTo({ top: lerp(start, destination, d3.easeCubicInOut(progress)), behavior: "instant" });
         magnetFrame = progress < 1 ? requestAnimationFrame(drift) : 0;
       }
@@ -704,6 +733,9 @@
       const delta = scrollY - lastPosition;
       lastPosition = scrollY;
       if (!delta || magnetFrame) return;
+      const landed = magnetLanding !== undefined && Math.abs(scrollY - magnetLanding) <= 1;
+      magnetLanding = undefined;
+      if (landed) return;
       scrollDirection = Math.sign(delta);
       if (touching) movedWhileTouching = true;
       scheduleMagnet();
