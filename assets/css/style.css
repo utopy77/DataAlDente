@@ -635,6 +635,11 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
 
 /* ------------------------------------------------------------------ responsive layout */
 
+@media (min-width: 120rem) {
+  .ride { grid-template-columns: minmax(0, min(40vw, calc(65vw - 40rem))) minmax(0, 1fr); }
+  .story > * { max-width: min(42rem, calc(30vw - 6rem)); }
+}
+
 @media (max-width: 899px) {
   body { font-size: 1.0625rem; }
   .ride { display: block; }
