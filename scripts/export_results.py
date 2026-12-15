@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import math
 import re
 import struct
 from collections import Counter, defaultdict
@@ -144,6 +145,37 @@ def rhythm_results(figures):
             for rider, color in (("Customer", blue), ("Subscriber", orange))
         }
     return {"netFlow": flow, "riderProfiles": profiles}
+
+
+def numerical_charts(source, area_ids):
+    """Validate the compact numerical output generated in the analysis notebook."""
+    data = json.loads(source.read_text())
+    net_flow = data["netFlow"]
+    rider_profiles = data["riderProfiles"]
+    rain_areas = data["rainAreas"]
+    riders = {"Customer", "Subscriber"}
+
+    def valid_samples(values, count, minimum, maximum):
+        return len(values) == count and all(
+            math.isfinite(value) and minimum <= value <= maximum for value in values
+        )
+
+    if set(net_flow) != {"7", "32"} or not all(
+        valid_samples(values, 168, -1, 1) for values in net_flow.values()
+    ):
+        raise ValueError("Expected 168 hourly net-flow values for Lincoln Park and the Loop")
+    if set(rider_profiles) != {"weekday", "weekend"} or not all(
+        set(profiles) == riders and all(valid_samples(values, 24, 0, math.inf) for values in profiles.values())
+        for profiles in rider_profiles.values()
+    ):
+        raise ValueError("Expected 24 hourly trip averages for each rider type and day type")
+    if set(rain_areas) != riders or not all(
+        set(values) == {str(area) for area in area_ids}
+        and all(math.isfinite(value) and value <= 100 for value in values.values())
+        for values in rain_areas.values()
+    ):
+        raise ValueError("Expected one rain result per analyzed area and rider type")
+    return {"netFlow": net_flow, "riderProfiles": rider_profiles}, rain_areas
 
 
 def rain_area_results(figure, geometry, expected_count):
@@ -320,7 +352,7 @@ def station_results(cells, mobility):
     return {"nearby": nearby, "summary": summary, "changes": changes}
 
 
-def export(notebook):
+def export(notebook, chart_data=None):
     cells = {cell["id"]: cell for cell in json.loads(notebook.read_text())["cells"]}
     boundaries, stations = output(cells, "df91a2bc", "application/vnd.plotly.v1+json")["data"]
     all_ids = array(boundaries["locations"])
@@ -413,10 +445,14 @@ def export(notebook):
         "silhouette-scores.png": output(cells, "c2c1cea2", "image/png"),
         "income-by-cluster.png": output(cells, "a524296c", "image/png"),
     }
-    data["rhythms"] = rhythm_results(figures)
     rain_figures = [item["data"]["image/png"] for item in cells["fdcbb7864127a02d"]["outputs"]]
     figures["rain-rider-types.png"], figures["rain-by-area.png"] = rain_figures
-    data["rainAreas"] = rain_area_results(figures["rain-by-area.png"], boundaries["geojson"], areas_with_trips)
+    if chart_data:
+        data["rhythms"], data["rainAreas"] = numerical_charts(chart_data, area_ids)
+        data["hasNumericalChartData"] = True
+    else:
+        data["rhythms"] = rhythm_results(figures)
+        data["rainAreas"] = rain_area_results(figures["rain-by-area.png"], boundaries["geojson"], areas_with_trips)
     figure_dir = SITE / "assets/figures"
     figure_dir.mkdir(exist_ok=True)
     for filename, content in figures.items():
@@ -429,4 +465,6 @@ def export(notebook):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("notebook", type=Path)
-    export(parser.parse_args().notebook)
+    parser.add_argument("--chart-data", type=Path, help="Numerical chart data exported from the notebook")
+    args = parser.parse_args()
+    export(args.notebook, args.chart_data)

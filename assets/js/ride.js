@@ -361,11 +361,16 @@
         if (!values) return {};
         const max = 80;
         const title = `Fewer rides per hour · ${rider}s`;
+        const exact = data.hasNumericalChartData;
         return cityLook(
           (id) => values[id] == null ? "var(--land)" : seq(values[id] / max),
-          (id) => values[id] == null ? "No matched data" : `About ${values[id]}% fewer rides per hour`,
+          (id) => {
+            if (values[id] == null) return "No matched data";
+            if (!exact) return "Fewer rides in rainy hours";
+            return `${Math.round(values[id])}% fewer rides per hour`;
+          },
           `<div class="map-overview-scale"><div>${scaleLegend(title, "0%", `${max / 2}%`, `${max}%`)}</div>${noDataSwatch("No matched data")}</div>
-            <p class="legend-note">Approximate values · May–Oct, 2013–2019</p>`,
+            <p class="legend-note">${exact ? "" : "Colors estimated from the notebook map · "}May–Oct, 2013–2019</p>`,
         );
       },
 

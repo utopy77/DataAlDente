@@ -22,14 +22,54 @@ Open <http://localhost:4000/>. Append `?motion=reduce` to preview the reduced-mo
 
 ## Refresh the notebook exports
 
-The site uses the saved outputs of `results.ipynb` at analysis commit `bdea26a51762b7bf21954acff2854165e2aeb6b3`. Run the exporter with Python 3.10 or newer and Pillow installed.
+The site uses the saved outputs of `results.ipynb`. Run the exporter with Python 3.10 or newer and Pillow installed.
 
 ```sh
 python3 scripts/export_results.py "/path/to/Github Repo/ada2026-ada-2026-project-group-58/results.ipynb"
 ```
 
-The exporter reads the notebook’s saved outputs and writes [story_data.json](assets/data/story_data.json) and the source images in [assets/figures](assets/figures). The accumulation visual uses the six neighborhoods in the notebook’s observed-versus-modeled table. The daily rhythms charts redraw the curves from the notebook’s saved figures and link to those figures. The rain charts use the matched-hours table. The interactive rain map estimates each neighborhood’s percentage decrease from the shared color scale in the [saved notebook figure](assets/figures/rain-by-area.png). Both rain map views use the same scale. If the figure geometry changes, check the pixel calibration in the exporter before refreshing. The income chart uses the saved Pearson correlations, and the map uses the community-area income estimates. The mobility charts use the saved PCA coordinates and silhouette scores. The mobility map uses the five group assignments from the notebook’s Plotly map, and the results table uses the saved cluster medians for all four time windows. The exporter checks the map’s area IDs and station positions against the notebook’s saved station map.
+The exporter reads the notebook’s saved outputs and writes [story_data.json](assets/data/story_data.json) and the source images in [assets/figures](assets/figures). The accumulation visual uses the six neighborhoods in the notebook’s observed-versus-modeled table. The rain summary charts use the matched-hours table. The income chart uses the saved Pearson correlations, and the map uses the community-area income estimates. The mobility charts use the saved PCA coordinates and silhouette scores. The mobility map uses the five group assignments from the notebook’s Plotly map, and the results table uses the saved cluster medians for all four time windows. The exporter checks the map’s area IDs and station positions against the notebook’s saved station map.
 
 The two final chapters use the saved income ranges and Kruskal–Wallis results, the matched station-hour table, and the station-availability clustering summary. The exporter checks that the two availability runs produce the same groups before exporting changes relative to the original profiles for the map.
 
 If the analysis changes, rerun the affected cells in the analysis repository, save the notebook with its outputs, run the exporter, and check the numbers in the prose. Only the compact exports and the existing map assets are needed to serve the website.
+
+### Export numerical values for the rhythm charts and rain map
+
+Run this cell after the notebook section that calculates `area_drops`, using the same notebook run as the saved figures.
+
+```python
+from pathlib import Path
+import json
+
+riders = ["Customer", "Subscriber"]
+area_ids = all_areas.set_index("area_name")["area_id"]
+weekly = net_flow.set_index(["area_name", "week_hour"])["Normalized net flow"]
+chart_data = {
+    "netFlow": {
+        str(int(area_ids[name])): weekly.loc[name].reindex(range(168)).tolist()
+        for name in ("LINCOLN PARK", "LOOP")
+    },
+    "riderProfiles": {
+        period: (hourly_usertype.loc[is_weekend, riders].reindex(range(24)) / days).to_dict("list")
+        for period, is_weekend, days in (
+            ("weekday", False, n_weekdays),
+            ("weekend", True, n_weekends),
+        )
+    },
+    "rainAreas": {
+        rider: {
+            str(int(area_ids[name])): value
+            for name, value in area_drops[rider].dropna().items()
+        }
+        for rider in riders
+    },
+}
+Path("website_chart_data.json").write_text(json.dumps(chart_data, allow_nan=False))
+```
+
+```sh
+python3 scripts/export_results.py /path/to/results.ipynb --chart-data /path/to/website_chart_data.json
+```
+
+With only the saved figures, the two rhythm charts are labeled approximate and the rain map uses estimated colors. The map shows neighborhood percentages when the numerical export is available.

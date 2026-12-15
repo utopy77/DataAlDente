@@ -242,7 +242,7 @@
     const msPerHour = 160;
     const body = frame(root, {
       title: "When the Loop fills, Lincoln Park empties",
-      sub: "Hourly net flow in a typical week, 2013–2019.",
+      sub: `${data.hasNumericalChartData ? "Hourly" : "Approximate hourly"} net flow in a typical week, 2013–2019.`,
     });
     const controls = el("div", "rhythm-controls");
     const time = el("label", "rhythm-time");
@@ -470,14 +470,14 @@
   charts.riderProfiles = function (root, { d3, data }) {
     const body = frame(root, {
       title: "When Subscribers and Customers ride",
-      sub: "Approximate average trips per hour of the day, 2013–2019. The two dots on the weekday curve mark the Subscriber peaks.",
+      sub: `${data.hasNumericalChartData ? "Average" : "Approximate average"} trips per hour of the day, 2013–2019. The two dots on the weekday curve mark the Subscriber peaks.`,
     });
     const profiles = data.rhythms.riderProfiles;
     let period = "weekday";
     let current = { profiles: profiles[period], peaks: 1 };
     let animation;
     let drawProfile = () => {};
-    const describe = () => `Approximate hourly trips on ${period}s, by rider type.`;
+    const describe = () => `${data.hasNumericalChartData ? "Average" : "Approximate average"} hourly trips on ${period}s, by rider type.`;
     const select = segmented(body, "Type of day", [["weekday", "Weekdays"], ["weekend", "Weekends"]], (key) => {
       if (period === key) return;
       period = key;
