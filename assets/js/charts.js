@@ -577,13 +577,6 @@
         render(key === "flow-evening" ? "evening" : "morning");
       }
     });
-    tableView(root, ["morning", "evening"].map((period) => ({
-      caption: period === "morning" ? "Morning rush" : "Evening rush",
-      columns: [{ label: "Community area" }, ...series.map(({ label }) => ({ label, num: true }))],
-      rows: ride.data.flow.map((row) => [
-        ride.escapeHtml(ride.displayName(row.id)), ...series.map(({ id }) => percent(row[`${id}_${period}`])),
-      ]),
-    })));
   };
 
   charts.income = function (root, ride) {
@@ -610,13 +603,6 @@
       { id: "value", label: "Pearson r", color: "blue" },
     ], { max: 1, format: coefficient, axisLabel: "Pearson correlation (r)", ticks: [0, 0.25, 0.5, 0.75, 1] });
     select(currentPeriod);
-
-    tableView(root, [{
-      columns: [{ label: "Measure" }, ...periods.map(([, label]) => ({ label, num: true }))],
-      rows: measures.map((row) => [
-        ride.escapeHtml(row.measure), ...periods.map(([period]) => coefficient(row.periods[period])),
-      ]),
-    }]);
   };
 
   charts.mobilityPca = function (root, ride) {
