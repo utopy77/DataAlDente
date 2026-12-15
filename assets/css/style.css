@@ -88,7 +88,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 .ride {
   display: grid;
-  grid-template-columns: minmax(0, clamp(34rem, 42vw, 40rem)) minmax(0, 1fr);
+  grid-template-columns: minmax(0, clamp(34rem, 42vw, 38rem)) minmax(0, 1fr);
   align-items: start;
 }
 
@@ -633,12 +633,6 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
 }
 
 /* ------------------------------------------------------------------ responsive layout */
-
-@media (min-width: 1440px) {
-  .ride { grid-template-columns: minmax(0, clamp(39.5rem, 44vw, 40.75rem)) minmax(0, 1fr); }
-  .story { font-size: 1.1875rem; }
-  .story > * { max-width: 33.75rem; }
-}
 
 @media (max-width: 899px) {
   body { font-size: 1.0625rem; }
