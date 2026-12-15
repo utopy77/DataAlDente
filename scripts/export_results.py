@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 
 SITE = Path(__file__).resolve().parents[1]
+PCA_CELL = "a19e2eed"
 
 
 def output(cells, cell_id, mime):
@@ -48,6 +49,30 @@ def array(data):
 
 def png_bytes(content):
     return base64.b64decode("".join(content))
+
+
+def pca_figure_html(figure):
+    figure_json = json.dumps(figure, separators=(",", ":")).replace("<", "\\u003c")
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PCA of Chicago Community Areas · Notebook figure</title>
+  <style>body {{ margin: 0; }} #figure {{ width: min(100%, 700px); height: clamp(380px, 96svh, 700px); margin: auto; }}</style>
+  <script src="https://cdn.plot.ly/plotly-4.1.1.min.js"></script>
+</head>
+<body>
+  <div id="figure" aria-label="PCA of Chicago Community Areas"></div>
+  <script type="application/json" id="notebook-data">{figure_json}</script>
+  <script>
+    const figure = JSON.parse(document.getElementById("notebook-data").textContent);
+    const {{ width, height, ...layout }} = figure.layout;
+    Plotly.newPlot("figure", figure.data, {{ ...layout, autosize: true }}, {{ responsive: true }});
+  </script>
+</body>
+</html>
+"""
 
 
 def trace_curve(image, box, color, count, zero_y, units_per_pixel, digits, *, ignore=None):
@@ -208,9 +233,8 @@ def cluster_membership(groups):
 
 
 def mobility_results(cells, area_ids):
-    pca_cell = "a19e2eed"
-    pca, = output(cells, pca_cell, "application/vnd.plotly.v1+json")["data"]
-    variance = re.search(r"Variance explained by the first two PCs: ([\d.]+)%", output(cells, pca_cell, "stream"))
+    pca, = output(cells, PCA_CELL, "application/vnd.plotly.v1+json")["data"]
+    variance = re.search(r"Variance explained by the first two PCs: ([\d.]+)%", output(cells, PCA_CELL, "stream"))
     cluster_cell = "8d613fc4"
     groups = cluster_groups(output(cells, cluster_cell, "application/vnd.plotly.v1+json"))
     medians = table(cells, cluster_cell)
@@ -397,6 +421,8 @@ def export(notebook):
     figure_dir.mkdir(exist_ok=True)
     for filename, content in figures.items():
         (figure_dir / filename).write_bytes(png_bytes(content))
+    pca_figure = output(cells, PCA_CELL, "application/vnd.plotly.v1+json")
+    (figure_dir / "mobility-pca.html").write_text(pca_figure_html(pca_figure), encoding="utf-8")
     (data_dir / "story_data.json").write_text(json.dumps(data, indent=2) + "\n")
 
 

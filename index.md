@@ -180,7 +180,7 @@ We use three measures from earlier in the ride. Net flow tells us whether more b
 
 Principal component analysis (PCA) projects the 12 features onto two axes so we can see which neighborhoods appear close together. Those two axes capture 53.8% of the variation.
 
-<div class="chart" data-chart="mobilityPca"></div>
+<div class="chart" data-chart="mobilityPca" data-source="{{ '/assets/figures/mobility-pca.html' | relative_url }}"></div>
 
 We use K-means to group neighborhoods with similar features. To compare different numbers of groups, we use the silhouette score. A higher score means neighborhoods tend to be closer to others in their own group and farther from the next closest group.
 
