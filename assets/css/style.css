@@ -527,6 +527,7 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .table-view summary { cursor: pointer; color: var(--muted); width: fit-content; padding: 0.3rem 0; }
 .table-view summary:hover { color: var(--ink); }
 .table-view .scroll { max-height: 16rem; overflow: auto; margin-top: 0.4rem; }
+[data-chart="rain"] .table-view .scroll { max-height: none; }
 .table-view table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .table-view th, .table-view td { text-align: left; padding: 0.3rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .table-view th { font-weight: 600; color: var(--ink); }
@@ -730,6 +731,9 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
 }
 
 @media (max-width: 430px) {
+  [data-chart="rain"] .table-view th { overflow-wrap: anywhere; }
+  [data-chart="rain"] .table-view :is(th, td):not(.num) { padding-inline-end: 0.3rem; }
+  [data-chart="rain"] .table-view .num { padding-inline-start: 0.25rem; }
   .map-overview-controls [data-overview-options="stations"] button { padding-inline: 0.25rem; font-size: 0.71rem; }
   .map[data-map-overview="stations"] ~ .map-overview-controls .map-overview-continue { padding-inline: 0.4rem; }
 }
