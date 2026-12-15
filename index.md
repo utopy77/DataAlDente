@@ -250,7 +250,7 @@ We can group 45 of Chicago’s 77 community areas using the recorded trips. The 
 
 ## Income and Profiles
 
-18:30. All this cycling is starting to make you tired, so before the final stretch you stop for dinner in Little Italy, on the Near West Side. The restaurants are busy, and the streets feel more affluent than some of those you rode through earlier. It makes you wonder whether the mobility profiles you found also reflect differences in income across Chicago.
+18:30. All this cycling is starting to make you tired, so before the final stretch you stop for dinner in Little&nbsp;Italy&nbsp;<small aria-hidden="true">🇮🇹</small>, on the Near West Side. The restaurants are busy, and the streets feel more affluent than some of those you rode through earlier. It makes you wonder whether the mobility profiles you found also reflect differences in income across Chicago.
 {: .ride-there}
 
 We compared the five mobility clusters with the estimated household income of each community area. The **Kruskal–Wallis test** ranks the area incomes and checks whether those ranks differ across clusters. Since some groups contain very few areas, we estimated the p-value by shuffling incomes between groups 100,000 times while keeping the group sizes fixed.
