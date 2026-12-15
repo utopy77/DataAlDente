@@ -235,7 +235,10 @@
     const conclusion = document.getElementById("conclusion");
     if (conclusion) {
       const last = routeStops.at(-1);
-      stops.push({ key: "conclusion", el: conclusion, pos: last.pos, minutes: last.minutes, light: last.light, view: "route", subs: [] });
+      const time = conclusion.dataset.time;
+      const [hour, minute] = time ? time.split(":").map(Number) : [];
+      const minutes = time ? hour * 60 + minute : last.minutes;
+      stops.push({ key: "conclusion", el: conclusion, pos: last.pos, time, minutes, light: last.light, view: "route", subs: [] });
     }
 
     stops.forEach((s, i) => {
