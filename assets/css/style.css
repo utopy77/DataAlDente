@@ -581,12 +581,18 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .chart .rhythm-cursor { transition-property: stroke; }
 .rhythm-controls input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: var(--ink); }
 .rhythm-time { display: block; font: 600 0.78rem var(--mono); }
-.stop p.rhythm-status {
-  min-height: 2.5em;
+.rhythm-status {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
   margin: 0.35rem 0 0.65rem;
   font: 0.75rem/1.35 var(--sans);
   color: var(--muted);
 }
+.rhythm-status dt { color: var(--ink); font-weight: 600; }
+.rhythm-status dd { display: grid; margin: 0.1rem 0 0; }
+.rhythm-status dd span { grid-area: 1 / 1; visibility: hidden; }
+.rhythm-status dd span.is-current { visibility: visible; }
 .chart-source { display: inline-block; font: 0.74rem var(--sans); color: var(--muted); }
 
 /* figures exported from the notebook (see _includes/figure.html) */

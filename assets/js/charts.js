@@ -254,7 +254,23 @@
     slider.setAttribute("aria-label", "Hour of the week");
     controls.append(time, play, slider);
     const plot = el("div", "rhythm-plot");
-    const status = el("p", "rhythm-status");
+    const status = el("dl", "rhythm-status");
+    const directions = ["Roughly balanced", "Net arrivals", "Net departures"];
+    const statusRows = series.map(({ name, values }) => {
+      const row = el("div");
+      const term = el("dt");
+      term.textContent = name;
+      const detail = el("dd");
+      const states = directions.map((direction) => {
+        const state = el("span");
+        state.textContent = direction;
+        detail.appendChild(state);
+        return state;
+      });
+      row.append(term, detail);
+      status.appendChild(row);
+      return { values, states, current: null };
+    });
     const legend = el("div", "chart__legend",
       '<span class="legend-item"><span class="legend-swatch is-blue"></span>More arrivals than departures</span>' +
       '<span class="legend-item"><span class="legend-swatch is-orange"></span>More departures than arrivals</span>' +
@@ -275,12 +291,14 @@
         time.textContent = stamp;
         slider.setAttribute("aria-valuetext", stamp);
       }
-      const caption = series.map(({ name, values }) => {
-        const flow = sampleRhythmFlow(values, hour);
-        const direction = Math.abs(flow) < 0.03 ? "roughly balanced" : flow > 0 ? "net arrivals" : "net departures";
-        return `${name}: ${direction}`;
-      }).join(" · ");
-      if (status.textContent !== caption) status.textContent = caption;
+      statusRows.forEach((row) => {
+        const flow = sampleRhythmFlow(row.values, hour);
+        const next = row.states[Math.abs(flow) < 0.03 ? 0 : flow > 0 ? 1 : 2];
+        if (next === row.current) return;
+        row.current?.classList.remove("is-current");
+        next.classList.add("is-current");
+        row.current = next;
+      });
       moveCursor();
       if (updateMap) ride.setRhythmHour(hour, { immediate });
     }
