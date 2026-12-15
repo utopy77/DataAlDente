@@ -145,15 +145,6 @@
     const balanceLayer = overlay.append("g").attr("class", "map-balance-layer").attr("aria-hidden", "true");
     const stopDots = overlay.append("g");
     const labelLayer = overlay.append("g");
-    // Little Italy, on Taylor Street. The base of the pole marks the spot.
-    const littleItalyPoint = projection([-87.6545, 41.8694]);
-    const littleItaly = overlay.append("g").attr("class", "little-italy").attr("aria-hidden", "true");
-    littleItaly.append("line").attr("class", "little-italy__pole").attr("y2", -22);
-    littleItaly.selectAll("rect.flag-stripe").data(["#008c45", "#fff", "#cd212a"]).join("rect")
-      .attr("class", "flag-stripe").attr("x", (_, i) => 1 + i * 6).attr("y", -22)
-      .attr("width", 6).attr("height", 12).attr("fill", (color) => color);
-    littleItaly.append("rect").attr("class", "little-italy__outline")
-      .attr("x", 1).attr("y", -22).attr("width", 18).attr("height", 12);
     const bike = overlay.append("g").attr("class", "bike");
     bike.append("circle").attr("class", "bike__halo").attr("r", 13);
     bike.append("circle").attr("class", "bike__dot").attr("r", 6.5);
@@ -241,7 +232,6 @@
     if (!stops.length) { fail("No stops found."); return; }
 
     const routeStops = stops.slice();
-    const hydePark = routeStops.find(({ key }) => key === "income");
     const conclusion = document.getElementById("conclusion");
     if (conclusion) {
       const last = routeStops.at(-1);
@@ -727,9 +717,6 @@
       dotSel
         .attr("cx", (s) => sx(samples[s.pos].x)).attr("cy", (s) => sy(samples[s.pos].y))
         .classed("is-passed", (s) => s.pos <= frame.pos + 0.01);
-      // The flag goes up once the ride reaches Hyde Park. City overviews and the recap stay uncluttered.
-      littleItaly.attr("transform", `translate(${sx(littleItalyPoint[0])},${sy(littleItalyPoint[1])})`)
-        .classed("is-visible", Boolean(hydePark) && frame.pos >= hydePark.pos - 0.5 && !overviewZoom && lookKey !== "conclusion");
       if (lookKey === "rhythms") {
         balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
       }
