@@ -237,7 +237,7 @@
 
   charts.rhythms = function (root, ride) {
     const { d3, data, sampleRhythmFlow, rhythmColor } = ride;
-    const series = [7, 32, 41].map((id) => ({ id, name: ride.displayName(id), values: data.rhythms.netFlow[id] }));
+    const series = [7, 32].map((id) => ({ id, name: ride.displayName(id), values: data.rhythms.netFlow[id] }));
     const weekHours = DAYS.length * 24;
     const msPerHour = 160;
     const body = frame(root, {
@@ -381,7 +381,7 @@
       const right = width - 10;
       const height = 26 + (series.length - 1) * 128 + 96 + 39;
       const x = d3.scaleLinear().domain([0, weekHours]).range([left, right]);
-      const svg = svgIn(d3, plot, width, height, "Hourly normalized net flow in Lincoln Park, the Loop and Hyde Park. Blue above zero marks more arrivals. Orange below zero marks more departures.");
+      const svg = svgIn(d3, plot, width, height, "Hourly normalized net flow in Lincoln Park and the Loop. Blue above zero marks more arrivals. Orange below zero marks more departures.");
       const defs = svg.append("defs");
       const selected = [];
       series.forEach(({ id, name, values }, index) => {

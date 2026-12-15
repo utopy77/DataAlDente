@@ -584,7 +584,7 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .rhythm-time { display: block; font: 600 0.78rem var(--mono); }
 .rhythm-status {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   margin: 0.35rem 0 0.65rem;
   font: 0.75rem/1.35 var(--sans);
