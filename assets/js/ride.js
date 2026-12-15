@@ -145,25 +145,6 @@
     const balanceLayer = overlay.append("g").attr("class", "map-balance-layer").attr("aria-hidden", "true");
     const stopDots = overlay.append("g");
     const labelLayer = overlay.append("g");
-    const littleItalyWidth = 100;
-    const littleItaly = overlay.append("g").attr("class", "little-italy-label")
-      .attr("aria-hidden", "true").style("display", "none");
-    littleItaly.append("rect").attr("class", "little-italy-label__background")
-      .attr("width", littleItalyWidth).attr("height", 24).attr("rx", 7);
-    const flagSheen = svg.append("defs").append("linearGradient").attr("id", "little-italy-flag-sheen");
-    flagSheen.append("stop").attr("offset", "28%").attr("stop-color", "#fff").attr("stop-opacity", 0.35);
-    flagSheen.append("stop").attr("offset", "58%").attr("stop-color", "#1a2030").attr("stop-opacity", 0.28);
-    flagSheen.append("stop").attr("offset", "100%").attr("stop-color", "#fff").attr("stop-opacity", 0.15);
-    const flag = littleItaly.append("g").attr("class", "little-italy-label__flag");
-    flag.selectAll("path.flag-stripe").data([
-      { color: "#008c45", shape: "M8 7 Q12 4 15 5 V16 Q12 15 8 18Z" },
-      { color: "#fff", shape: "M15 5 Q19 6 22 8 V19 Q19 17 15 16Z" },
-      { color: "#cd212a", shape: "M22 8 Q26 9 29 6 V17 Q26 20 22 19Z" },
-    ]).join("path").attr("class", "flag-stripe").attr("d", ({ shape }) => shape).attr("fill", ({ color }) => color);
-    flag.append("path").attr("d", "M8 7 Q12 4 15 5 Q19 6 22 8 Q26 9 29 6 V17 Q26 20 22 19 Q19 17 15 16 Q12 15 8 18Z")
-      .attr("fill", "url(#little-italy-flag-sheen)").attr("stroke", "#1a2030").attr("stroke-opacity", 0.2).attr("stroke-width", 0.6);
-    littleItaly.append("text").attr("x", 34).attr("y", 16).text("Little Italy");
-    let littleItalyTimeout;
     const bike = overlay.append("g").attr("class", "bike");
     bike.append("circle").attr("class", "bike__halo").attr("r", 13);
     bike.append("circle").attr("class", "bike__dot").attr("r", 6.5);
@@ -251,7 +232,6 @@
     if (!stops.length) { fail("No stops found."); return; }
 
     const routeStops = stops.slice();
-    const littleItalyStop = routeStops.find(({ key }) => key === "incomeProfiles");
     const conclusion = document.getElementById("conclusion");
     if (conclusion) {
       const last = routeStops.at(-1);
@@ -582,12 +562,6 @@
       updateBalances(showBalances && rhythmPreview, showBalances && !balanceActive);
       svg.attr("data-state", base);
       if (!overview) svg.attr("aria-label", base === "conclusion" ? "Full Chicago bike route at night with all eight stops marked in yellow." : routeMapLabel);
-      clearTimeout(littleItalyTimeout);
-      if (base === "incomeProfiles") {
-        svg.attr("aria-label", "Bike route map at Little Italy on the Near West Side.");
-        littleItaly.classed("is-expired", false);
-        littleItalyTimeout = setTimeout(() => littleItaly.classed("is-expired", true), 5000);
-      }
       const outline = new Set(next.outline || highlight);
       areaSel
         .style("fill", (d) => (next.fill ? next.fill(d.id) : null) || null)
@@ -743,19 +717,6 @@
       dotSel
         .attr("cx", (s) => sx(samples[s.pos].x)).attr("cy", (s) => sy(samples[s.pos].y))
         .classed("is-passed", (s) => s.pos <= frame.pos + 0.01);
-      let littleItalyVisible = false;
-      if (lookKey === "incomeProfiles" && littleItalyStop) {
-        const stop = samples[littleItalyStop.pos];
-        const x = sx(stop.x);
-        const y = sy(stop.y);
-        if (x >= 0 && x <= size.w && y >= 0 && y <= size.h) {
-          const left = clamp(x - littleItalyWidth / 2, 6, size.w - littleItalyWidth - 6);
-          const top = y >= 66 ? y - 42 : y + 17;
-          littleItaly.attr("transform", `translate(${left},${top})`);
-          littleItalyVisible = true;
-        }
-      }
-      littleItaly.style("display", littleItalyVisible ? null : "none");
       if (lookKey === "rhythms") {
         balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
       }
