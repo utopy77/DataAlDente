@@ -300,17 +300,17 @@ You find an open dock in Uptown and click the bike into place. The ride is over,
 
 ## Conclusion {#conclusion-heading}
 
-The day is coming to an end. You’re tired after a long ride through Chicago, so before heading home, you look back at what you’ve learned.
+The day is coming to an end. You’re really tired, but you’ve learned a lot while biking through Chicago. You lock your Divvy bike, look back on your long ride, and recap everything you’ve seen.
 {: .ride-there}
 
-- **Commuting sets the city’s pulse.** The dataset contains more than 21 million trips, and 45 community areas recorded departures. Subscribers drive sharp weekday peaks in the morning and evening. In the morning, Lincoln Park loses bikes while the Loop gains them. In the evening, the pattern reverses.
-- **Flows concentrate bikes downtown.** The Loop accounts for 30.5% of observed morning rush arrivals. Under morning rush conditions, our transition model puts 41% of bikes in the Loop in the long run.
-- **Weather hits casual riders harder.** Rides per hour fell in all 45 areas with comparable weather data. Overall, Customers took 56% fewer rides in rainy hours, compared with 39% fewer for Subscribers. The gap was larger during weekday rush hours than during the same hours on weekends.
-- **Usage aligns with income, with caveats.** Areas with higher estimated household incomes tended to have more bike activity. The correlation with departures per station per operating day was 0.81 in 2013–2019 and 0.80 in 2017–2019. Other factors, such as distance from downtown, may also play a role.
-- **Mobility profiles and their income links are exploratory.** Flow, concentration, and entropy point to five profiles, with modest separation (silhouette score of 0.301) and some sensitivity to low-volume outliers like North Lawndale. Income differences were weaker after removing Clusters 2 and 4, the two groups with the highest median incomes.
-- **The broader profiles hold up when we account for dock availability.** Within 500 m, nearby stations saw 0.66 more departures per hour when a station was empty and 0.67 more returns per hour when it was full. The two analyses of trips with availability records produced the same groups, including when we kept only trips with an available station at both ends.
+- **Commuting sets the city’s pulse.** Our dataset contains more than 21 million trips, and 45 community areas recorded departures. Subscribers drive sharp weekday morning and evening peaks. During the morning rush, bikes flow out of residential areas like Lincoln Park and into the Loop. The pattern reverses in the evening.
+- **Flows concentrate bikes downtown.** Transition-matrix modeling shows how heavily the morning rush concentrates bikes in the Loop. The area accounts for 30.5% of observed morning rush arrivals, and our model puts 41% of bikes there in the long run under morning rush conditions.
+- **Weather hits casual riders harder.** Rides per hour fell in every neighborhood with comparable rain data. Overall, Customers took 56% fewer rides during rainy hours, compared with 39% fewer for Subscribers. The gap was larger during weekday rush hours than during the same hours on weekends.
+- **Usage aligns with income, with caveats.** Neighborhoods with higher estimated household incomes tend to show more bike activity, particularly in departures per station per operating day. The correlation was 0.81 in 2013–2019 and 0.80 in 2017–2019, though factors like distance from downtown may also play a role.
+- **Exploratory mobility profiles and income links.** Clustering areas on flow, concentration, and entropy points to five broad mobility profiles, with modest separation (a silhouette score of 0.301) and some sensitivity to low-volume outliers like North Lawndale. The link with household income also looks exploratory. Income differences were much weaker after removing Clusters 2 and 4, the two groups with the highest median incomes.
+- **The broader mobility patterns hold up when we account for dock availability.** Stations within 500 m saw about 0.66 more departures per hour when a station was empty and 0.67 more returns per hour when it was full. Among trips with availability records, keeping only those with an available station at both ends produced the same groups. Compared with the profiles from the full dataset, only Hermosa changed groups.
 
-As you head home, you see Divvy’s roughly 600 stations differently. Together they trace how Chicago’s communities move, work, and adapt every day.
+As you head home, you realize that Divvy’s roughly 600 stations do more than get you around. Together, they form a living map of how Chicago’s communities move, work, and adapt every day.
 {: .ride-there}
 
 </section>
