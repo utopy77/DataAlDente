@@ -145,6 +145,15 @@
     const balanceLayer = overlay.append("g").attr("class", "map-balance-layer").attr("aria-hidden", "true");
     const stopDots = overlay.append("g");
     const labelLayer = overlay.append("g");
+    const littleItalyWidth = 94;
+    const littleItaly = overlay.append("g").attr("class", "little-italy-label")
+      .attr("aria-hidden", "true").style("display", "none");
+    littleItaly.append("rect").attr("class", "little-italy-label__background")
+      .attr("width", littleItalyWidth).attr("height", 24).attr("rx", 7);
+    littleItaly.selectAll("rect.flag-stripe").data(["#008c45", "#fff", "#cd212a"]).join("rect")
+      .attr("class", "flag-stripe").attr("x", (_, i) => 8 + i * 5).attr("y", 7)
+      .attr("width", 5).attr("height", 10).attr("fill", (color) => color);
+    littleItaly.append("text").attr("x", 29).attr("y", 16).text("Little Italy");
     const bike = overlay.append("g").attr("class", "bike");
     bike.append("circle").attr("class", "bike__halo").attr("r", 13);
     bike.append("circle").attr("class", "bike__dot").attr("r", 6.5);
@@ -232,6 +241,7 @@
     if (!stops.length) { fail("No stops found."); return; }
 
     const routeStops = stops.slice();
+    const littleItalyStop = routeStops.find(({ key }) => key === "incomeProfiles");
     const conclusion = document.getElementById("conclusion");
     if (conclusion) {
       const last = routeStops.at(-1);
@@ -562,6 +572,7 @@
       updateBalances(showBalances && rhythmPreview, showBalances && !balanceActive);
       svg.attr("data-state", base);
       if (!overview) svg.attr("aria-label", base === "conclusion" ? "Full Chicago bike route at night with all eight stops marked in yellow." : routeMapLabel);
+      if (base === "incomeProfiles") svg.attr("aria-label", "Bike route map at Little Italy on the Near West Side.");
       const outline = new Set(next.outline || highlight);
       areaSel
         .style("fill", (d) => (next.fill ? next.fill(d.id) : null) || null)
@@ -717,6 +728,17 @@
       dotSel
         .attr("cx", (s) => sx(samples[s.pos].x)).attr("cy", (s) => sy(samples[s.pos].y))
         .classed("is-passed", (s) => s.pos <= frame.pos + 0.01);
+      littleItaly.style("display", "none");
+      if (lookKey === "incomeProfiles" && littleItalyStop) {
+        const stop = samples[littleItalyStop.pos];
+        const x = sx(stop.x);
+        const y = sy(stop.y);
+        if (x >= 0 && x <= size.w && y >= 0 && y <= size.h) {
+          const left = clamp(x - littleItalyWidth / 2, 6, size.w - littleItalyWidth - 6);
+          const top = y >= 66 ? y - 42 : y + 17;
+          littleItaly.attr("transform", `translate(${left},${top})`).style("display", null);
+        }
+      }
       if (lookKey === "rhythms") {
         balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
       }

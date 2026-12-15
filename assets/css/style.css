@@ -182,6 +182,9 @@ html.reduced .bike__halo { animation: none; }
   transition: opacity 0.4s ease, fill 0.9s ease, stroke 0.9s ease;
 }
 .map-label tspan.value { font-weight: 400; }
+.little-italy-label { pointer-events: none; }
+.little-italy-label__background { fill: var(--bg); stroke: var(--outline); }
+.little-italy-label text { fill: var(--ink); font: 600 12px var(--sans); }
 
 /* the bike computer */
 .computer {
