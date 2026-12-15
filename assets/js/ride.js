@@ -312,10 +312,10 @@
         <div class="legend-ticks"><span>${min}</span><span>${middle}</span><span>${max}</span></div>`;
     }
 
-    const profileNames = ["Morning departures", "Lower transition entropy", "Evening hubs", "North Lawndale", "Morning hubs"];
     const profileTitles = new Map([...document.querySelectorAll("#groups [data-profile-id] h4")].map((heading) => [
       Number(heading.closest("[data-profile-id]").dataset.profileId), heading.textContent.trim(),
     ]));
+    const profileName = (id) => profileTitles.get(id) || `Cluster ${id}`;
     const profiles = new Map((data.mobility?.profiles || []).map((profile) => [profile.id, profile]));
     const areaProfiles = new Map((data.mobility?.areas || []).map(({ id, profile }) => [id, profile]));
     const stationChanges = Object.entries(data.stationAvailability?.changes || {});
@@ -327,7 +327,7 @@
       legend: `${legend}<p class="map-overview-selection" data-map-overview-selection role="status" hidden></p>`,
     });
 
-    function profileLook(membership, { title = "Mobility profiles", note = "", outline = [], name = (id) => profileNames[id] } = {}) {
+    function profileLook(membership, { title = "Mobility profiles", note = "", outline = [], name = profileName } = {}) {
       const items = [...profiles.values()].map(({ id, color }) =>
         `<span class="legend-item" data-profile-legend="${id}"><span class="legend-swatch" style="background:${color}"></span>${escapeHtml(name(id))}</span>`);
       const look = cityLook(
@@ -420,7 +420,7 @@
         if (!mode) return { stations: true };
         const filtered = mode === "available";
         const outline = stationChanges.map(([id]) => Number(id));
-        const name = (id) => `Cluster ${id} · ${profileTitles.get(id) || profileNames[id]}`;
+        const name = (id) => profileTitles.has(id) ? `Cluster ${id} · ${profileName(id)}` : profileName(id);
         const changes = stationChanges.map(([id, { original, available }]) =>
           escapeHtml(`${displayName(Number(id))} · ${name(filtered ? available : original)}`)).join("<br>");
         return profileLook(filtered ? availableProfiles : areaProfiles, {
@@ -537,7 +537,7 @@
         item.classList.toggle("is-profile-muted", focused && !sameProfile);
       });
       if (overview?.key === "groups") {
-        svg.attr("aria-label", focused ? `${overview.mapLabel} · ${profileNames[selectedProfile]}` : overview.mapLabel);
+        svg.attr("aria-label", focused ? `${overview.mapLabel} · ${profileName(selectedProfile)}` : overview.mapLabel);
       }
     }
 
@@ -1113,7 +1113,7 @@
 
     const api = {
       d3, data, tip, displayName, escapeHtml, sampleRhythmFlow, rhythmColor,
-      profileName: (id) => profileNames[id],
+      profileName,
       /** A chart can change the map while its section is active. */
       setLook(key) {
         const base = key.split("-")[0];
