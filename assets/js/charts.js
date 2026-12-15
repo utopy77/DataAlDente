@@ -783,33 +783,31 @@
     }
 
     responsive(plot, (width) => {
-      const left = 68, right = width - 54, top = 24, rowHeight = 35;
-      const bottom = top + groups.length * rowHeight, height = bottom + 39;
-      const x = d3.scaleLinear().domain([0, d3.max(groups, (row) => row.high)]).nice(3).range([left, right]);
+      const left = 60, right = width, top = 12, bottom = 292, height = bottom + 42;
+      const step = (right - left) / groups.length;
+      const flipLabel = (i) => i === groups.length - 1 && step / 2 < 48;
+      const y = d3.scaleLinear().domain([0, d3.max(groups, (row) => row.high)]).nice(6).range([bottom, top]);
       const svg = svgIn(d3, plot, width, height, "Lowest, median and highest household income estimates for each of the five mobility clusters.");
-      x.ticks(3).forEach((tick) => {
-        svg.append("line").attr("class", "grid").attr("x1", x(tick)).attr("x2", x(tick)).attr("y1", top).attr("y2", bottom);
-        svg.append("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", x(tick))
-          .attr("y", bottom + 18).text(money(tick));
-      });
-      xAxisTitle(svg, "Estimated household income (USD)", left, right, bottom, height);
-      svg.append("text").attr("class", "axis-title income-median-heading").attr("text-anchor", "end")
-        .attr("x", width).attr("y", 13).text("Median");
+      horizontalGrid(svg, y, y.ticks(6), left, right, money);
+      yAxisTitle(svg, "Estimated household income (USD)", left, top, bottom);
       marks = svg.selectAll("g.income-range").data(groups, ({ id }) => id).join("g")
-        .attr("class", "income-range").attr("transform", (_, i) => `translate(0,${top + (i + 0.5) * rowHeight})`);
-      marks.append("text").attr("class", "strong").attr("y", -2).text(({ id }) => `Cluster ${id}`);
-      marks.append("text").attr("class", "tick-label").attr("y", 11).text(({ count }) => `${count} ${count === 1 ? "area" : "areas"}`);
+        .attr("class", "income-range").attr("transform", (_, i) => `translate(${left + (i + 0.5) * step},0)`);
+      marks.append("text").attr("class", "strong").attr("text-anchor", "middle").attr("y", bottom + 18).text(({ id }) => `Cluster ${id}`);
+      marks.append("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("y", bottom + 33)
+        .text(({ count }) => `${count} ${count === 1 ? "area" : "areas"}`);
       marks.append("line").attr("class", "line chart-trace").attr("pathLength", 1)
-        .attr("stroke", ({ id }) => color.get(id)).attr("x1", ({ low }) => x(low)).attr("x2", ({ high }) => x(high));
+        .attr("stroke", ({ id }) => color.get(id)).attr("y1", ({ low }) => y(low)).attr("y2", ({ high }) => y(high));
       marks.selectAll("circle").data(({ id }) => (areaIncomes.get(id) || []).map(({ id: area }) => ({ id, income: income.get(area) })))
         .join("circle").attr("class", "income-area-dot chart-endpoint").attr("r", 3.3)
-        .attr("cx", (area) => x(area.income)).attr("cy", (_, i) => (i % 3 - 1) * 6)
+        .attr("cx", (_, i) => (i % 3 - 1) * 6).attr("cy", (area) => y(area.income))
         .attr("fill", ({ id }) => color.get(id));
-      marks.append("line").attr("class", "axis income-median chart-endpoint").attr("y1", -11).attr("y2", 11)
-        .attr("x1", ({ median }) => x(median)).attr("x2", ({ median }) => x(median));
-      marks.append("text").attr("class", "strong chart-endpoint").attr("text-anchor", "end").attr("dy", "0.33em")
-        .attr("x", width).text(({ median }) => money(median));
-      marks.append("rect").attr("class", "hit").attr("x", 0).attr("y", -rowHeight / 2).attr("width", width).attr("height", rowHeight)
+      marks.append("line").attr("class", "axis income-median chart-endpoint").attr("x1", -13).attr("x2", 13)
+        .attr("y1", ({ median }) => y(median)).attr("y2", ({ median }) => y(median));
+      marks.append("text").attr("class", "strong income-median-label chart-endpoint").attr("dy", "0.33em")
+        // On narrow screens the last label would run off the right edge.
+        .attr("x", (_, i) => (flipLabel(i) ? -16 : 16)).attr("text-anchor", (_, i) => (flipLabel(i) ? "end" : "start"))
+        .attr("y", ({ median }) => y(median)).text(({ median }) => money(median));
+      marks.append("rect").attr("class", "hit").attr("x", -step / 2).attr("y", top).attr("width", step).attr("height", height - top)
         .on("pointermove", (event, row) => tip.show(
           `<strong>Cluster ${row.id} · ${profileName(row.id)}</strong><br>${row.count} ${row.count === 1 ? "area" : "areas"} · Median ${money(row.median)}<br>Range ${money(row.low)}–${money(row.high)}`,
           event,
