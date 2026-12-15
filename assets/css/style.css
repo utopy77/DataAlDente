@@ -635,6 +635,10 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
 
 /* ------------------------------------------------------------------ responsive layout */
 
+@media (min-width: 900px) {
+  .map[data-map-overview="stations"] ~ .map-legend { max-width: calc(100% - 2.5rem); }
+}
+
 @media (min-width: 120rem) {
   .ride { grid-template-columns: minmax(0, min(40vw, calc(65vw - 40rem))) minmax(0, 1fr); }
   .story > * { max-width: min(42rem, calc(30vw - 6rem)); }
