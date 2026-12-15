@@ -1246,7 +1246,11 @@
         if (el.dataset.source) {
           const source = document.createElement("a");
           source.className = "chart-source";
-          source.textContent = "↗";
+          source.textContent = "Notebook figure";
+          const arrow = document.createElement("span");
+          arrow.textContent = "↗";
+          arrow.setAttribute("aria-hidden", "true");
+          source.appendChild(arrow);
           source.title = "Open notebook figure in a new tab";
           source.setAttribute("aria-label", source.title);
           source.href = el.dataset.source;
