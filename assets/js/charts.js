@@ -384,13 +384,14 @@
       const svg = svgIn(d3, plot, width, height, "Hourly normalized net flow in Lincoln Park and the Loop. Blue above zero marks more arrivals. Orange below zero marks more departures.");
       const defs = svg.append("defs");
       const selected = [];
+      const ticks = [-0.6, -0.3, 0, 0.3, 0.6];
       series.forEach(({ id, name, values }, index) => {
         const top = 26 + index * 128;
         const bottom = top + 96;
-        const y = d3.scaleLinear().domain([-1, 1]).range([bottom, top]);
+        const y = d3.scaleLinear().domain([ticks[0], ticks.at(-1)]).range([bottom, top]);
         svg.append("rect").attr("class", "rhythm-weekend")
           .attr("x", x(120)).attr("y", top).attr("width", right - x(120)).attr("height", bottom - top);
-        horizontalGrid(svg, y, [-1, -0.5, 0, 0.5, 1], left, right, d3.format(".0%"));
+        horizontalGrid(svg, y, ticks, left, right, d3.format(".0%"));
         yAxisTitle(svg, "Net flow (%)", left, top, bottom);
         for (let day = 1; day < 7; day += 1) {
           svg.append("line").attr("class", "grid").attr("x1", x(day * 24)).attr("x2", x(day * 24))
