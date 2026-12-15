@@ -130,7 +130,7 @@ def rhythm_results(figures):
     blue, orange = (37, 125, 224), (244, 114, 48)
     flow = {
         area: trace_curve(weekly, (89, 35, 1282, 456), color, 168, 245.8, 1 / 211.5, 2)
-        for area, color in ((7, orange), (32, blue), (41, (0, 184, 148)))
+        for area, color in ((7, orange), (32, blue))
     }
     profiles = {}
     for period, left, right in (("weekday", 81, 733), ("weekend", 756, 1407)):
