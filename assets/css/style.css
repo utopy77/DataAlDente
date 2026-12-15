@@ -713,6 +713,11 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
     width: calc(41% - 0.6rem);
     padding-inline: 0.3rem;
   }
+  .map[data-map-overview="stations"] ~ .map-legend {
+    max-height: calc(100% - 6rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   .stage.is-map-overview .legend-note { display: block; }
   .map-overview-scale { display: block; }
   .map-overview-scale .legend-ramp, .map-overview-scale .legend-ticks { width: min(8rem, 100%); }

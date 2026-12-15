@@ -313,6 +313,9 @@
     }
 
     const profileNames = ["Morning departures", "Lower transition entropy", "Evening hubs", "North Lawndale", "Morning hubs"];
+    const profileTitles = new Map([...document.querySelectorAll("#groups [data-profile-id] h4")].map((heading) => [
+      Number(heading.closest("[data-profile-id]").dataset.profileId), heading.textContent.trim(),
+    ]));
     const profiles = new Map((data.mobility?.profiles || []).map((profile) => [profile.id, profile]));
     const areaProfiles = new Map((data.mobility?.areas || []).map(({ id, profile }) => [id, profile]));
     const stationChanges = Object.entries(data.stationAvailability?.changes || {});
@@ -326,7 +329,7 @@
 
     function profileLook(membership, { title = "Mobility profiles", note = "", outline = [], name = (id) => profileNames[id] } = {}) {
       const items = [...profiles.values()].map(({ id, color }) =>
-        `<span class="legend-item" data-profile-legend="${id}"><span class="legend-swatch" style="background:${color}"></span>${name(id)}</span>`);
+        `<span class="legend-item" data-profile-legend="${id}"><span class="legend-swatch" style="background:${color}"></span>${escapeHtml(name(id))}</span>`);
       const look = cityLook(
         (id) => profiles.get(membership.get(id))?.color || "var(--land)",
         (id) => membership.has(id) ? name(membership.get(id)) : "Outside the analysis",
@@ -417,13 +420,14 @@
         if (!mode) return { stations: true };
         const filtered = mode === "available";
         const outline = stationChanges.map(([id]) => Number(id));
+        const name = (id) => `Cluster ${id} · ${profileTitles.get(id) || profileNames[id]}`;
         const changes = stationChanges.map(([id, { original, available }]) =>
-          `${escapeHtml(displayName(Number(id)))} · Cluster ${filtered ? available : original}`).join("<br>");
+          escapeHtml(`${displayName(Number(id))} · ${name(filtered ? available : original)}`)).join("<br>");
         return profileLook(filtered ? availableProfiles : areaProfiles, {
           title: filtered ? "Both stations available" : "Original mobility profiles",
           note: changes ? `<p class="station-profile-note">${changes}</p>` : "",
           outline,
-          name: (id) => `Cluster ${id}`,
+          name,
         });
       },
     };
@@ -798,6 +802,8 @@
       overviewOptions.forEach(({ group }, key) => { group.hidden = !availableOverviews[key] || key !== overview?.key; });
       stage.classList.toggle("is-map-overview", Boolean(overview));
       svg.attr("data-map-overview", overview?.key || null).attr("aria-label", overview?.mapLabel || routeMapLabel);
+      if (overview?.key === "stations") legendEl.tabIndex = 0;
+      else legendEl.removeAttribute("tabindex");
       pickedArea = null;
       areaSel.classed("is-picked", false);
       paintProfileSelection();
