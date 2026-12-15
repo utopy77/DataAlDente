@@ -531,6 +531,7 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .table-view th, .table-view td { text-align: left; padding: 0.3rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .table-view th { font-weight: 600; color: var(--ink); }
 .table-view td.num, .table-view th.num { text-align: right; padding-right: 0; padding-left: 0.6rem; }
+.table-view .num + :not(.num) { padding-inline-start: 0.6rem; }
 .profile-results { font-family: var(--sans); margin: 0.4rem 0 1.25rem; }
 .profile-results table { table-layout: fixed; font-size: 0.75rem; line-height: 1.35; }
 .profile-results th.num, .profile-results td.num { padding-left: 0.22rem; }
