@@ -121,7 +121,7 @@ In all 45 areas with comparable data for both rider types, we see fewer rides wh
 
 <div class="map-overview-entry">
   <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>See rain across Chicago</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
-  <a class="chart-source" href="{{ '/assets/figures/rain-by-area.png' | relative_url }}" target="_blank" rel="noopener">Notebook map (new tab)</a>
+  <a class="chart-source" href="{{ '/assets/figures/rain-by-area.png' | relative_url }}" target="_blank" rel="noopener" aria-label="Open notebook map in a new tab" title="Open notebook map in a new tab">↗</a>
 </div>
 
 The gap between the two rider types is slightly larger during weekday rush hours (15.1 percentage points) than at the same hours on weekends (11.5 percentage points). Many Subscribers may have less flexibility if they cycle to work. We don’t know the purpose of each trip, and we haven’t tested whether the difference between the gaps could arise by chance.

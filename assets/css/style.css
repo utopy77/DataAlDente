@@ -593,7 +593,8 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .rhythm-status dd { display: grid; margin: 0.1rem 0 0; }
 .rhythm-status dd span { grid-area: 1 / 1; visibility: hidden; }
 .rhythm-status dd span.is-current { visibility: visible; }
-.chart-source { display: inline-block; font: 0.74rem var(--sans); color: var(--muted); }
+.chart-source { display: inline-grid; place-items: center; min-width: 1.6rem; min-height: 1.6rem; font: 600 1rem/1 var(--sans); color: var(--muted); text-decoration: none; border-radius: 0.3rem; }
+.chart-source:hover { color: var(--ink); background: var(--land); }
 
 /* figures exported from the notebook (see _includes/figure.html) */
 .figure { margin: 1.5rem 0; }

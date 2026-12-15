@@ -1246,7 +1246,9 @@
         if (el.dataset.source) {
           const source = document.createElement("a");
           source.className = "chart-source";
-          source.textContent = "Notebook figure (new tab)";
+          source.textContent = "↗";
+          source.title = "Open notebook figure in a new tab";
+          source.setAttribute("aria-label", source.title);
           source.href = el.dataset.source;
           source.target = "_blank";
           source.rel = "noopener";
