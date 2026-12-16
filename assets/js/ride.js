@@ -251,7 +251,8 @@
       const a = document.createElement("a");
       a.href = `#${s.el.id}`;
       const label = document.createElement("span");
-      label.textContent = s.key === "conclusion" ? title : `${i + 1}. ${title}`;
+      const prefix = `${i + 1}. `;
+      label.textContent = s.key === "conclusion" || title.startsWith(prefix) ? title : `${prefix}${title}`;
       a.appendChild(label);
       a.setAttribute("aria-label", [label.textContent, when.textContent].filter(Boolean).join(", "));
       navEl.appendChild(a);
