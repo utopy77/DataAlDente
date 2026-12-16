@@ -92,8 +92,6 @@
     }
   ],
   "dock": {
-    "full": "Southport Ave & Waveland Ave",
-    "open": "Sheridan Rd & Montrose Ave",
-    "radiusMeters": 500
+    "full": "Southport Ave & Waveland Ave"
   }
 }

@@ -232,36 +232,14 @@
     if (!stops.length) { fail("No stops found."); return; }
 
     const routeStops = stops.slice();
-    const dockConfig = route.dock;
-    const fullDock = stations.find(({ name }) => name === dockConfig?.full);
-    const openDock = stations.find(({ name }) => name === dockConfig?.open);
-    const stationStop = routeStops.find(({ key }) => key === "stations");
-    let dock;
-    if (fullDock && openDock && stationStop) {
-      const previous = routeStops[routeStops.indexOf(stationStop) - 1];
-      const leg = samples.slice(previous?.pos ?? 0, stationStop.pos + 1);
-      const nearest = d3.leastIndex(leg, ({ x, y }) => Math.hypot(x - fullDock.xy[0], y - fullDock.xy[1]));
-      const nearby = stations.filter((station) => station !== fullDock && station !== openDock &&
-        d3.geoDistance([fullDock.lon, fullDock.lat], [station.lon, station.lat]) * 6371000 <= dockConfig.radiusMeters);
-      const layer = overlay.append("g").attr("class", "dock-scene").attr("aria-hidden", "true");
-      const radius = layer.append("circle").attr("class", "dock-scene__radius");
-      const neighbors = layer.selectAll(".dock-scene__nearby").data(nearby).join("g")
-        .attr("class", "dock-scene__nearby").style("--dock-delay", (_, i) => `${850 + i * 140}ms`);
-      neighbors.append("line");
-      neighbors.append("circle").attr("r", 7);
-      neighbors.append("circle").attr("class", "dock-scene__nearby-dot").attr("r", 2.5);
-      const detour = layer.append("path").attr("class", "dock-scene__detour").attr("pathLength", 1);
-      const points = [fullDock.xy, ...leg.slice(nearest).map(({ x, y }) => [x, y]), openDock.xy];
-      const pins = layer.selectAll(".dock-scene__pin").data([
-        { ...fullDock, status: "full", icon: "×", label: "Lake View · Full", labelY: 29 },
-        { ...openDock, status: "open", icon: "✓", label: "Uptown · Open", labelY: -17 },
-      ]).join("g").attr("class", ({ status }) => `dock-scene__pin dock-scene__pin--${status}`);
-      pins.filter(({ status }) => status === "full")
-        .append("circle").attr("class", "dock-scene__alert").attr("r", 11);
-      pins.append("circle").attr("class", "dock-scene__marker").attr("r", 10);
-      pins.append("text").attr("class", "dock-scene__icon").attr("y", 4).text(({ icon }) => icon);
-      pins.append("text").attr("class", "map-label").attr("y", ({ labelY }) => labelY).text(({ label }) => label);
-      dock = { layer, radius, neighbors, detour, points, pins };
+    const fullDock = stations.find(({ name }) => name === route.dock?.full);
+    const fullDockMarker = fullDock && overlay.append("g")
+      .attr("class", "full-dock-marker").attr("aria-hidden", "true");
+    if (fullDockMarker) {
+      fullDockMarker.append("circle").attr("class", "full-dock-marker__pulse").attr("r", 11);
+      fullDockMarker.append("circle").attr("class", "full-dock-marker__pin").attr("r", 9);
+      fullDockMarker.append("text").attr("class", "full-dock-marker__icon").attr("y", 4).text("×");
+      fullDockMarker.append("text").attr("class", "map-label").attr("y", 29).text("Lake View · Full");
     }
     const conclusion = document.getElementById("conclusion");
     if (conclusion) {
@@ -448,14 +426,9 @@
       groups: (mode) => mode === "city" && profiles.size ? profileLook(areaProfiles) : {},
 
       stations: (mode) => {
-        if (!mode || mode === "detour" || mode === "study") {
-          const showDock = mode === "detour" && Boolean(dock);
-          return {
-            stations: true,
-            dock: showDock,
-            labels: showDock ? [] : undefined,
-            legend: showDock ? `<div class="legend-items"><span class="legend-item"><span class="legend-swatch is-blue"></span>${dock.neighbors.size()} nearby stations within ${dockConfig.radiusMeters} m</span></div><p class="legend-note">Illustrated detour</p>` : "",
-          };
+        if (!mode || mode === "full" || mode === "study") {
+          const showFullDock = mode === "full" && Boolean(fullDockMarker);
+          return { stations: true, fullDock: showFullDock, labels: showFullDock ? [] : undefined };
         }
         const filtered = mode === "available";
         const outline = stationChanges.map(([id]) => Number(id));
@@ -600,15 +573,15 @@
       const showBalances = base === "rhythms";
       updateBalances(showBalances && rhythmPreview, showBalances && !balanceActive);
       svg.attr("data-state", base);
-      svg.attr("data-dock-scene", next.dock ? "" : null);
+      svg.attr("data-full-dock", next.fullDock ? "" : null);
       if (!overview) svg.attr("aria-label", base === "conclusion" ? "Full Chicago bike route at night with all eight stops marked in yellow." : routeMapLabel);
-      if (next.dock) svg.attr("aria-label", `Illustrated detour. A full station in Lake View has ${dock.neighbors.size()} neighboring stations within ${dockConfig.radiusMeters} meters. The ride continues to an open dock in Uptown.`);
+      if (next.fullDock) svg.attr("aria-label", "Illustrated full Divvy station in Lake View.");
       const outline = new Set(next.outline || highlight);
       areaSel
         .style("fill", (d) => (next.fill ? next.fill(d.id) : null) || null)
         .classed("is-outlined", (d) => outline.has(d.id));
       areaSel.filter((d) => outline.has(d.id)).raise();
-      stationPath.style("opacity", next.dock ? 0.08 : next.stations ? cssVar("--station-opacity") : 0);
+      stationPath.style("opacity", next.stations ? cssVar("--station-opacity") : 0);
       if (legendEl.dataset.html !== (next.legend || "")) {
         legendEl.dataset.html = next.legend || "";
         legendEl.innerHTML = next.legend || "";
@@ -761,17 +734,9 @@
       if (lookKey === "rhythms") {
         balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
       }
-      if (look.dock) {
-        dock.radius.attr("cx", sx(fullDock.xy[0])).attr("cy", sy(fullDock.xy[1]))
-          .attr("r", dockConfig.radiusMeters / 1000 * unitsPerKm * c.k);
-        dock.neighbors.attr("transform", ({ xy }) => `translate(${sx(xy[0])},${sy(xy[1])})`)
-          .select("line").attr("x2", ({ xy }) => sx(fullDock.xy[0]) - sx(xy[0]))
-          .attr("y2", ({ xy }) => sy(fullDock.xy[1]) - sy(xy[1]));
-        dock.detour.attr("d", d3.line().x(([x]) => sx(x)).y(([, y]) => sy(y))(dock.points));
-        dock.pins.attr("transform", ({ xy }) => `translate(${sx(xy[0])},${sy(xy[1])})`);
-        const lowestNeighbor = d3.max(dock.neighbors.data(), ({ xy }) => sy(xy[1])) ?? sy(fullDock.xy[1]);
-        dock.pins.filter(({ status }) => status === "full").select(".map-label")
-          .attr("y", ({ labelY }) => Math.max(labelY, lowestNeighbor - sy(fullDock.xy[1]) + 20));
+      if (look.fullDock) {
+        const [x, y] = fullDock.xy;
+        fullDockMarker.attr("transform", `translate(${sx(x)},${sy(y)})`);
       }
       // labels: most important first, skip the ones that would overlap or leave the map
       const bikeBox = { x0: sx(p.x) - 13, x1: sx(p.x) + 13, y0: sy(p.y) - 13, y1: sy(p.y) + 13 };
@@ -811,20 +776,6 @@
 
     let active = -2;
     let scrollKey = "";
-    const dockReplay = stationStop?.el.querySelector("[data-dock-replay]");
-    if (dock && dockReplay) {
-      dockReplay.hidden = false;
-      dockReplay.addEventListener("click", () => {
-        if (!look.dock) {
-          scrollKey = "stations-detour";
-          applyLook(scrollKey);
-        }
-        dock.layer.node().getAnimations({ subtree: true }).forEach((animation) => {
-          animation.currentTime = 0;
-          animation.play();
-        });
-      });
-    }
     const listeners = [];
     const chosenLooks = new Map();
     const oneTimeCues = stops.flatMap((stop) => stop.subs
