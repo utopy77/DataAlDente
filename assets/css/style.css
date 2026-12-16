@@ -183,6 +183,44 @@ html.reduced .bike__halo { animation: none; }
 }
 .map-label tspan.value { font-weight: 400; }
 
+/* the dinner stop: Little Italy appears when the bike arrives */
+.little-italy { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.35s ease, visibility 0s 0.35s; }
+.little-italy.is-here { opacity: 1; visibility: visible; transition: opacity 0.15s ease; }
+.little-italy__ground { fill: var(--ink); opacity: 0.13; }
+.little-italy__building { transform-box: fill-box; transform-origin: 50% 100%; }
+.little-italy__pole { stroke: var(--ink); stroke-width: 1.5px; stroke-linecap: round; }
+.little-italy__finial { fill: #d9a441; }
+.little-italy__flag path { stroke-width: 0.35px; }
+.little-italy__lights path { stroke: var(--ink); stroke-width: 0.6px; opacity: 0.6; }
+.little-italy__lights circle { fill: #ffd166; stroke: #b3762a; stroke-width: 0.3px; }
+.little-italy__steam circle { fill: var(--bg); opacity: 0; transform-box: fill-box; transform-origin: center; }
+html:not(.reduced) .is-here .little-italy__ground { animation: little-italy-fade 0.4s ease backwards; }
+html:not(.reduced) .is-here .little-italy__building {
+  animation: little-italy-rise 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) calc(0.1s + var(--order) * 0.13s) backwards;
+}
+html:not(.reduced) .is-here .little-italy__window { animation: little-italy-fade 0.4s ease 1.1s backwards; }
+html:not(.reduced) .is-here .little-italy__pole,
+html:not(.reduced) .is-here .little-italy__finial { animation: little-italy-fade 0.25s ease 0.55s backwards; }
+html:not(.reduced) .is-here .little-italy__flag {
+  animation: little-italy-hoist 1.1s cubic-bezier(0.35, 0, 0.2, 1) 0.75s backwards;
+}
+html:not(.reduced) .is-here .little-italy__lights { animation: little-italy-fade 0.5s ease 1.3s backwards; }
+html:not(.reduced) .is-here .little-italy__lights circle {
+  animation: little-italy-twinkle 1.9s ease-in-out calc(1.8s + var(--order) * 0.27s) infinite alternate;
+}
+html:not(.reduced) .is-here .little-italy__steam circle {
+  animation: little-italy-steam 3.3s ease-out calc(1.5s + var(--order) * 1.1s) infinite;
+}
+@keyframes little-italy-fade { from { opacity: 0; } }
+@keyframes little-italy-rise { from { transform: scaleY(0); } }
+@keyframes little-italy-hoist { 0% { opacity: 0; transform: translateY(35px); } 12% { opacity: 1; } 100% { transform: none; } }
+@keyframes little-italy-twinkle { to { opacity: 0.45; } }
+@keyframes little-italy-steam {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  25% { opacity: 0.75; }
+  100% { opacity: 0; transform: translate(4px, -13px) scale(1.7); }
+}
+
 /* the bike computer */
 .computer {
   position: absolute; top: 1.25rem; left: 1.25rem; z-index: 3;

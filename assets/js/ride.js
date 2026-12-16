@@ -101,6 +101,107 @@
     hide() { tipEl.classList.remove("is-on"); },
   };
 
+  // ---------------------------------------------------------------- Little Italy
+
+  // A few houses, a trattoria and a flag for the dinner stop. The origin is the foot of the
+  // flagpole. CSS brings the scene in; the cloth is redrawn here while the scene is visible.
+  function littleItalyScene(layer) {
+    const WIDTH = 25, HEIGHT = 15, SLICES = 12, TOP = -52;
+    const COLORS = ["#008c45", "#ffffff", "#cd212a"];
+    const scene = layer.append("g").attr("class", "little-italy").attr("aria-hidden", "true");
+    const rect = (parent, x, y, width, height, fill) => parent.append("rect")
+      .attr("x", x).attr("y", y).attr("width", width).attr("height", height).attr("fill", fill);
+    const building = (order) => scene.append("g").attr("class", "little-italy__building").style("--order", order);
+    const light = (parent, x, y, width, height) => rect(parent, x, y, width, height, "#ffd166").attr("class", "little-italy__window");
+
+    scene.append("ellipse").attr("class", "little-italy__ground").attr("cx", 39).attr("cy", 0.5).attr("rx", 42).attr("ry", 3);
+
+    const tall = building(0);
+    rect(tall, 10, -23, 13, 23, "#e0a070");
+    tall.append("path").attr("d", "M8.5 -23 L16.5 -30 L24.5 -23Z").attr("fill", "#8f4a3b");
+    light(tall, 12.5, -19, 3, 4.5);
+    light(tall, 17.5, -19, 3, 4.5);
+    rect(tall, 14.5, -8, 4, 8, "#6b3a34");
+
+    const trattoria = building(1);
+    rect(trattoria, 44, -26, 4, 8, "#8f4a3b");
+    rect(trattoria, 25, -20, 26, 20, "#f4dfbd");
+    rect(trattoria, 24, -21.5, 28, 2.5, "#b5533f");
+    light(trattoria, 27.5, -10, 9, 7);
+    rect(trattoria, 40.5, -10, 6, 10, "#6b3a34");
+    d3.range(7).forEach((i) => trattoria.append("path")
+      .attr("d", `M${26 + i * 3.43} -15.5 h3.43 v3.5 a1.715 1.6 0 0 1 -3.43 0Z`)
+      .attr("fill", i % 2 ? "#ffffff" : i % 4 ? "#cd212a" : "#008c45"));
+
+    const narrow = building(2);
+    rect(narrow, 53, -28, 12, 28, "#c9735a");
+    narrow.append("path").attr("d", "M51.5 -28 L59 -34.5 L66.5 -28Z").attr("fill", "#7a3f38");
+    [[55, -24], [60, -24], [55, -15.5]].forEach(([x, y]) => light(narrow, x, y, 3, 4.5));
+    rect(narrow, 60, -8, 3.5, 8, "#5a302e");
+
+    const low = building(3);
+    rect(low, 66.5, -16, 12, 16, "#eab887");
+    rect(low, 65.5, -17.5, 14, 2.5, "#a35542");
+    light(low, 69, -11.5, 7, 4.5);
+
+    const lights = scene.append("g").attr("class", "little-italy__lights");
+    lights.append("path").attr("d", "M24 -24 Q38.5 -20.5 53 -27").attr("fill", "none");
+    // points on the same curve
+    d3.range(1, 7).forEach((i) => {
+      const t = i / 7;
+      const at = (a, b, c) => (1 - t) ** 2 * a + 2 * t * (1 - t) * b + t * t * c;
+      lights.append("circle").attr("cx", at(24, 38.5, 53)).attr("cy", at(-24, -20.5, -27) + 0.8).attr("r", 1.05).style("--order", i);
+    });
+
+    const steam = scene.append("g").attr("class", "little-italy__steam");
+    d3.range(3).forEach((i) => steam.append("circle").attr("cx", 46).attr("cy", -28).attr("r", 1.8).style("--order", i));
+
+    scene.append("line").attr("class", "little-italy__pole").attr("y2", TOP - 2);
+    scene.append("circle").attr("class", "little-italy__finial").attr("cy", TOP - 2.5).attr("r", 1.5);
+    const strips = scene.append("g").attr("class", "little-italy__flag").selectAll("path")
+      .data(d3.range(SLICES)).join("path");
+
+    // A wave that travels from the pole to the free edge and grows on the way.
+    function paintFlag(seconds) {
+      const phase = (u) => u * 6.2 - seconds * 5.2;
+      const edge = (u) => ({
+        x: 0.7 + u * WIDTH - Math.abs(Math.sin(phase(u) * 0.5)) * u * 1.4,
+        y: TOP + (Math.sin(phase(u)) * 2.5 + Math.sin(phase(u) * 0.53 + 1) * 0.9) * Math.pow(u, 0.8) + u * 1.2,
+      });
+      strips.each(function (i) {
+        const a = edge(i / SLICES), b = edge((i + 1) / SLICES);
+        // Folds facing away from the light are darker.
+        const fold = Math.cos(phase((i + 0.5) / SLICES)) * Math.min(1, (i + 2) / 6);
+        const base = COLORS[Math.floor(i / (SLICES / COLORS.length))];
+        const color = d3.interpolateRgb(base, fold > 0 ? "#1a2030" : "#ffffff")(Math.abs(fold) * (fold > 0 ? 0.24 : 0.16));
+        d3.select(this).attr("fill", color).attr("stroke", color)
+          .attr("d", `M${a.x.toFixed(2)} ${a.y.toFixed(2)}L${b.x.toFixed(2)} ${b.y.toFixed(2)}V${(b.y + HEIGHT).toFixed(2)}L${a.x.toFixed(2)} ${(a.y + HEIGHT).toFixed(2)}Z`);
+      });
+    }
+    paintFlag(0.4);
+
+    let on = false;
+    let raf = 0;
+    let stopAt = 0;
+    function wave(now) {
+      raf = 0;
+      if (reduced || (!on && now > stopAt)) return;
+      paintFlag(now / 1000);
+      raf = requestAnimationFrame(wave);
+    }
+    return {
+      place: (x, y, scale) => scene.attr("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${scale})`),
+      visible: () => on,
+      toggle(next) {
+        if (next === on) return;
+        on = next;
+        scene.classed("is-here", on);
+        stopAt = performance.now() + 400; // keep waving through the fade
+        if (on && !raf && !reduced) raf = requestAnimationFrame(wave);
+      },
+    };
+  }
+
   // ---------------------------------------------------------------- start
 
   function start(geo, route, data, stationRows) {
@@ -143,6 +244,7 @@
 
     const overlay = svg.append("g").attr("class", "overlay");
     const balanceLayer = overlay.append("g").attr("class", "map-balance-layer").attr("aria-hidden", "true");
+    const littleItaly = littleItalyScene(overlay);
     const stopDots = overlay.append("g");
     const labelLayer = overlay.append("g");
     const bike = overlay.append("g").attr("class", "bike");
@@ -232,6 +334,8 @@
     if (!stops.length) { fail("No stops found."); return; }
 
     const routeStops = stops.slice();
+    const dinnerStop = routeStops.find(({ key }) => key === "incomeProfiles");
+    const taylorStreet = projection([-87.6545, 41.8694]);
     const conclusion = document.getElementById("conclusion");
     if (conclusion) {
       const last = routeStops.at(-1);
@@ -717,6 +821,11 @@
       dotSel
         .attr("cx", (s) => sx(samples[s.pos].x)).attr("cy", (s) => sy(samples[s.pos].y))
         .classed("is-passed", (s) => s.pos <= frame.pos + 0.01);
+      // Starts when the bike pulls up for dinner, ends soon after it rides on.
+      const pastDinner = dinnerStop ? frame.pos - dinnerStop.pos : NaN;
+      littleItaly.place(sx(taylorStreet[0]), sy(taylorStreet[1]) - 6, MOBILE.matches ? 0.95 : 1.15);
+      littleItaly.toggle(lookKey === "incomeProfiles" && !overviewZoom
+        && Math.abs(pastDinner) < (littleItaly.visible() ? 25 : 0.5));
       if (lookKey === "rhythms") {
         balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
       }
