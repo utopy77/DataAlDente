@@ -510,6 +510,8 @@
     let overview = null;
     let pickedArea = null;
     let selectedProfile = null;
+    let stationPreviewTimer;
+    const stationLifts = new Set();
 
     // ---------------------------------------------------------------- map looks
 
@@ -1014,6 +1016,7 @@
     }
 
     function setOverview(next) {
+      clearStationPreview();
       if (overview) {
         overview.button.setAttribute("aria-expanded", "false");
         overview.action.textContent = overview.caption;
@@ -1035,6 +1038,11 @@
       paintProfileSelection();
       tip.hide();
       updateOverviewZoom();
+      if (next?.key === "stations") {
+        const options = overviewOptions.get("stations");
+        selectOverviewMode(options, options.buttons.find((button) => button.dataset.overviewMode === "original"));
+        stationPreviewTimer = setTimeout(() => showStationPreview(next, options), 1000);
+      }
     }
 
     function focusStory(target) {
@@ -1047,6 +1055,47 @@
       options.selected = button;
       options.group.style.setProperty("--segment-index", String(options.buttons.indexOf(button)));
       options.buttons.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
+    }
+
+    function clearStationPreview() {
+      clearTimeout(stationPreviewTimer);
+      stationLifts.forEach((animation) => animation.cancel());
+    }
+
+    function showStationPreview(entry, options) {
+      if (overview !== entry) return;
+      const changes = new Map(stationChanges.map(([id, change]) => [Number(id), change]));
+      const lifting = areaSel.filter(({ id }) => !reduced && changes.has(id));
+      lifting.classed("is-lifting", true);
+      selectOverviewMode(options, options.buttons.find((button) => button.dataset.overviewMode === "available"));
+      update();
+      if (overview !== entry) {
+        lifting.classed("is-lifting", false);
+        return;
+      }
+
+      lifting.each(function ({ id }) {
+        const { original, available } = changes.get(id);
+        const from = profiles.get(original).color;
+        const to = profiles.get(available).color;
+        const matrix = this.getScreenCTM();
+        const scale = matrix ? Math.hypot(matrix.a, matrix.b) : 1;
+        const rise = (MOBILE.matches ? 28 : 48) / scale;
+        const lifted = `translate(${rise / 4}px, ${-rise}px) scale(1.55)`;
+        const animation = this.animate([
+          { transform: "none", fill: from, filter: "none", easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+          { transform: lifted, fill: from, filter: `drop-shadow(0 ${rise / 4}px ${rise / 3}px #000a)`, offset: 0.32 },
+          { transform: lifted, fill: to, filter: `drop-shadow(0 ${rise / 4}px ${rise / 3}px #000a)`, offset: 0.55, easing: "cubic-bezier(0.55, 0, 0.35, 1)" },
+          { transform: "none", fill: to, filter: "none" },
+        ], { duration: 1350 });
+        const cleanup = () => {
+          this.classList.remove("is-lifting");
+          stationLifts.delete(animation);
+        };
+        stationLifts.add(animation);
+        animation.onfinish = cleanup;
+        animation.oncancel = cleanup;
+      });
     }
 
     function readingLine() {
@@ -1151,6 +1200,7 @@
     }).observe(stage);
     MOTION.addEventListener("change", (ev) => {
       reduced = FORCE_REDUCED || ev.matches;
+      if (reduced) stationLifts.forEach((animation) => animation.cancel());
       if (balanceActive) updateBalances(true, true);
       if (overviewFrame) updateOverviewZoom();
       document.documentElement.classList.toggle("reduced", reduced);
@@ -1466,6 +1516,7 @@
     }
     overviewOptions.forEach((options) => {
       options.buttons.forEach((button) => button.addEventListener("click", () => {
+        if (overview?.key === "stations") clearStationPreview();
         selectOverviewMode(options, button);
         tip.hide();
         update();

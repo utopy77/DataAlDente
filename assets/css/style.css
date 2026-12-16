@@ -371,6 +371,12 @@ html:not(.reduced) .is-here .little-italy__steam circle {
 .map[data-map-overview="groups"] .area.is-picked { stroke: #fff; }
 .map[data-map-overview="groups"] .area.is-profile-muted { fill-opacity: 0.24; }
 .map[data-map-overview="stations"] .area.is-outlined { stroke: var(--ink); stroke-width: 1.6px; }
+.area.is-lifting {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition-property: stroke, fill-opacity;
+  pointer-events: none;
+}
 .station-profile-note { margin: 0.3rem 0 0; color: var(--ink); font-weight: 600; }
 [data-map-overview-resume], [data-map-overview-end] { scroll-margin-top: 1.5rem; }
 
