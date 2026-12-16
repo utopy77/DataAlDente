@@ -133,12 +133,12 @@ Subscribers seem more willing to keep cycling through the rain. Could transport 
 
 <section class="stop" id="income" data-stop="income" markdown="1">
 
-## 5. Income vs Ridership — Hyde Park / Washington Park
+## Income vs Ridership
 
-14:30. You continue riding south, keeping the lake on your left. You reach Hyde Park, where you decide to finally turn around and head inland. With its green parks and views of the lake, the neighborhood feels noticeably upscale, and you see a lot of bikes around you. As you enter Washington Park, the homes look more modest, and you pass far fewer bikes. Could there be a link between a neighborhood’s income and how much people use shared bikes?
+You ride south with the lake on your left, then turn inland. Along the lakefront, you pass green parks and plenty of bikes. Farther inland, the homes look more modest and you see fewer riders. Does shared-bike use vary with neighborhood income?
 {: .ride-there}
 
-To explore the relationship between area income and bike usage, we pulled income data from Chicago’s official dataset. Because it uses census tracts rather than our community areas, we mapped each census tract to its corresponding community area. We used median household income, which is less sensitive to outliers than the mean, and accounted for population differences by computing a population-weighted estimate for each community area:
+We use 2014–2018 American Community Survey estimates for Chicago. The survey reports median household income by census tract, so we assign each tract to a community area. We then estimate household income for each area by weighting each tract’s median by its population.
 
 <div class="formula" markdown="0">
 <math display="block" aria-label="Estimated household income equals the sum of each tract's population times its median household income, divided by total population">
@@ -150,20 +150,22 @@ To explore the relationship between area income and bike usage, we pulled income
 </math>
 </div>
 
-where <var>p</var><sub>i</sub> is the population of tract <var>i</var> and <var>I</var><sub>i</sub> is its median household income.
+Here, <var>p</var><sub>i</sub> is the population of tract <var>i</var> and <var>I</var><sub>i</sub> is its median household income.
 
 <div class="map-overview-entry">
   <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>See household income across Chicago</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
 </div>
 
-Although we don’t know where riders actually live, we can treat morning departures and evening arrivals as proxies for residents commuting from and returning to their home neighborhood. We calculated trips per 1,000 residents and compared them with our estimated median household income using Pearson correlation. The results show a positive correlation between both morning and evening trips and median income.
+We use weekday morning departures and evening arrivals as rough indicators of trips from and back toward home. Where individual riders live is unknown. For each community area, we count trips per 1,000 residents and use Pearson’s correlation to compare those rates with estimated household income.
 {: data-map-overview-resume=""}
 
-*Note: We consider both 2013–2019 and 2017–2019 because 24 of the 45 areas only recorded their first departures in 2015 or 2016, so their totals cover fewer years. By 2017, all 45 areas were active.*
+*We compare 2013–2019 with 2017–2019 because 24 of the 45 areas recorded their first departures in 2015 or 2016. All 45 had recorded departures by 2017.*
 
 <div class="chart" data-chart="income"></div>
 
-To look at this from another angle, we accounted for the number of stations in each area and how long they had been active by measuring **trips per station per day**, and correlated this metric with median income using Pearson correlation. We find a strong positive correlation of 0.81 (2013–2019) and 0.80 (2017–2019). Of course, these results do not show a causal relationship, as other factors, such as distance from downtown, could also play a role.
+Both trip rates are positively correlated with income. For morning departures, the correlation is **0.65** in 2013–2019 and **0.66** in 2017–2019. For evening arrivals, it is **0.71** in both periods.
+
+We also compare **departures per station per operating day** with income to account for the number of stations and how long they were active. We estimate operating days from each station’s first and last recorded departures. The correlation is **0.81** in 2013–2019 and **0.80** in 2017–2019. Other factors, such as distance from downtown, may also help explain the relationship.
 {: data-map-overview-end=""}
 
 </section>
