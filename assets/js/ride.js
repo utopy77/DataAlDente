@@ -202,6 +202,63 @@
     };
   }
 
+  // ---------------------------------------------------------------- the full station
+
+  // The last leg: every dock in Lake View is taken, so the ride goes on to Uptown.
+  // `progress` runs from 0 (the bike pulls up in Lake View) to 1 (docked in Uptown).
+  const DETOUR = { fill: [0.14, 0.34], full: 0.36, others: 0.41, line: [0.48, 0.64], open: 0.6, ride: [0.64, 0.95], docked: 0.97 };
+  function fullStationScene(layer) {
+    const SLOTS = 5;
+    const scene = layer.append("g").attr("class", "detour").attr("aria-hidden", "true");
+    const line = scene.append("path").attr("class", "detour__line");
+    const others = scene.append("g");
+
+    function dock(kind) {
+      const at = scene.append("g").attr("class", `detour__dock detour__dock--${kind}`);
+      at.append("circle").attr("class", "detour__ring").attr("r", 12);
+      const card = at.append("g").attr("class", "detour__card");
+      card.append("path").attr("class", "detour__sign")
+        .attr("d", "M19 0 L24 -4 V-9 Q24 -13 28 -13 H73 Q77 -13 77 -9 V9 Q77 13 73 13 H28 Q24 13 24 9 V4Z");
+      const slots = card.selectAll("g.detour__slot").data(d3.range(SLOTS)).join("g")
+        .attr("class", "detour__slot").classed("is-free", (i) => kind === "open" && i === SLOTS - 1).attr("transform", (i) => `translate(${32.5 + i * 9},0)`);
+      slots.append("rect").attr("class", "detour__post").attr("x", -2.8).attr("y", -7).attr("width", 5.6).attr("height", 14).attr("rx", 2.8);
+      slots.append("rect").attr("class", "detour__bike").attr("x", -2.8).attr("y", -7).attr("width", 5.6).attr("height", 14).attr("rx", 2.8);
+      const badge = card.append("g").attr("class", "detour__badge").append("g").attr("transform", "translate(77,-12)");
+      badge.append("circle").attr("r", 6.5);
+      badge.append("path").attr("d", kind === "full" ? "M-2.4 -2.4 L2.4 2.4 M2.4 -2.4 L-2.4 2.4" : "M-3 0.2 L-0.9 2.3 L3 -2.2");
+      return { at, slots };
+    }
+    const full = dock("full");
+    const open = dock("open");
+    const between = ([a, b], t) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+
+    return {
+      hide: () => scene.classed("is-on", false),
+      // points are on screen; `path` is the way from the full station to the open one
+      show(progress, { fullAt, openAt, otherAt, path, scale }) {
+        const filled = Math.round(between(DETOUR.fill, progress) * SLOTS);
+        full.slots.classed("is-taken", (i) => i < filled);
+        open.slots.classed("is-taken", (i) => i < SLOTS - 1 || progress >= DETOUR.docked);
+        const drawn = path.slice(0, Math.ceil(between(DETOUR.line, progress) * path.length));
+        line.attr("d", drawn.length > 1 ? `M${drawn.map((point) => point.map((v) => v.toFixed(1)).join()).join("L")}` : null);
+        full.at.attr("transform", `translate(${fullAt}) scale(${scale})`);
+        open.at.attr("transform", `translate(${openAt}) scale(${scale})`);
+        const marks = others.selectAll("g.detour__other").data(otherAt).join((enter) => {
+          const mark = enter.append("g").attr("class", "detour__other").append("g").style("--order", (_, i) => i);
+          mark.append("circle").attr("r", 5.5);
+          mark.append("path").attr("d", "M-2 -2 L2 2 M2 -2 L-2 2");
+          return enter.selectAll("g.detour__other");
+        });
+        marks.attr("transform", (point) => `translate(${point})`);
+        scene.classed("is-on", true)
+          .classed("is-full", progress >= DETOUR.full)
+          .classed("is-others-full", progress >= DETOUR.others)
+          .classed("is-open", progress >= DETOUR.open)
+          .classed("is-docked", progress >= DETOUR.docked);
+      },
+    };
+  }
+
   // ---------------------------------------------------------------- start
 
   function start(geo, route, data, stationRows) {
@@ -245,6 +302,7 @@
     const overlay = svg.append("g").attr("class", "overlay");
     const balanceLayer = overlay.append("g").attr("class", "map-balance-layer").attr("aria-hidden", "true");
     const littleItaly = littleItalyScene(overlay);
+    const fullStation = fullStationScene(overlay);
     const stopDots = overlay.append("g");
     const labelLayer = overlay.append("g");
     const bike = overlay.append("g").attr("class", "bike");
@@ -336,6 +394,53 @@
     const routeStops = stops.slice();
     const dinnerStop = routeStops.find(({ key }) => key === "incomeProfiles");
     const taylorStreet = projection([-87.6545, 41.8694]);
+
+    // The ride waits at the full station before it goes on to the last stop.
+    const detour = (() => {
+      const stop = routeStops.find(({ key }) => key === "stations");
+      const find = (name) => stations.find((station) => station.name === name);
+      const full = find("Southport Ave & Waveland Ave");
+      if (!stop || !full) return null;
+      const before = routeStops[routeStops.indexOf(stop) - 1];
+      const leg = d3.range(before ? before.pos + 1 : 0, stop.pos + 1);
+      const pos = leg[d3.minIndex(leg, (i) => Math.hypot(samples[i].x - full.xy[0], samples[i].y - full.xy[1]))];
+      stop.arrival = pos;
+      return {
+        stop, pos, full: full.xy, open: projection(stop.at), progress: 0, target: 0, raf: 0, leaving: false,
+        others: ["Ashland Ave & Grace St", "Lincoln Ave & Roscoe St"].map(find).filter(Boolean).map(({ xy }) => xy),
+        path: samples.slice(pos, stop.pos + 1),
+      };
+    })();
+    function detourPos() {
+      const [start, end] = DETOUR.ride;
+      return lerp(detour.pos, detour.stop.pos, ease(clamp((detour.progress - start) / (end - start), 0, 1)));
+    }
+    // Scrolling sets how far the scene may get. It never runs faster than DETOUR_TIME, so a quick
+    // scroll or a jump to this stop still plays every step.
+    const DETOUR_TIME = 4600;
+    function stepDetour(now) {
+      detour.raf = 0;
+      const passed = Math.min(50, now - detour.last);
+      detour.last = now;
+      const limit = passed / DETOUR_TIME * (detour.target < detour.progress ? 2.5 : 1);
+      detour.progress += clamp(detour.target - detour.progress, -limit, limit);
+      frame.pos = detourPos();
+      drawFrame();
+      if (detour.progress !== detour.target) detour.raf = requestAnimationFrame(stepDetour);
+    }
+    function updateDetour(here, startAt, target, leaving) {
+      detour.target = target;
+      detour.leaving = leaving;
+      if (startAt != null) detour.progress = startAt;
+      if (!here || reduced) {
+        cancelAnimationFrame(detour.raf);
+        detour.raf = 0;
+        detour.progress = target;
+      } else if (!detour.raf && detour.progress !== target) {
+        detour.last = performance.now();
+        detour.raf = requestAnimationFrame(stepDetour);
+      }
+    }
     const conclusion = document.getElementById("conclusion");
     if (conclusion) {
       const last = routeStops.at(-1);
@@ -826,6 +931,18 @@
       littleItaly.place(sx(taylorStreet[0]), sy(taylorStreet[1]) - 6, MOBILE.matches ? 0.95 : 1.15);
       littleItaly.toggle(lookKey === "incomeProfiles" && !overviewZoom
         && Math.abs(pastDinner) < (littleItaly.visible() ? 25 : 0.5));
+      // Narrow phones have no room for both the station cards and the area name.
+      const tightDetour = size.w < 420 && lookKey === "stations" && !overviewZoom;
+      if (detour) {
+        if (active === stops.indexOf(detour.stop) && !overview && !overviewZoom && !detour.leaving) {
+          const onScreen = ([x, y]) => [sx(x), sy(y)];
+          fullStation.show(detour.progress, {
+            fullAt: onScreen(detour.full), openAt: onScreen(detour.open), otherAt: detour.others.map(onScreen),
+            path: detour.path.map(({ x, y }) => [sx(x), sy(y)]),
+            scale: size.w < 360 ? 0.75 : size.w < 420 ? 0.88 : 1,
+          });
+        } else fullStation.hide();
+      }
       if (lookKey === "rhythms") {
         balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
       }
@@ -844,7 +961,7 @@
         const belowBike = hits(boxAt(y), bikeBox) ? bikeBox.y1 + 12 : y;
         // Give explicitly placed labels a few nearby slots before hiding them.
         const candidates = l.anchored ? [y, y - 22, y + 22, y - 40, y + 40, belowBike] : [belowBike];
-        const position = l.visible ? candidates.find((cy) => {
+        const position = l.visible && !tightDetour ? candidates.find((cy) => {
           const box = boxAt(cy);
           return box.x0 > 4 && box.x1 < size.w - 4 && box.y0 > 4 && box.y1 < size.h - 4
             && placed.every((b) => !hits(box, b));
@@ -953,12 +1070,23 @@
       const from = stops[Math.max(act, 0)];
       const to = inTransition ? stops[next] : from;
       frame = {
-        pos: lerp(from.pos, to.pos, amount),
+        pos: lerp(from.pos, to.arrival ?? to.pos, amount),
         minutes: from.minutes != null && to.minutes != null
           ? lerp(from.minutes, to.minutes, amount)
           : from.minutes,
         view: interpolateView(views[act] || heroView, views[inTransition ? next : act] || heroView, amount),
       };
+
+      if (detour) {
+        const here = stops[act] === detour.stop;
+        // finished by the time the heading reaches the top of the text
+        const length = 0.8 * (line - (MOBILE.matches ? stage.getBoundingClientRect().height : 0));
+        const target = reduced ? 1 : clamp((line - tops[act]) / length, 0, 1);
+        // start in Lake View, or already docked when scrolling up from the conclusion
+        const startAt = here && act !== active ? Number(active > act) : null;
+        updateDetour(here, startAt, here ? target : 0, amount > 0.12);
+        if (here) frame.pos = detourPos();
+      }
 
       const scrollY = window.scrollY;
       const movingDown = scrollY > previousScrollY;
