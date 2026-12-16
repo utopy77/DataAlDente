@@ -426,10 +426,12 @@
       const points = [fullDock.xy, open, ...others];
       const [left, right] = d3.extent(points, ([x]) => x);
       const [top, bottom] = d3.extent(points, ([, y]) => y);
-      const margin = 0.7 * unitsPerKm;
+      const margin = 0.33 * unitsPerKm;
       const bounds = [[left - margin, top - margin], [right + margin, bottom + margin]];
       return {
-        stop, pos, full: fullDock.xy, open, others, bounds, progress: 0, target: 0, raf: 0, leaving: false,
+        stop, pos, full: fullDock.xy, open, others, bounds, progress: 0, raf: 0, visible: false,
+        start: stop.el.querySelector("h2"),
+        end: stop.el.querySelector("[data-detour-end]"),
         path: samples.slice(pos, stop.pos + 1),
       };
     })();
@@ -437,28 +439,25 @@
       const [start, end] = DETOUR.ride;
       return lerp(detour.pos, detour.stop.pos, ease(clamp((detour.progress - start) / (end - start), 0, 1)));
     }
-    // Scrolling sets how far the scene may get. It never runs faster than DETOUR_TIME, so a quick
-    // scroll or a jump to this stop still plays every step.
+    // Entering the scene starts one complete pass, even if the reader stops scrolling.
     const DETOUR_TIME = 4600;
     function stepDetour(now) {
       detour.raf = 0;
       const passed = Math.min(50, now - detour.last);
       detour.last = now;
-      const limit = passed / DETOUR_TIME * (detour.target < detour.progress ? 2.5 : 1);
-      detour.progress += clamp(detour.target - detour.progress, -limit, limit);
+      detour.progress = Math.min(detour.progress + passed / DETOUR_TIME, 1);
       frame.pos = detourPos();
       drawFrame();
-      if (detour.progress !== detour.target) detour.raf = requestAnimationFrame(stepDetour);
+      if (detour.progress < 1) detour.raf = requestAnimationFrame(stepDetour);
     }
-    function updateDetour(here, startAt, target, leaving) {
-      detour.target = target;
-      detour.leaving = leaving;
-      if (startAt != null) detour.progress = startAt;
-      if (!here || reduced) {
+    function updateDetour(show) {
+      if (show && !detour.visible) detour.progress = 0;
+      detour.visible = show;
+      if (!show || reduced) {
         cancelAnimationFrame(detour.raf);
         detour.raf = 0;
-        detour.progress = target;
-      } else if (!detour.raf && detour.progress !== target) {
+        if (show) detour.progress = 1;
+      } else if (!detour.raf && detour.progress < 1) {
         detour.last = performance.now();
         detour.raf = requestAnimationFrame(stepDetour);
       }
@@ -960,13 +959,13 @@
       littleItaly.place(sx(taylorStreet[0]), sy(taylorStreet[1]) - 6, MOBILE.matches ? 0.95 : 1.15);
       littleItaly.toggle(lookKey === "incomeProfiles" && !overviewZoom
         && Math.abs(pastDinner) < (littleItaly.visible() ? 25 : 0.5));
-      const showDetour = detour && stops[active] === detour.stop && !overview && !overviewZoom && !detour.leaving;
+      const showDetour = detour?.visible && !overview && !overviewZoom;
       if (showDetour) {
         const onScreen = ([x, y]) => [sx(x), sy(y)];
         fullStation.show(detour.progress, {
           fullAt: onScreen(detour.full), openAt: onScreen(detour.open), otherAt: detour.others.map(onScreen),
           path: detour.path.map(({ x, y }) => [sx(x), sy(y)]),
-          scale: size.w < 360 ? 0.75 : size.w < 420 ? 0.88 : 1,
+          scale: Math.min(1, size.w / 435, size.h / 280),
         });
       } else fullStation.hide();
       if (lookKey === "rhythms") {
@@ -1151,14 +1150,13 @@
       };
 
       if (detour) {
-        const here = stops[act] === detour.stop;
-        // finished by the time the heading reaches the top of the text
-        const length = 0.8 * (line - (MOBILE.matches ? stage.getBoundingClientRect().height : 0));
-        const target = reduced ? 1 : clamp((line - tops[act]) / length, 0, 1);
-        // Start at the full station, or already docked when scrolling up from the conclusion.
-        const startAt = here && act !== active ? Number(active > act) : null;
-        updateDetour(here, startAt, here ? target : 0, amount > 0.12);
-        if (here) frame.pos = detourPos();
+        const atStation = stops[act] === detour.stop;
+        const reachedDetour = !detour.start || detour.start.getBoundingClientRect().top <= line;
+        const showDetour = atStation && reachedDetour && !overview &&
+          (!detour.end || detour.end.getBoundingClientRect().top > line);
+        updateDetour(showDetour);
+        if (showDetour) frame.pos = detourPos();
+        else if (atStation && !reachedDetour && !overview) frame.pos = detour.pos;
       }
 
       const scrollY = window.scrollY;

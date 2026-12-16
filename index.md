@@ -281,6 +281,7 @@ We count trips at other stations within 500 metres in a straight line. We compar
 Nearby stations saw about **0.66 more departures per hour** when a station was empty and **0.67 more returns per hour** when it was full. A busy period can change availability and increase trips nearby at the same time, so these averages alone can’t tell us whether individual riders switched stations.
 
 ### Do the mobility profiles change?
+{: data-detour-end=""}
 
 We run the same five-cluster analysis twice. The first run includes all trips with availability snapshots at both ends, including full or empty stations. The second keeps only trips for which both stations had a bike and a free dock at the start of their respective hours. We use the same 45 areas and the same 12 features in both runs.
 
