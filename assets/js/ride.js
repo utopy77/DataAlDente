@@ -232,6 +232,15 @@
     if (!stops.length) { fail("No stops found."); return; }
 
     const routeStops = stops.slice();
+    const fullDock = stations.find(({ name }) => name === route.dock?.full);
+    const fullDockMarker = fullDock && overlay.append("g")
+      .attr("class", "full-dock-marker").attr("aria-hidden", "true");
+    if (fullDockMarker) {
+      fullDockMarker.append("circle").attr("class", "full-dock-marker__pulse").attr("r", 11);
+      fullDockMarker.append("circle").attr("class", "full-dock-marker__pin").attr("r", 9);
+      fullDockMarker.append("text").attr("class", "full-dock-marker__icon").attr("y", 4).text("×");
+      fullDockMarker.append("text").attr("class", "map-label").attr("y", 29).text("Lake View · Full");
+    }
     const conclusion = document.getElementById("conclusion");
     if (conclusion) {
       const last = routeStops.at(-1);
@@ -417,7 +426,10 @@
       groups: (mode) => mode === "city" && profiles.size ? profileLook(areaProfiles) : {},
 
       stations: (mode) => {
-        if (!mode) return { stations: true };
+        if (!mode || mode === "full" || mode === "study") {
+          const showFullDock = mode === "full" && Boolean(fullDockMarker);
+          return { stations: true, fullDock: showFullDock, labels: showFullDock ? [] : undefined };
+        }
         const filtered = mode === "available";
         const outline = stationChanges.map(([id]) => Number(id));
         const name = (id) => profileTitles.has(id) ? `Cluster ${id} · ${profileName(id)}` : profileName(id);
@@ -561,7 +573,9 @@
       const showBalances = base === "rhythms";
       updateBalances(showBalances && rhythmPreview, showBalances && !balanceActive);
       svg.attr("data-state", base);
+      svg.attr("data-full-dock", next.fullDock ? "" : null);
       if (!overview) svg.attr("aria-label", base === "conclusion" ? "Full Chicago bike route at night with all eight stops marked in yellow." : routeMapLabel);
+      if (next.fullDock) svg.attr("aria-label", "Illustrated full Divvy station in Lake View.");
       const outline = new Set(next.outline || highlight);
       areaSel
         .style("fill", (d) => (next.fill ? next.fill(d.id) : null) || null)
@@ -719,6 +733,10 @@
         .classed("is-passed", (s) => s.pos <= frame.pos + 0.01);
       if (lookKey === "rhythms") {
         balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
+      }
+      if (look.fullDock) {
+        const [x, y] = fullDock.xy;
+        fullDockMarker.attr("transform", `translate(${sx(x)},${sy(y)})`);
       }
       // labels: most important first, skip the ones that would overlap or leave the map
       const bikeBox = { x0: sx(p.x) - 13, x1: sx(p.x) + 13, y0: sy(p.y) - 13, y1: sy(p.y) + 13 };
