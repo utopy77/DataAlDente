@@ -227,7 +227,7 @@ html:not(.reduced) .is-here .little-italy__steam circle {
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s ease, visibility 0s 0.3s;
 }
 .detour.is-on { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
-.detour__line { fill: none; stroke: var(--open); stroke-width: 3px; stroke-dasharray: 5 5; stroke-linejoin: round; animation: detour-march 0.7s linear infinite; }
+.detour__line { fill: none; stroke: var(--open); stroke-width: 3px; stroke-dasharray: 5 5; stroke-linejoin: round; vector-effect: non-scaling-stroke; animation: detour-march 0.7s linear infinite; }
 .detour.is-docked .detour__line { animation: none; }
 .detour__sign { fill: var(--bg); stroke: var(--muted); stroke-width: 1.3px; stroke-linejoin: round; transition: stroke 0.25s ease; }
 .detour__anchor { fill: var(--bg); stroke: var(--muted); stroke-width: 1.7px; }

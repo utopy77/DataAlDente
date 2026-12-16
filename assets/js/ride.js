@@ -205,6 +205,8 @@
   // ---------------------------------------------------------------- the full station
 
   // The last leg: the first station is full, so the bike continues to a nearby dock.
+  // The scene is part of the map, in map coordinates, so its marks stay on their stations
+  // at every zoom and window size. Only their size is kept constant on screen.
   const DETOUR = { fill: [0.14, 0.34], full: 0.36, others: 0.41, line: [0.48, 0.64], open: 0.6, ride: [0.64, 0.95], docked: 0.97 };
   function fullStationScene(layer) {
     const SLOTS = 5;
@@ -221,7 +223,7 @@
         .attr("transform", kind === "full" ? "translate(96,0) scale(-1,1)" : null)
         .attr("d", "M19 0 L24 -4 V-9 Q24 -13 28 -13 H73 Q77 -13 77 -9 V9 Q77 13 73 13 H28 Q24 13 24 9 V4Z");
       const slots = sign.selectAll("g.detour__slot").data(d3.range(SLOTS)).join("g")
-        .attr("class", "detour__slot").classed("is-free", (i) => kind === "open" && i === SLOTS - 1).attr("transform", (i) => `translate(${32.5 + i * 9},0)`);
+        .attr("class", "detour__slot").classed("is-free", (i) => kind === "open" && i === SLOTS - 1).attr("transform", (i) => `translate(${(kind === "full" ? 27.5 : 32.5) + i * 9},0)`);
       slots.append("rect").attr("class", "detour__post").attr("x", -2.8).attr("y", -7).attr("width", 5.6).attr("height", 14).attr("rx", 2.8);
       slots.append("rect").attr("class", "detour__bike").attr("x", -2.8).attr("y", -7).attr("width", 5.6).attr("height", 14).attr("rx", 2.8);
       const badge = sign.append("g").attr("class", "detour__badge").append("g")
@@ -233,26 +235,30 @@
     }
     const full = dock("full");
     const open = dock("open");
+    const list = (points) => `M${points.map(({ x, y }) => `${x.toFixed(3)},${y.toFixed(3)}`).join("L")}`;
     const between = ([a, b], t) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 
     return {
       hide: () => scene.classed("is-on", false),
-      // points are on screen; `path` is the way from the full station to the open one
-      show(progress, { fullAt, openAt, otherAt, path, scale }) {
+      // Call once: the stations never move on the map.
+      place({ full: fullPoint, open: openPoint, others: otherPoints }) {
+        full.at.datum(fullPoint);
+        open.at.datum(openPoint);
+        others.selectAll("g").data(otherPoints).join("g").attr("class", "detour__other")
+          .append("g").style("--order", (_, i) => i)
+          .call((mark) => mark.append("circle").attr("r", 5.5))
+          .call((mark) => mark.append("path").attr("d", "M-2 -2 L2 2 M2 -2 L-2 2"));
+      },
+      // `path` is the way from the full station to the open one, `ridden` the part behind the
+      // bike (0 to 1) and `unit` the size of one screen pixel on the map
+      show(progress, { path, ridden, unit }) {
         const filled = Math.round(between(DETOUR.fill, progress) * SLOTS);
         full.slots.classed("is-taken", (i) => i < filled);
         open.slots.classed("is-taken", (i) => i < SLOTS - 1 || progress >= DETOUR.docked);
-        const drawn = path.slice(0, Math.ceil(between(DETOUR.line, progress) * path.length));
-        line.attr("d", drawn.length > 1 ? `M${drawn.map((point) => point.map((v) => v.toFixed(1)).join()).join("L")}` : null);
-        full.at.attr("transform", `translate(${fullAt}) scale(${scale})`);
-        open.at.attr("transform", `translate(${openAt}) scale(${scale})`);
-        const marks = others.selectAll("g.detour__other").data(otherAt).join((enter) => {
-          const mark = enter.append("g").attr("class", "detour__other").append("g").style("--order", (_, i) => i);
-          mark.append("circle").attr("r", 5.5);
-          mark.append("path").attr("d", "M-2 -2 L2 2 M2 -2 L-2 2");
-          return enter.selectAll("g.detour__other");
-        });
-        marks.attr("transform", (point) => `translate(${point}) scale(${scale})`);
+        // The dashes only mark the way ahead. Behind the bike the route is already solid.
+        const ahead = path.slice(Math.ceil(ridden * (path.length - 1)), Math.ceil(between(DETOUR.line, progress) * path.length));
+        line.attr("d", ahead.length > 1 ? list(ahead) : null);
+        scene.selectAll(".detour__dock, .detour__other").attr("transform", ([x, y]) => `translate(${x},${y}) scale(${unit})`);
         scene.classed("is-on", true)
           .classed("is-full", progress >= DETOUR.full)
           .classed("is-others-full", progress >= DETOUR.others)
@@ -302,10 +308,11 @@
     const ghost = cam.append("path").attr("class", "route-ghost");
     const done = cam.append("path").attr("class", "route-done");
 
+    const fullStation = fullStationScene(cam);
+
     const overlay = svg.append("g").attr("class", "overlay");
     const balanceLayer = overlay.append("g").attr("class", "map-balance-layer").attr("aria-hidden", "true");
     const littleItaly = littleItalyScene(overlay);
-    const fullStation = fullStationScene(overlay);
     const stopDots = overlay.append("g");
     const labelLayer = overlay.append("g");
     const bike = overlay.append("g").attr("class", "bike");
@@ -430,8 +437,9 @@
       const [top, bottom] = d3.extent(points, ([, y]) => y);
       const margin = 0.33 * unitsPerKm;
       const bounds = [[left - margin, top - margin], [right + margin, bottom + margin]];
+      fullStation.place({ full: fullDock.xy, open, others });
       return {
-        stop, pos, full: fullDock.xy, open, others, bounds, progress: 0, raf: 0, visible: false,
+        stop, pos, bounds, progress: 0, raf: 0, visible: false,
         start: stop.el.querySelector("h2"),
         end: stop.el.querySelector("[data-detour-end]"),
         path: samples.slice(pos, stop.pos + 1),
@@ -955,10 +963,10 @@
       let d = "";
       const step = c.k > 3 ? 1 : c.k > 1.5 ? 2 : 4; // fewer points when zoomed out
       for (let i = 0; i <= p.i;) {
-        d += `${i ? "L" : "M"}${samples[i].x.toFixed(1)},${samples[i].y.toFixed(1)}`;
+        d += `${i ? "L" : "M"}${samples[i].x.toFixed(3)},${samples[i].y.toFixed(3)}`;
         i = fullDockSample != null && i < fullDockSample && i + step > fullDockSample ? fullDockSample : i + step;
       }
-      d += `${d ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      d += `${d ? "L" : "M"}${p.x.toFixed(3)},${p.y.toFixed(3)}`;
       if (p.i === 0 && frame.pos === 0) d += "l0.001,0";
       done.attr("d", d);
 
@@ -973,11 +981,10 @@
         && Math.abs(pastDinner) < (littleItaly.visible() ? 25 : 0.5));
       const showDetour = detour?.visible && !overview && !overviewZoom;
       if (showDetour) {
-        const onScreen = ([x, y]) => [sx(x), sy(y)];
         fullStation.show(detour.progress, {
-          fullAt: onScreen(detour.full), openAt: onScreen(detour.open), otherAt: detour.others.map(onScreen),
-          path: detour.path.map(({ x, y }) => [sx(x), sy(y)]),
-          scale: Math.min(1, size.w / 435, size.h / 280),
+          path: detour.path,
+          ridden: (frame.pos - detour.pos) / (detour.stop.pos - detour.pos),
+          unit: Math.min(1, size.w / 435, size.h / 280) / c.k,
         });
       } else fullStation.hide();
       if (lookKey === "rhythms") {
