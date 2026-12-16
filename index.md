@@ -156,14 +156,18 @@ Here, <var>p</var><sub>i</sub> is the population of tract <var>i</var>, and <var
   <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>See household income across Chicago</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
 </div>
 
-Weekday morning departures and evening arrivals may reflect trips from and toward home. To account for differences in population, we calculate trips per 1,000 residents for each window and compare those rates with estimated household income using Pearson’s correlation. Since 24 of the 45 areas only recorded their first departures in 2015 or 2016, we compare 2013–2019 with 2017–2019, when all 45 areas had recorded trips.
+Although we don’t know where riders live, we use weekday morning departures and evening arrivals as proxies for trips from and back to their home neighborhoods. To account for differences in population, we calculate trips per 1,000 residents in each time window and compare those rates with estimated median household income using Pearson’s correlation.
 {: data-map-overview-resume=""}
+
+*We compare two periods, 2013–2019 and 2017–2019. In 24 of the 45 areas, the first recorded departures were in 2015 or 2016, so those areas contribute fewer years of trips to the full period. By 2017, all 45 areas had recorded departures.*
 
 <div class="chart" data-chart="income"></div>
 
-Both measures are positively correlated with income. For 2017–2019, the correlations are 0.66 for morning departures and 0.71 for evening arrivals. We also estimate how long each station operated from its first and last recorded departures. When we divide departures by the total estimated station operating days in each area, the correlation with income is 0.81 for 2013–2019 and 0.80 for 2017–2019.
+Both trip rates are positively correlated with income. For morning departures, the correlation is 0.65 in 2013–2019 and 0.66 in 2017–2019. For evening arrivals, it is 0.71 in both periods.
 
-The income estimates describe neighborhoods. We can’t identify where individual riders live or establish that income causes higher bike use. Other factors, such as distance from downtown, could help explain the relationships.
+To look at this from another angle, we account for the number of stations in each area and how long each station was active. We estimate operating days from each station’s first and last recorded departures, then divide the area’s departures by its total estimated station operating days. The correlation between this measure and income is 0.81 in 2013–2019 and 0.80 in 2017–2019.
+
+These results show an association between neighborhood income and bike use. Other factors, such as distance from downtown, may also play a role.
 {: .caveat data-map-overview-end=""}
 
 </section>
