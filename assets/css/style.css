@@ -230,7 +230,6 @@ html:not(.reduced) .is-here .little-italy__steam circle {
 .detour__line { fill: none; stroke: var(--open); stroke-width: 3px; stroke-dasharray: 5 5; stroke-linejoin: round; animation: detour-march 0.7s linear infinite; }
 .detour.is-docked .detour__line { animation: none; }
 .detour__sign { fill: var(--bg); stroke: var(--muted); stroke-width: 1.3px; stroke-linejoin: round; transition: stroke 0.25s ease; }
-.detour__leader { stroke: var(--muted); stroke-width: 1.3px; }
 .detour__anchor { fill: var(--bg); stroke: var(--muted); stroke-width: 1.7px; }
 .detour__post { fill: none; stroke: var(--muted); stroke-width: 1px; }
 .detour__bike { fill: var(--ink); opacity: 0; transform: translateY(-9px); transition: opacity 0.15s ease, transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1), fill 0.25s ease; }
@@ -243,18 +242,16 @@ html:not(.reduced) .is-here .little-italy__steam circle {
 .detour__dock--full .detour__ring { stroke: var(--full); }
 .detour__dock--full .detour__badge circle, .detour__other circle { fill: var(--full); }
 .detour.is-full .detour__dock--full .detour__sign,
-.detour.is-full .detour__leader,
-.detour.is-full .detour__anchor { stroke: var(--full); }
+.detour.is-full .detour__dock--full .detour__anchor { stroke: var(--full); }
 .detour.is-full .detour__dock--full .detour__bike { fill: var(--full); }
 .detour.is-full .detour__dock--full .detour__badge { opacity: 1; transform: none; }
-.detour.is-full .detour__dock--full .detour__card { animation: detour-shake 0.45s ease; }
 .detour.is-full .detour__dock--full .detour__ring { animation: detour-ring 0.8s ease-out 2; }
 .detour__other g { opacity: 0; transform: scale(0.2); transition: opacity 0.15s ease, transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1); transition-delay: calc(var(--order) * 0.14s); }
 .detour.is-others-full .detour__other g { opacity: 1; transform: none; }
 
 .detour__dock--open { opacity: 0; transition: opacity 0.3s ease; }
 .detour.is-open .detour__dock--open { opacity: 1; }
-.detour__dock--open .detour__sign, .detour__dock--open .detour__ring { stroke: var(--open); }
+.detour__dock--open .detour__sign, .detour__dock--open .detour__ring, .detour__dock--open .detour__anchor { stroke: var(--open); }
 .detour__dock--open .detour__badge circle { fill: var(--open); }
 .detour__slot.is-free .detour__post { stroke: var(--open); stroke-width: 1.5px; }
 .detour__slot.is-free .detour__bike { fill: var(--open); }
@@ -262,7 +259,6 @@ html:not(.reduced) .is-here .little-italy__steam circle {
 .detour.is-docked .detour__dock--open .detour__ring { animation: detour-ring 0.8s ease-out; }
 @keyframes detour-march { to { stroke-dashoffset: -10; } }
 @keyframes detour-ring { from { opacity: 0.95; r: 9px; } to { opacity: 0; r: 27px; } }
-@keyframes detour-shake { 20% { transform: translateX(-3px); } 40% { transform: translateX(3px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }
 
 /* the bike computer */
 .computer {

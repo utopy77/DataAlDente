@@ -216,9 +216,7 @@
       const at = scene.append("g").attr("class", `detour__dock detour__dock--${kind}`);
       at.append("circle").attr("class", "detour__ring").attr("r", 12);
       const card = at.append("g").attr("class", "detour__card");
-      if (kind === "full") card.append("line").attr("class", "detour__leader").attr("x2", -19).attr("y2", -24);
-      const sign = card.append("g");
-      if (kind === "full") sign.attr("transform", "translate(-96,-24)");
+      const sign = card.append("g").attr("transform", kind === "full" ? "translate(-81,0)" : "translate(-15,0)");
       sign.append("path").attr("class", "detour__sign")
         .attr("transform", kind === "full" ? "translate(96,0) scale(-1,1)" : null)
         .attr("d", "M19 0 L24 -4 V-9 Q24 -13 28 -13 H73 Q77 -13 77 -9 V9 Q77 13 73 13 H28 Q24 13 24 9 V4Z");
@@ -230,7 +228,7 @@
         .attr("transform", `translate(${kind === "full" ? 19 : 77},-12)`);
       badge.append("circle").attr("r", 6.5);
       badge.append("path").attr("d", kind === "full" ? "M-2.4 -2.4 L2.4 2.4 M2.4 -2.4 L-2.4 2.4" : "M-3 0.2 L-0.9 2.3 L3 -2.2");
-      if (kind === "full") at.append("circle").attr("class", "detour__anchor").attr("r", 4);
+      at.append("circle").attr("class", "detour__anchor").attr("r", 4);
       return { at, slots };
     }
     const full = dock("full");
@@ -336,6 +334,14 @@
         bezierCurveTo: (x1, y1, x2, y2, x, y) => commands.push(`C${x1},${y1},${x2},${y2},${x},${y}`),
         closePath() {},
       })(vertices);
+      const dockStop = route.stops.findIndex(({ key }) => key === "stations");
+      const dockEnd = stopVertices[dockStop];
+      const dockVertex = fullDock ? vertices.findIndex(([x, y], index) =>
+        index > (stopVertices[dockStop - 1] ?? 0) && index < dockEnd &&
+        x === fullDock.xy[0] && y === fullDock.xy[1]) : -1;
+      if (dockVertex >= 0) {
+        for (let i = dockVertex + 1; i <= dockEnd; i++) commands[i] = `L${vertices[i]}`;
+      }
       ghost.attr("d", commands.join(""));
 
       const probe = cam.append("path").attr("fill", "none").attr("stroke", "none");
@@ -369,14 +375,10 @@
         if (i === 0) push(...vertices[end]);
         else {
           let start = stopVertices[i - 1];
-          if (route.stops[i].key === "stations" && fullDock) {
-            const dockVertex = vertices.findIndex(([x, y], index) =>
-              index > start && index < end && x === fullDock.xy[0] && y === fullDock.xy[1]);
-            if (dockVertex >= 0) {
-              sampleRange(start, dockVertex);
-              fullDockSample = samples.length - 1;
-              start = dockVertex;
-            }
+          if (i === dockStop && dockVertex >= 0) {
+            sampleRange(start, dockVertex);
+            fullDockSample = samples.length - 1;
+            start = dockVertex;
           }
           sampleRange(start, end);
         }
@@ -888,10 +890,20 @@
     }
     function measure() {
       const r = stage.getBoundingClientRect();
+      const resized = r.width !== size.w || r.height !== size.h;
       size = { w: r.width, h: r.height };
       heroView = viewOf("city");
       cityOverviewView = viewOf("city", pads(1));
       views = stops.map((s) => viewOf(s === detour?.stop ? { bounds: detour.bounds } : s.view));
+      if (resized && detour?.visible && detour.start) {
+        tip.hide();
+        const line = readingLine();
+        if (!detourStarted(line) || detour.stop.el.getBoundingClientRect().top > line ||
+            detour.end?.getBoundingClientRect().top <= line) {
+          const top = detour.start.getBoundingClientRect().top;
+          window.scrollBy({ top: top - line + 24, behavior: "instant" });
+        }
+      }
     }
     function interpolateView(start, end, amount) {
       return [
@@ -1128,6 +1140,11 @@
       return sh + (vh - sh) * 0.55;
     }
 
+    function detourStarted(line) {
+      const threshold = MOBILE.matches ? Math.max(line, window.innerHeight - 80) : line;
+      return !detour.start || detour.start.getBoundingClientRect().top <= threshold;
+    }
+
     function update() {
       const vh = window.innerHeight;
       const line = readingLine();
@@ -1151,7 +1168,7 @@
 
       if (detour) {
         const atStation = stops[act] === detour.stop;
-        const reachedDetour = !detour.start || detour.start.getBoundingClientRect().top <= line;
+        const reachedDetour = detourStarted(line);
         const showDetour = atStation && reachedDetour && !overview &&
           (!detour.end || detour.end.getBoundingClientRect().top > line);
         updateDetour(showDetour);
@@ -1588,7 +1605,7 @@
     update();
     if (window.location.hash) {
       const target = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
-      if (target) target.scrollIntoView();
+      if (target) target.scrollIntoView({ behavior: "instant" });
     }
     requestUpdate();
   }
