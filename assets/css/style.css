@@ -159,14 +159,6 @@ body[data-light="night"] .stations { filter: drop-shadow(0 0 2px var(--glow)); }
 .route-done { stroke: var(--route); stroke-width: 3px; }
 body[data-light="night"] .route-done { filter: drop-shadow(0 0 5px var(--glow)); }
 
-.full-dock-marker { visibility: hidden; pointer-events: none; color: var(--orange); }
-.map[data-full-dock] .full-dock-marker { visibility: visible; }
-.full-dock-marker__pin { fill: var(--bg); stroke: currentColor; stroke-width: 2px; }
-.full-dock-marker__pulse { fill: none; stroke: currentColor; stroke-width: 2px; opacity: 0; }
-.full-dock-marker__icon { fill: currentColor; font: 700 14px var(--sans); text-anchor: middle; }
-.map[data-full-dock] .full-dock-marker__pulse { animation: full-dock-pulse 0.8s ease-out 2 both; }
-@keyframes full-dock-pulse { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(2.1); } }
-
 .stop-dot { fill: var(--bg); stroke: var(--route-ghost); stroke-width: 1.5px; transition: fill 0.4s, stroke 0.4s, opacity 0.3s ease; }
 .stop-dot.is-passed { fill: var(--route); stroke: var(--bg); }
 .map[data-state="conclusion"] .stop-dot { fill: var(--route); stroke: var(--bg); stroke-width: 1.7px; }
