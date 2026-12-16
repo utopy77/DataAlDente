@@ -204,8 +204,7 @@
 
   // ---------------------------------------------------------------- the full station
 
-  // The last leg: every dock in Lake View is taken, so the ride goes on to Uptown.
-  // `progress` runs from 0 (the bike pulls up in Lake View) to 1 (docked in Uptown).
+  // The last leg: the first station is full, so the bike continues to a nearby dock.
   const DETOUR = { fill: [0.14, 0.34], full: 0.36, others: 0.41, line: [0.48, 0.64], open: 0.6, ride: [0.64, 0.95], docked: 0.97 };
   function fullStationScene(layer) {
     const SLOTS = 5;
@@ -217,13 +216,17 @@
       const at = scene.append("g").attr("class", `detour__dock detour__dock--${kind}`);
       at.append("circle").attr("class", "detour__ring").attr("r", 12);
       const card = at.append("g").attr("class", "detour__card");
-      card.append("path").attr("class", "detour__sign")
+      const sign = card.append("g");
+      if (kind === "full") sign.attr("transform", "translate(-96,0)");
+      sign.append("path").attr("class", "detour__sign")
+        .attr("transform", kind === "full" ? "translate(96,0) scale(-1,1)" : null)
         .attr("d", "M19 0 L24 -4 V-9 Q24 -13 28 -13 H73 Q77 -13 77 -9 V9 Q77 13 73 13 H28 Q24 13 24 9 V4Z");
-      const slots = card.selectAll("g.detour__slot").data(d3.range(SLOTS)).join("g")
+      const slots = sign.selectAll("g.detour__slot").data(d3.range(SLOTS)).join("g")
         .attr("class", "detour__slot").classed("is-free", (i) => kind === "open" && i === SLOTS - 1).attr("transform", (i) => `translate(${32.5 + i * 9},0)`);
       slots.append("rect").attr("class", "detour__post").attr("x", -2.8).attr("y", -7).attr("width", 5.6).attr("height", 14).attr("rx", 2.8);
       slots.append("rect").attr("class", "detour__bike").attr("x", -2.8).attr("y", -7).attr("width", 5.6).attr("height", 14).attr("rx", 2.8);
-      const badge = card.append("g").attr("class", "detour__badge").append("g").attr("transform", "translate(77,-12)");
+      const badge = sign.append("g").attr("class", "detour__badge").append("g")
+        .attr("transform", `translate(${kind === "full" ? 19 : 77},-12)`);
       badge.append("circle").attr("r", 6.5);
       badge.append("path").attr("d", kind === "full" ? "M-2.4 -2.4 L2.4 2.4 M2.4 -2.4 L-2.4 2.4" : "M-3 0.2 L-0.9 2.3 L3 -2.2");
       return { at, slots };
@@ -399,15 +402,22 @@
     const detour = (() => {
       const stop = routeStops.find(({ key }) => key === "stations");
       const find = (name) => stations.find((station) => station.name === name);
-      const full = find("Southport Ave & Waveland Ave");
+      const full = find("Sheridan Rd & Buena Ave");
       if (!stop || !full) return null;
       const before = routeStops[routeStops.indexOf(stop) - 1];
       const leg = d3.range(before ? before.pos + 1 : 0, stop.pos + 1);
       const pos = leg[d3.minIndex(leg, (i) => Math.hypot(samples[i].x - full.xy[0], samples[i].y - full.xy[1]))];
       stop.arrival = pos;
+      const open = projection(stop.at);
+      const others = ["Clarendon Ave & Gordon Ter", "Sheridan Rd & Irving Park Rd"]
+        .map(find).filter(Boolean).map(({ xy }) => xy);
+      const points = [full.xy, open, ...others];
+      const [left, right] = d3.extent(points, ([x]) => x);
+      const [top, bottom] = d3.extent(points, ([, y]) => y);
+      const margin = 0.7 * unitsPerKm;
+      const bounds = [[left - margin, top - margin], [right + margin, bottom + margin]];
       return {
-        stop, pos, full: full.xy, open: projection(stop.at), progress: 0, target: 0, raf: 0, leaving: false,
-        others: ["Ashland Ave & Grace St", "Lincoln Ave & Roscoe St"].map(find).filter(Boolean).map(({ xy }) => xy),
+        stop, pos, full: full.xy, open, others, bounds, progress: 0, target: 0, raf: 0, leaving: false,
         path: samples.slice(pos, stop.pos + 1),
       };
     })();
@@ -841,6 +851,8 @@
         const [x0, x1] = d3.extent(samples, (p) => p.x);
         const [y0, y1] = d3.extent(samples, (p) => p.y);
         b = [[x0, y0], [x1, y1]];
+      } else if (v?.bounds) {
+        b = v.bounds;
       } else if (v && v.areas) {
         const bs = v.areas.map((id) => areas.get(+id)).filter(Boolean).map((a) => a.bounds);
         b = [[d3.min(bs, (x) => x[0][0]), d3.min(bs, (x) => x[0][1])], [d3.max(bs, (x) => x[1][0]), d3.max(bs, (x) => x[1][1])]];
@@ -854,7 +866,7 @@
       const margin = v && v.center ? 1 : 1.08;
       const bw = (b[1][0] - b[0][0]) * margin;
       const bh = (b[1][1] - b[0][1]) * margin;
-      const fitWidth = v === "route" ? Math.max(40, size.w - 232) : availW;
+      const fitWidth = Math.max(40, v === "route" ? size.w - 232 : availW - (v?.bounds ? 140 : 0));
       return [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, Math.max(bw * availW / fitWidth, (bh * availW) / availH)];
     }
     function cameraFor(view, p) {
@@ -868,7 +880,7 @@
       size = { w: r.width, h: r.height };
       heroView = viewOf("city");
       cityOverviewView = viewOf("city", pads(1));
-      views = stops.map((s) => viewOf(s.view));
+      views = stops.map((s) => viewOf(s === detour?.stop ? { bounds: detour.bounds } : s.view));
     }
     function interpolateView(start, end, amount) {
       return [
@@ -933,18 +945,15 @@
       littleItaly.place(sx(taylorStreet[0]), sy(taylorStreet[1]) - 6, MOBILE.matches ? 0.95 : 1.15);
       littleItaly.toggle(lookKey === "incomeProfiles" && !overviewZoom
         && Math.abs(pastDinner) < (littleItaly.visible() ? 25 : 0.5));
-      // Narrow phones have no room for both the station cards and the area name.
-      const tightDetour = size.w < 420 && lookKey === "stations" && !overviewZoom;
-      if (detour) {
-        if (active === stops.indexOf(detour.stop) && !overview && !overviewZoom && !detour.leaving) {
-          const onScreen = ([x, y]) => [sx(x), sy(y)];
-          fullStation.show(detour.progress, {
-            fullAt: onScreen(detour.full), openAt: onScreen(detour.open), otherAt: detour.others.map(onScreen),
-            path: detour.path.map(({ x, y }) => [sx(x), sy(y)]),
-            scale: size.w < 360 ? 0.75 : size.w < 420 ? 0.88 : 1,
-          });
-        } else fullStation.hide();
-      }
+      const showDetour = detour && stops[active] === detour.stop && !overview && !overviewZoom && !detour.leaving;
+      if (showDetour) {
+        const onScreen = ([x, y]) => [sx(x), sy(y)];
+        fullStation.show(detour.progress, {
+          fullAt: onScreen(detour.full), openAt: onScreen(detour.open), otherAt: detour.others.map(onScreen),
+          path: detour.path.map(({ x, y }) => [sx(x), sy(y)]),
+          scale: size.w < 360 ? 0.75 : size.w < 420 ? 0.88 : 1,
+        });
+      } else fullStation.hide();
       if (lookKey === "rhythms") {
         balanceMarks.attr("transform", ({ point: [x, y] }) => `translate(${sx(x)},${sy(y)})`);
       }
@@ -963,7 +972,7 @@
         const belowBike = hits(boxAt(y), bikeBox) ? bikeBox.y1 + 12 : y;
         // Give explicitly placed labels a few nearby slots before hiding them.
         const candidates = l.anchored ? [y, y - 22, y + 22, y - 40, y + 40, belowBike] : [belowBike];
-        const position = l.visible && !tightDetour ? candidates.find((cy) => {
+        const position = l.visible && !showDetour ? candidates.find((cy) => {
           const box = boxAt(cy);
           return box.x0 > 4 && box.x1 < size.w - 4 && box.y0 > 4 && box.y1 < size.h - 4
             && placed.every((b) => !hits(box, b));
@@ -1131,7 +1140,7 @@
         // finished by the time the heading reaches the top of the text
         const length = 0.8 * (line - (MOBILE.matches ? stage.getBoundingClientRect().height : 0));
         const target = reduced ? 1 : clamp((line - tops[act]) / length, 0, 1);
-        // start in Lake View, or already docked when scrolling up from the conclusion
+        // Start at the full station, or already docked when scrolling up from the conclusion.
         const startAt = here && act !== active ? Number(active > act) : null;
         updateDetour(here, startAt, here ? target : 0, amount > 0.12);
         if (here) frame.pos = detourPos();
