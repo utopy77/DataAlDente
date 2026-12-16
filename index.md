@@ -269,7 +269,7 @@ When we remove the two groups with the highest medians, the differences are much
 
 ## Station Availability
 
-It’s finally time to dock your bike. You ride north from Lake View into Uptown and spot a Divvy station. As you get closer, you realize every dock is full. The app shows an open dock a few blocks north, on the same street. How often do riders face a detour like this?
+It’s finally time to dock your bike. You stop at a Divvy station in Lake View, but every dock is full. The app shows three other nearby stations are full too. The nearest free dock is a few blocks north on Sheridan Road, in Uptown. How often do riders face a detour like this?
 {: .ride-there}
 
 We look at two situations. Riders arriving at a full station may have to return their bike nearby. Riders arriving at an empty station may have to pick up a bike elsewhere. A station is **empty** if it has no bikes, **full** if it has no free docks, and **available** if it has at least one bike and one free dock. For each hour, we use the latest usable snapshot from the 15 minutes leading up to and including the start of that hour. We skip out-of-service snapshots, records with zero bikes and zero free docks, and local times we can’t resolve during clock changes.

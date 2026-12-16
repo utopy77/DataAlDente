@@ -227,9 +227,11 @@ html:not(.reduced) .is-here .little-italy__steam circle {
   opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s ease, visibility 0s 0.3s;
 }
 .detour.is-on { opacity: 1; visibility: visible; transition: opacity 0.3s ease; }
+.map.is-detour-visible .stations { visibility: hidden; }
 .detour__line { fill: none; stroke: var(--open); stroke-width: 3px; stroke-dasharray: 5 5; stroke-linejoin: round; animation: detour-march 0.7s linear infinite; }
 .detour.is-docked .detour__line { animation: none; }
 .detour__sign { fill: var(--bg); stroke: var(--muted); stroke-width: 1.3px; stroke-linejoin: round; transition: stroke 0.25s ease; }
+.detour__leader { stroke: var(--muted); stroke-width: 1.3px; }
 .detour__post { fill: none; stroke: var(--muted); stroke-width: 1px; }
 .detour__bike { fill: var(--ink); opacity: 0; transform: translateY(-9px); transition: opacity 0.15s ease, transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1), fill 0.25s ease; }
 .detour__slot.is-taken .detour__bike { opacity: 1; transform: none; }
@@ -240,7 +242,7 @@ html:not(.reduced) .is-here .little-italy__steam circle {
 
 .detour__dock--full .detour__ring { stroke: var(--full); }
 .detour__dock--full .detour__badge circle, .detour__other circle { fill: var(--full); }
-.detour.is-full .detour__dock--full .detour__sign { stroke: var(--full); }
+.detour.is-full .detour__dock--full .detour__sign, .detour.is-full .detour__leader { stroke: var(--full); }
 .detour.is-full .detour__dock--full .detour__bike { fill: var(--full); }
 .detour.is-full .detour__dock--full .detour__badge { opacity: 1; transform: none; }
 .detour.is-full .detour__dock--full .detour__card { animation: detour-shake 0.45s ease; }
@@ -254,7 +256,7 @@ html:not(.reduced) .is-here .little-italy__steam circle {
 .detour__dock--open .detour__badge circle { fill: var(--open); }
 .detour__slot.is-free .detour__post { stroke: var(--open); stroke-width: 1.5px; }
 .detour__slot.is-free .detour__bike { fill: var(--open); }
-.detour.is-docked .detour__dock--open .detour__badge { opacity: 1; transform: none; }
+.detour.is-open .detour__dock--open .detour__badge { opacity: 1; transform: none; }
 .detour.is-docked .detour__dock--open .detour__ring { animation: detour-ring 0.8s ease-out; }
 @keyframes detour-march { to { stroke-dashoffset: -10; } }
 @keyframes detour-ring { from { opacity: 0.95; r: 9px; } to { opacity: 0; r: 27px; } }

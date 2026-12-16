@@ -216,8 +216,9 @@
       const at = scene.append("g").attr("class", `detour__dock detour__dock--${kind}`);
       at.append("circle").attr("class", "detour__ring").attr("r", 12);
       const card = at.append("g").attr("class", "detour__card");
+      if (kind === "full") card.append("line").attr("class", "detour__leader").attr("x2", -19).attr("y2", -24);
       const sign = card.append("g");
-      if (kind === "full") sign.attr("transform", "translate(-96,0)");
+      if (kind === "full") sign.attr("transform", "translate(-96,-24)");
       sign.append("path").attr("class", "detour__sign")
         .attr("transform", kind === "full" ? "translate(96,0) scale(-1,1)" : null)
         .attr("d", "M19 0 L24 -4 V-9 Q24 -13 28 -13 H73 Q77 -13 77 -9 V9 Q77 13 73 13 H28 Q24 13 24 9 V4Z");
@@ -252,7 +253,7 @@
           mark.append("path").attr("d", "M-2 -2 L2 2 M2 -2 L-2 2");
           return enter.selectAll("g.detour__other");
         });
-        marks.attr("transform", (point) => `translate(${point})`);
+        marks.attr("transform", (point) => `translate(${point}) scale(${scale})`);
         scene.classed("is-on", true)
           .classed("is-full", progress >= DETOUR.full)
           .classed("is-others-full", progress >= DETOUR.others)
@@ -402,14 +403,14 @@
     const detour = (() => {
       const stop = routeStops.find(({ key }) => key === "stations");
       const find = (name) => stations.find((station) => station.name === name);
-      const full = find("Sheridan Rd & Buena Ave");
+      const full = find("Sheridan Rd & Irving Park Rd");
       if (!stop || !full) return null;
       const before = routeStops[routeStops.indexOf(stop) - 1];
       const leg = d3.range(before ? before.pos + 1 : 0, stop.pos + 1);
       const pos = leg[d3.minIndex(leg, (i) => Math.hypot(samples[i].x - full.xy[0], samples[i].y - full.xy[1]))];
       stop.arrival = pos;
       const open = projection(stop.at);
-      const others = ["Clarendon Ave & Gordon Ter", "Sheridan Rd & Irving Park Rd"]
+      const others = ["Broadway & Sheridan Rd", "Pine Grove Ave & Irving Park Rd", "Clark St & Grace St"]
         .map(find).filter(Boolean).map(({ xy }) => xy);
       const points = [full.xy, open, ...others];
       const [left, right] = d3.extent(points, ([x]) => x);
@@ -946,6 +947,7 @@
       littleItaly.toggle(lookKey === "incomeProfiles" && !overviewZoom
         && Math.abs(pastDinner) < (littleItaly.visible() ? 25 : 0.5));
       const showDetour = detour && stops[active] === detour.stop && !overview && !overviewZoom && !detour.leaving;
+      svg.classed("is-detour-visible", Boolean(showDetour));
       if (showDetour) {
         const onScreen = ([x, y]) => [sx(x), sy(y)];
         fullStation.show(detour.progress, {
