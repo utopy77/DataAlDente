@@ -266,16 +266,20 @@ The outcome looks promising at first: Clusters 4 and 2 (of which Near West Side 
 ## Station Availability
 
 20:30. It’s finally time to dock your bike and end this long day exploring Chicago and its data. You ride back toward Lake View, where your journey began, and spot a Divvy station, only to realize at a closer glance that all the docks are full. You check the app and see that the closest open dock is just a bit north, in Uptown. How often does this happen?
-{: .ride-there}
+{: .ride-there data-map="stations-detour"}
+
+<div class="map-overview-entry">
+  <button class="btn" type="button" data-dock-replay hidden>Replay the dock detour</button>
+</div>
 
 We analyze two similar scenarios: a docking station is full, so riders may dock at a nearby station, and a docking station is empty, so riders may pick up a bike at another station. To do this, we classify station availability as follows: an empty station has no bikes, a full station has no free docks, and an available station has at least one bike and one free dock. We skip out-of-service snapshots (using the status column), rows with zero bikes and zero free docks, and local times that we can’t resolve during clock changes.
-{: data-map="stations-study"}
 
 We define two stations as nearby if they lie within a 500 m radius, and count how many trips start or end at nearby stations when a station has no bikes or is full, respectively, compared with when it is available. We compare the same station at the same hour and on the same day of the week within the same month and year (for example, two Mondays at 08:00 in June 2018), keeping only cases where both situations occur. Computing one difference per group and averaging across all groups, we find a clear result: roughly 0.66 more departures per hour at nearby stations when a station is empty, and 0.67 more returns per hour when it is full.
 
 <div class="chart" data-chart="stationNearby"></div>
 
 ### Do the mobility profiles change?
+{: data-map="stations-study"}
 
 Let’s now check whether we get different clustering results when we account for dock availability. We run the clustering twice on trips that have station availability information: once using all such trips (including those involving full or empty stations), and once keeping only trips where both the start and end stations were available, while leaving all other parameters unchanged.
 

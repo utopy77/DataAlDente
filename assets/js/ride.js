@@ -253,10 +253,12 @@
         { ...fullDock, status: "full", icon: "×", label: "Lake View · Full", labelY: 29 },
         { ...openDock, status: "open", icon: "✓", label: "Uptown · Open", labelY: -17 },
       ]).join("g").attr("class", ({ status }) => `dock-scene__pin dock-scene__pin--${status}`);
-      pins.append("circle").attr("r", 10);
+      pins.filter(({ status }) => status === "full")
+        .append("circle").attr("class", "dock-scene__alert").attr("r", 11);
+      pins.append("circle").attr("class", "dock-scene__marker").attr("r", 10);
       pins.append("text").attr("class", "dock-scene__icon").attr("y", 4).text(({ icon }) => icon);
       pins.append("text").attr("class", "map-label").attr("y", ({ labelY }) => labelY).text(({ label }) => label);
-      dock = { radius, neighbors, detour, points, pins };
+      dock = { layer, radius, neighbors, detour, points, pins };
     }
     const conclusion = document.getElementById("conclusion");
     if (conclusion) {
@@ -443,8 +445,8 @@
       groups: (mode) => mode === "city" && profiles.size ? profileLook(areaProfiles) : {},
 
       stations: (mode) => {
-        if (!mode || mode === "study") {
-          const showDock = !mode && Boolean(dock);
+        if (!mode || mode === "detour" || mode === "study") {
+          const showDock = mode === "detour" && Boolean(dock);
           return {
             stations: true,
             dock: showDock,
@@ -801,6 +803,20 @@
 
     let active = -2;
     let scrollKey = "";
+    const dockReplay = stationStop?.el.querySelector("[data-dock-replay]");
+    if (dock && dockReplay) {
+      dockReplay.hidden = false;
+      dockReplay.addEventListener("click", () => {
+        if (!look.dock) {
+          scrollKey = "stations-detour";
+          applyLook(scrollKey);
+        }
+        dock.layer.node().getAnimations({ subtree: true }).forEach((animation) => {
+          animation.currentTime = 0;
+          animation.play();
+        });
+      });
+    }
     const listeners = [];
     const chosenLooks = new Map();
     const oneTimeCues = stops.flatMap((stop) => stop.subs
