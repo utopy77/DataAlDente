@@ -245,8 +245,11 @@
         d3.geoDistance([fullDock.lon, fullDock.lat], [station.lon, station.lat]) * 6371000 <= dockConfig.radiusMeters);
       const layer = overlay.append("g").attr("class", "dock-scene").attr("aria-hidden", "true");
       const radius = layer.append("circle").attr("class", "dock-scene__radius");
-      const neighbors = layer.selectAll(".dock-scene__nearby").data(nearby).join("circle")
-        .attr("class", "dock-scene__nearby").attr("r", 3.5);
+      const neighbors = layer.selectAll(".dock-scene__nearby").data(nearby).join("g")
+        .attr("class", "dock-scene__nearby").style("--dock-delay", (_, i) => `${850 + i * 140}ms`);
+      neighbors.append("line");
+      neighbors.append("circle").attr("r", 7);
+      neighbors.append("circle").attr("class", "dock-scene__nearby-dot").attr("r", 2.5);
       const detour = layer.append("path").attr("class", "dock-scene__detour").attr("pathLength", 1);
       const points = [fullDock.xy, ...leg.slice(nearest).map(({ x, y }) => [x, y]), openDock.xy];
       const pins = layer.selectAll(".dock-scene__pin").data([
@@ -451,7 +454,7 @@
             stations: true,
             dock: showDock,
             labels: showDock ? [] : undefined,
-            legend: showDock ? `<p class="legend-note">Illustrated detour · Ring shows the ${dockConfig.radiusMeters} m study radius</p>` : "",
+            legend: showDock ? `<div class="legend-items"><span class="legend-item"><span class="legend-swatch is-blue"></span>${dock.neighbors.size()} nearby stations within ${dockConfig.radiusMeters} m</span></div><p class="legend-note">Illustrated detour</p>` : "",
           };
         }
         const filtered = mode === "available";
@@ -599,13 +602,13 @@
       svg.attr("data-state", base);
       svg.attr("data-dock-scene", next.dock ? "" : null);
       if (!overview) svg.attr("aria-label", base === "conclusion" ? "Full Chicago bike route at night with all eight stops marked in yellow." : routeMapLabel);
-      if (next.dock) svg.attr("aria-label", "Illustrated detour from a full station in Lake View to an open dock in Uptown.");
+      if (next.dock) svg.attr("aria-label", `Illustrated detour. A full station in Lake View has ${dock.neighbors.size()} neighboring stations within ${dockConfig.radiusMeters} meters. The ride continues to an open dock in Uptown.`);
       const outline = new Set(next.outline || highlight);
       areaSel
         .style("fill", (d) => (next.fill ? next.fill(d.id) : null) || null)
         .classed("is-outlined", (d) => outline.has(d.id));
       areaSel.filter((d) => outline.has(d.id)).raise();
-      stationPath.style("opacity", next.stations ? cssVar("--station-opacity") : 0);
+      stationPath.style("opacity", next.dock ? 0.08 : next.stations ? cssVar("--station-opacity") : 0);
       if (legendEl.dataset.html !== (next.legend || "")) {
         legendEl.dataset.html = next.legend || "";
         legendEl.innerHTML = next.legend || "";
@@ -761,9 +764,14 @@
       if (look.dock) {
         dock.radius.attr("cx", sx(fullDock.xy[0])).attr("cy", sy(fullDock.xy[1]))
           .attr("r", dockConfig.radiusMeters / 1000 * unitsPerKm * c.k);
-        dock.neighbors.attr("cx", ({ xy }) => sx(xy[0])).attr("cy", ({ xy }) => sy(xy[1]));
+        dock.neighbors.attr("transform", ({ xy }) => `translate(${sx(xy[0])},${sy(xy[1])})`)
+          .select("line").attr("x2", ({ xy }) => sx(fullDock.xy[0]) - sx(xy[0]))
+          .attr("y2", ({ xy }) => sy(fullDock.xy[1]) - sy(xy[1]));
         dock.detour.attr("d", d3.line().x(([x]) => sx(x)).y(([, y]) => sy(y))(dock.points));
         dock.pins.attr("transform", ({ xy }) => `translate(${sx(xy[0])},${sy(xy[1])})`);
+        const lowestNeighbor = d3.max(dock.neighbors.data(), ({ xy }) => sy(xy[1])) ?? sy(fullDock.xy[1]);
+        dock.pins.filter(({ status }) => status === "full").select(".map-label")
+          .attr("y", ({ labelY }) => Math.max(labelY, lowestNeighbor - sy(fullDock.xy[1]) + 20));
       }
       // labels: most important first, skip the ones that would overlap or leave the map
       const bikeBox = { x0: sx(p.x) - 13, x1: sx(p.x) + 13, y0: sy(p.y) - 13, y1: sy(p.y) + 13 };
