@@ -83,7 +83,7 @@ To answer your question, we selected four time windows.
 
 For each window, we built a transition matrix containing the probability that a trip starting in one community ends in each of the others, or in the same community. We then calculated the long-run distribution that would result if bikes kept moving according to those same probabilities, with a small adjustment to let bikes escape otherwise isolated areas.
 
-If the morning rush continued indefinitely, 41.0% of bikes would end up in the Loop. In the recorded trips, 30.5% of morning-rush arrivals are in the Loop.
+If the morning rush continued indefinitely, the model estimates that 41.0% of bikes would be in the Loop in the long run. In the recorded trips, 30.5% of morning-rush arrivals are in the Loop.
 
 <div class="chart" data-chart="flow" data-source="{{ '/assets/figures/arrival-shares.png' | relative_url }}"></div>
 
@@ -126,7 +126,7 @@ In all 45 areas with comparable data for both rider types, we see fewer rides wh
 The gap between the two rider types is slightly larger during weekday rush hours (15.1 percentage points) than at the same hours on weekends (11.5 percentage points). Many Subscribers may have less flexibility if they cycle to work. We don’t know the purpose of each trip, and we haven’t tested whether the difference between the gaps could arise by chance.
 {: #rain-map-reading data-map-overview-resume=""}
 
-Subscribers seem more willing to keep cycling through the rain. Could transport costs be part of the reason? As you hop back on your bike, you start to wonder how bike use relates to income across Chicago’s neighborhoods.
+Subscriber rides fell less in the rain. As you hop back on your bike, you start to wonder how bike use relates to income across Chicago’s neighborhoods.
 {: #rain-ride-on data-map-overview-end=""}
 
 </section>
@@ -138,7 +138,7 @@ Subscribers seem more willing to keep cycling through the rain. Could transport 
 14:30. You continue riding south, keeping the lake on your left. You reach Hyde Park, where you decide to finally turn around and head inland. With its green parks and views of the lake, the neighborhood feels noticeably upscale, and you see a lot of bikes around you. As you enter Washington Park, the homes look more modest, and you pass far fewer bikes. Could there be a link between a neighborhood’s income and how much people use shared bikes?
 {: .ride-there}
 
-To explore the relationship between area income and bike usage, we pulled income data from Chicago’s official dataset. Because it uses census tracts rather than our community areas, we mapped each census tract to its corresponding community area. We used median household income, which is less sensitive to outliers than the mean, and accounted for population differences by computing a population-weighted estimate for each community area:
+To explore the relationship between area income and bike usage, we used 2014–2018 American Community Survey data for Chicago. The survey reports income by census tract, so we assigned each tract to a community area. We used median household income, which is less sensitive to outliers than the mean, and accounted for population differences by computing a population-weighted estimate for each community area:
 
 <div class="formula" markdown="0">
 <math display="block" aria-label="Estimated household income equals the sum of each tract's population times its median household income, divided by total population">
@@ -172,7 +172,7 @@ To look at this from another angle, we accounted for the number of stations in e
 
 ## Mobility Profiles
 
-17:30. You steer north, making your way back through the city. You peacefully go through Fuller Park, New City, and Bridgeport. When you arrive in the Lower West Side, you can’t help but think that all these communities seem to have the same bike flows. In each one, riders are heading home from the city center, in the opposite direction from you. Couldn’t all those neighborhoods be grouped under a single profile?
+17:30. You steer north, making your way back through the city. You ride through Fuller Park, Armour Square, and Bridgeport. When you arrive in the Lower West Side, you’ve seen riders heading away from the city center in each of these neighborhoods. Could those neighborhoods share a mobility profile?
 {: .ride-there}
 
 To answer this question, we combined the mobility features we’ve studied so far across our four time windows: normalized net flow, stationary probability, and transition entropy (which measures how spread out the destination probabilities in our transition matrix are), giving 12 features in total. To visualize any similarities among the areas, we projected these standardized features onto a two-dimensional plot using PCA:
@@ -225,7 +225,7 @@ Cluster 2 has the highest median stationary probability in the evening (0.125). 
 
 <div class="profile-card" data-profile-id="3" markdown="1">
 
-#### Outlier with strong flows
+#### Strong morning inflow and evening outflow
 
 Cluster 3 contains only North Lawndale, with a normalized flow of +0.533 in the morning and −0.438 in the evening. However, we only recorded 9,286 departures from North Lawndale over the whole period, so these flows are based on very few trips. We therefore see North Lawndale as a low-volume outlier rather than a mobility pattern, and we do not try to interpret it. We will also see later that this group changes when we remove part of the trips.
 
@@ -253,11 +253,11 @@ We can group 45 of Chicago’s 77 community areas using the recorded trips. The 
 19:00. All this cycling is starting to make you tired, so before the final stretch you stop in Chicago’s famous Little Italy for a good meal. Looking around at the lively restaurants and well-kept streets, the neighborhood feels noticeably more affluent than some of the areas you rode through earlier. It makes you wonder: could our mobility-based clusters also reflect differences in income across the city?
 {: .ride-there}
 
-To check whether our clustering has a real connection to Chicago’s socioeconomic divide, we compared our two previous analyses, that being the mobility clusters and each area’s median household income. Specifically, we used the Kruskal–Wallis test to see whether household income ranks differ across clusters.
+To see whether the mobility clusters differ in income, we compared their estimated household incomes using the Kruskal–Wallis test. The test ranks the community areas by income and compares those ranks across clusters. Since some clusters are small, we estimated the p-value by shuffling incomes between groups 100,000 times while keeping the group sizes fixed.
 
 <div class="chart" data-chart="incomeProfiles" data-source="{{ '/assets/figures/income-by-cluster.png' | relative_url }}"></div>
 
-The outcome looks promising at first: Clusters 4 and 2 (of which Near West Side is part) show noticeably higher incomes, and the test across all five clusters gives p = 0.0002. However, a closer inspection reveals the limits of our study. In fact, Cluster 3 and Cluster 4 contain very few areas, and if we run an exploratory test removing Clusters 4 and 2 from the analysis, the remaining differences appear much weaker, with a p-value of 0.0399, though Cluster 3 consists of only a single area.
+Clusters 4 and 2 have the highest median incomes, and Near West Side belongs to Cluster 2. The test across all five clusters gives **p = 0.0002**. After seeing the results, we removed Clusters 4 and 2 and ran an exploratory test. The remaining differences were weaker, with **p = 0.0399**. Some clusters contain very few areas. Cluster 4 has two, and Cluster 3 has only one.
 
 </section>
 
@@ -265,16 +265,16 @@ The outcome looks promising at first: Clusters 4 and 2 (of which Near West Side 
 
 ## Station Availability
 
-20:30. It’s finally time to dock your bike and end this long day exploring Chicago and its data. You ride back toward Lake View, where your journey began, and spot a Divvy station, only to realize at a closer glance that all the docks are full. You check the app and see that the closest open dock is just a bit north, in Uptown. How often does this happen?
+20:30. It’s finally time to dock your bike and end this long day exploring Chicago and its data. You ride back toward Lake View, where your journey began, and spot a Divvy station, only to realize at a closer glance that all the docks are full. You check the app and find an open dock a little farther north, in Uptown. How often does this happen?
 {: .ride-there data-map="stations-detour"}
 
 <div class="map-overview-entry">
   <button class="btn" type="button" data-dock-replay hidden>Replay the dock detour</button>
 </div>
 
-We analyze two similar scenarios: a docking station is full, so riders may dock at a nearby station, and a docking station is empty, so riders may pick up a bike at another station. To do this, we classify station availability as follows: an empty station has no bikes, a full station has no free docks, and an available station has at least one bike and one free dock. We skip out-of-service snapshots (using the status column), rows with zero bikes and zero free docks, and local times that we can’t resolve during clock changes.
+We analyze two similar scenarios: a docking station is full, so riders may dock at a nearby station, and a docking station is empty, so riders may pick up a bike at another station. To do this, we classify station availability as follows: an empty station has no bikes, a full station has no free docks, and an available station has at least one bike and one free dock. For each hour, we use the latest usable snapshot from the 15 minutes up to and including the start of the hour. We skip out-of-service snapshots (using the status column), rows with zero bikes and zero free docks, and local times that we can’t resolve during clock changes.
 
-We define two stations as nearby if they lie within a 500 m radius, and count how many trips start or end at nearby stations when a station has no bikes or is full, respectively, compared with when it is available. We compare the same station at the same hour and on the same day of the week within the same month and year (for example, two Mondays at 08:00 in June 2018), keeping only cases where both situations occur. Computing one difference per group and averaging across all groups, we find a clear result: roughly 0.66 more departures per hour at nearby stations when a station is empty, and 0.67 more returns per hour when it is full.
+We define two stations as nearby if they lie within a 500 m radius, and count how many trips start or end at nearby stations when a station has no bikes or is full, respectively, compared with when it is available. We compare the same station at the same hour and on the same day of the week within the same month and year (for example, two Mondays at 08:00 in June 2018), keeping only cases where both situations occur. Averaging the differences across groups, we find roughly 0.66 more departures per hour at nearby stations when a station is empty, and 0.67 more returns per hour when it is full. These averages describe activity at nearby stations. Individual riders’ choices remain unknown.
 
 <div class="chart" data-chart="stationNearby"></div>
 
