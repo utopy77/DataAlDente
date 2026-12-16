@@ -15,7 +15,7 @@ Chicago · Friday, June 2019
 
 # Pedaling Around Chicago’s Neighborhoods
 
-It’s 7:00 on a Friday in Lake View, Chicago. We’re in mid-June 2019, the perfect time to ride around the city. The sky is cloudy, and you can see rain in the far south, but it doesn’t bother you. COVID is still a word you haven’t heard. For now, everything is quiet, but it will get crowded very soon.
+It’s a Friday morning in Lake View, Chicago. We’re in mid-June 2019, the perfect time to ride around the city. The sky is cloudy, and you can see rain in the far south, but it doesn’t bother you. COVID is still a word you haven’t heard. For now, everything is quiet, but it will get crowded very soon.
 {: .lede}
 
 You head toward one of the many Divvy stations around the city, unlock a bike, and start pedaling south. Zooming through the blocks, you begin to wonder how much these shared bikes can tell you about the neighborhoods of your beloved city. We’re going to help you find out, as benevolent, omniscient deities. No, not one of those AI assistants! It’s 2019, they haven’t taken over the world yet. Anyway, it’s going to be a long ride! You won’t lock the bike until tonight, and you’ll stop in eight places, each revealing something new about your city.
@@ -41,7 +41,7 @@ We use a dataset mapping Chicago’s 77 community areas, which you’ll see thro
 
 ## Daily Rhythms
 
-You continue south, toward the rain. It’s now 7:45, and the bike lanes are filling with people heading to work. Many are going in the same direction as you, toward the Loop. You start to wonder how bikes flow between communities.
+You continue south, toward the rain. The bike lanes are filling with people heading to work. Many are going in the same direction as you, toward the Loop. You start to wonder how bikes flow between communities.
 {: .ride-there}
 
 We analyzed these movements using the normalized net flow for each area and hour.
@@ -71,7 +71,7 @@ This supports our commuting hypothesis, particularly for Subscribers. The Loop g
 
 ## Bike Accumulation
 
-10:00. You enter the Loop. The number of cyclists finally starts to drop, but many stations look full. Could the outer communities be running short of bikes? As you cycle along the quieter bike lanes, you wonder what would happen if the morning rush never ended. Would the Loop be completely overwhelmed?
+You enter the Loop. The number of cyclists finally starts to drop, but many stations look full. Could the outer communities be running short of bikes? As you cycle along the quieter bike lanes, you wonder what would happen if the morning rush never ended. Would the Loop be completely overwhelmed?
 {: .ride-there}
 
 To answer your question, we selected four time windows.
@@ -98,7 +98,7 @@ The daily commute redistributes bikes across Chicago, but the working day isn’
 
 ## Rain {#rain-heading}
 
-12:30. About an hour after leaving the Loop, you’ve crossed the Near South Side and reached Douglas. The rain you saw earlier is pouring down, so you stop at a nearby Starbucks to let it pass and grab a bite. As you watch raindrops slide down the window, you spare a thought for the people still riding Divvy bikes in this weather.
+About an hour after leaving the Loop, you’ve crossed the Near South Side and reached Douglas. The rain you saw earlier is pouring down, so you stop at a nearby Starbucks to let it pass and grab a bite. As you watch raindrops slide down the window, you spare a thought for the people still riding Divvy bikes in this weather.
 {: .ride-there}
 
 How much does rain affect bike use for Subscribers and Customers? We used weather reports from Chicago Midway Airport covering 2013 to 2019, treating them as representative of conditions across the city. We focused on May through October to reduce the influence of snow, ice and cold weather.
@@ -174,7 +174,7 @@ We also compare **departures per station per operating day** with income to acco
 
 ## Mobility Profiles
 
-It’s 16:30. You decide it’s time to head back, so you turn north and pedal through a few new neighborhoods until you reach the Lower West Side. You see people heading home from downtown. Could you group Chicago’s neighborhoods by how bikes move through them?
+You decide it’s time to head back, so you turn north and pedal through a few new neighborhoods until you reach the Lower West Side. You see people heading home from downtown. Could you group Chicago’s neighborhoods by how bikes move through them?
 {: .ride-there}
 
 We use three measures from earlier in the ride. Net flow tells us whether more bikes arrive or leave. Stationary probability estimates where bikes would accumulate if the same travel pattern kept repeating. Transition entropy measures how widely departing rides spread across destinations. We calculate each measure for four time windows, giving us 12 features for each community area, and standardize them so they contribute on a comparable scale.
@@ -252,7 +252,7 @@ We can group 45 of Chicago’s 77 community areas using the recorded trips. The 
 
 ## Income and Profiles
 
-18:30. All this cycling is starting to make you tired, so before the final stretch you stop for dinner in Little Italy, on the Near West Side. The restaurants are busy, and the streets feel more affluent than some of those you rode through earlier. It makes you wonder whether the mobility profiles you found also reflect differences in income across Chicago.
+All this cycling is starting to make you tired, so before the final stretch you stop for dinner in Little Italy, on the Near West Side. The restaurants are busy, and the streets feel more affluent than some of those you rode through earlier. It makes you wonder whether the mobility profiles you found also reflect differences in income across Chicago.
 {: .ride-there}
 
 We compared the five mobility clusters with the estimated household income of each community area. The **Kruskal–Wallis test** ranks the area incomes and checks whether those ranks differ across clusters. Since some groups contain very few areas, we estimated the p-value by shuffling incomes between groups 100,000 times while keeping the group sizes fixed.
@@ -269,7 +269,7 @@ When we remove the two groups with the highest medians, the differences are much
 
 ## Station Availability
 
-20:30. It’s finally time to dock your bike. You head north through the west side of Lake View and spot a Divvy station. As you get closer, you realize every dock is full. The app shows an open dock a little farther north, in Uptown. How often do riders face a detour like this?
+It’s finally time to dock your bike. You head north through the west side of Lake View and spot a Divvy station. As you get closer, you realize every dock is full. The app shows an open dock a little farther north, in Uptown. How often do riders face a detour like this?
 {: .ride-there}
 
 We look at two situations. Riders arriving at a full station may have to return their bike nearby. Riders arriving at an empty station may have to pick up a bike elsewhere. A station is **empty** if it has no bikes, **full** if it has no free docks, and **available** if it has at least one bike and one free dock. For each hour, we use the latest usable snapshot from the 15 minutes leading up to and including the start of that hour. We skip out-of-service snapshots, records with zero bikes and zero free docks, and local times we can’t resolve during clock changes.
@@ -302,7 +302,7 @@ You find an open dock in Uptown and click the bike into place. The ride is over,
 
 ## 9. Conclusion {#conclusion-heading}
 
-*21.00 The day is coming to an end, you’re really tired but you’ve learnt lots of things while biking through Chicago. You lock your Divvy bike, look back at your long ride, and recap everything you’ve seen:*
+*The day is coming to an end, you’re really tired but you’ve learnt lots of things while biking through Chicago. You lock your Divvy bike, look back at your long ride, and recap everything you’ve seen:*
 {: .ride-there}
 
 - **Commuting sets the city’s pulse:** Across more than 21 million trips in 45 active community areas, Subscribers drive sharp weekday morning and evening peaks, moving bikes out of residential areas like Lincoln Park and into the Loop.
