@@ -159,6 +159,35 @@ body[data-light="night"] .stations { filter: drop-shadow(0 0 2px var(--glow)); }
 .route-done { stroke: var(--route); stroke-width: 3px; }
 body[data-light="night"] .route-done { filter: drop-shadow(0 0 5px var(--glow)); }
 
+.dock-scene { visibility: hidden; pointer-events: none; }
+.map[data-dock-scene] .dock-scene { visibility: visible; }
+.map[data-dock-scene] .route-done { opacity: 0.32; }
+.map[data-dock-scene] .bike { opacity: 0; }
+.dock-scene__radius {
+  fill: color-mix(in srgb, var(--orange) 10%, transparent);
+  stroke: var(--orange);
+  stroke-width: 1px;
+  stroke-dasharray: 4 4;
+  opacity: 0.85;
+}
+.dock-scene__nearby { fill: var(--blue); stroke: var(--bg); stroke-width: 1.5px; }
+.dock-scene__detour {
+  fill: none;
+  stroke: var(--route);
+  stroke-width: 3.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.dock-scene__pin circle { fill: var(--bg); stroke: currentColor; stroke-width: 2px; }
+.dock-scene__pin--full { color: var(--orange); }
+.dock-scene__pin--open { color: #70e1ae; }
+.dock-scene__icon { fill: currentColor; font: 700 14px var(--sans); text-anchor: middle; }
+.map[data-dock-scene] .dock-scene__detour { animation: dock-detour 1.3s 0.55s ease-out both; }
+.map[data-dock-scene] .dock-scene__pin--open { animation: dock-arrival 0.35s 1.65s ease-out both; }
+@keyframes dock-detour { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes dock-arrival { from { opacity: 0; } to { opacity: 1; } }
+
 .stop-dot { fill: var(--bg); stroke: var(--route-ghost); stroke-width: 1.5px; transition: fill 0.4s, stroke 0.4s, opacity 0.3s ease; }
 .stop-dot.is-passed { fill: var(--route); stroke: var(--bg); }
 .map[data-state="conclusion"] .stop-dot { fill: var(--route); stroke: var(--bg); stroke-width: 1.7px; }
