@@ -266,7 +266,7 @@ Clusters 4 and 2 have the highest median incomes, and Near West Side belongs to 
 ## Station Availability
 
 20:30. It’s finally time to dock your bike and end this long day exploring Chicago and its data. You ride back toward Lake View, where your journey began, and spot a Divvy station, only to realize at a closer glance that all the docks are full. You check the app and find an open dock a little farther north, in Uptown. How often does this happen?
-{: .ride-there data-map="stations-full"}
+{: .ride-there}
 
 We analyze two similar scenarios: a docking station is full, so riders may dock at a nearby station, and a docking station is empty, so riders may pick up a bike at another station. To do this, we classify station availability as follows: an empty station has no bikes, a full station has no free docks, and an available station has at least one bike and one free dock. For each hour, we use the latest usable snapshot from the 15 minutes up to and including the start of the hour. We skip out-of-service snapshots (using the status column), rows with zero bikes and zero free docks, and local times that we can’t resolve during clock changes.
 
@@ -275,7 +275,6 @@ We define two stations as nearby if they lie within a 500 m radius, and count ho
 <div class="chart" data-chart="stationNearby"></div>
 
 ### Do the mobility profiles change?
-{: data-map="stations-study"}
 
 Let’s now check whether we get different clustering results when we account for dock availability. We run the clustering twice on trips that have station availability information: once using all such trips (including those involving full or empty stations), and once keeping only trips where both the start and end stations were available, while leaving all other parameters unchanged.
 
