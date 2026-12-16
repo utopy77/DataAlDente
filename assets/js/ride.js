@@ -230,6 +230,7 @@
         .attr("transform", `translate(${kind === "full" ? 19 : 77},-12)`);
       badge.append("circle").attr("r", 6.5);
       badge.append("path").attr("d", kind === "full" ? "M-2.4 -2.4 L2.4 2.4 M2.4 -2.4 L-2.4 2.4" : "M-3 0.2 L-0.9 2.3 L3 -2.2");
+      if (kind === "full") at.append("circle").attr("class", "detour__anchor").attr("r", 4);
       return { at, slots };
     }
     const full = dock("full");
@@ -319,6 +320,8 @@
     // Sample each leg separately so the bike still reaches every stop at its scroll boundary.
     const samples = [];
     const stopSample = []; // index in samples where each route stop sits
+    const fullDock = stations.find(({ name }) => name === "Sheridan Rd & Irving Park Rd");
+    let fullDockSample = null;
     (function buildRoute() {
       const vertices = [];
       const stopVertices = route.stops.map((stop, index) => {
@@ -350,21 +353,32 @@
         lastArea = areaId;
         samples.push({ x, y, km, areaId });
       };
+      const sampleRange = (start, end) => {
+        const [x, y] = vertices[start];
+        probe.attr("d", `M${x},${y}${commands.slice(start + 1, end + 1).join("")}`);
+        const node = probe.node();
+        const length = node.getTotalLength();
+        const n = Math.max(2, Math.ceil(length / 0.6));
+        for (let j = 1; j < n; j++) {
+          const p = node.getPointAtLength((length * j) / n);
+          push(p.x, p.y);
+        }
+        push(...vertices[end]);
+      };
       stopVertices.forEach((end, i) => {
-        if (i === 0) {
-          push(...vertices[end]);
-        } else {
-          const start = stopVertices[i - 1];
-          const [x, y] = vertices[start];
-          probe.attr("d", `M${x},${y}${commands.slice(start + 1, end + 1).join("")}`);
-          const node = probe.node();
-          const length = node.getTotalLength();
-          const n = Math.max(2, Math.ceil(length / 0.6));
-          for (let j = 1; j < n; j++) {
-            const p = node.getPointAtLength((length * j) / n);
-            push(p.x, p.y);
+        if (i === 0) push(...vertices[end]);
+        else {
+          let start = stopVertices[i - 1];
+          if (route.stops[i].key === "stations" && fullDock) {
+            const dockVertex = vertices.findIndex(([x, y], index) =>
+              index > start && index < end && x === fullDock.xy[0] && y === fullDock.xy[1]);
+            if (dockVertex >= 0) {
+              sampleRange(start, dockVertex);
+              fullDockSample = samples.length - 1;
+              start = dockVertex;
+            }
           }
-          push(...vertices[end]);
+          sampleRange(start, end);
         }
         stopSample.push(samples.length - 1);
       });
@@ -403,22 +417,19 @@
     const detour = (() => {
       const stop = routeStops.find(({ key }) => key === "stations");
       const find = (name) => stations.find((station) => station.name === name);
-      const full = find("Sheridan Rd & Irving Park Rd");
-      if (!stop || !full) return null;
-      const before = routeStops[routeStops.indexOf(stop) - 1];
-      const leg = d3.range(before ? before.pos + 1 : 0, stop.pos + 1);
-      const pos = leg[d3.minIndex(leg, (i) => Math.hypot(samples[i].x - full.xy[0], samples[i].y - full.xy[1]))];
+      if (!stop || fullDockSample == null) return null;
+      const pos = fullDockSample;
       stop.arrival = pos;
       const open = projection(stop.at);
       const others = ["Broadway & Sheridan Rd", "Pine Grove Ave & Irving Park Rd", "Clark St & Grace St"]
         .map(find).filter(Boolean).map(({ xy }) => xy);
-      const points = [full.xy, open, ...others];
+      const points = [fullDock.xy, open, ...others];
       const [left, right] = d3.extent(points, ([x]) => x);
       const [top, bottom] = d3.extent(points, ([, y]) => y);
       const margin = 0.7 * unitsPerKm;
       const bounds = [[left - margin, top - margin], [right + margin, bottom + margin]];
       return {
-        stop, pos, full: full.xy, open, others, bounds, progress: 0, target: 0, raf: 0, leaving: false,
+        stop, pos, full: fullDock.xy, open, others, bounds, progress: 0, target: 0, raf: 0, leaving: false,
         path: samples.slice(pos, stop.pos + 1),
       };
     })();
@@ -932,7 +943,10 @@
       const p = pointAt(frame.pos);
       let d = "";
       const step = c.k > 3 ? 1 : c.k > 1.5 ? 2 : 4; // fewer points when zoomed out
-      for (let i = 0; i <= p.i; i += step) d += `${i ? "L" : "M"}${samples[i].x.toFixed(1)},${samples[i].y.toFixed(1)}`;
+      for (let i = 0; i <= p.i;) {
+        d += `${i ? "L" : "M"}${samples[i].x.toFixed(1)},${samples[i].y.toFixed(1)}`;
+        i = fullDockSample != null && i < fullDockSample && i + step > fullDockSample ? fullDockSample : i + step;
+      }
       d += `${d ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`;
       if (p.i === 0 && frame.pos === 0) d += "l0.001,0";
       done.attr("d", d);
@@ -947,7 +961,6 @@
       littleItaly.toggle(lookKey === "incomeProfiles" && !overviewZoom
         && Math.abs(pastDinner) < (littleItaly.visible() ? 25 : 0.5));
       const showDetour = detour && stops[active] === detour.stop && !overview && !overviewZoom && !detour.leaving;
-      svg.classed("is-detour-visible", Boolean(showDetour));
       if (showDetour) {
         const onScreen = ([x, y]) => [sx(x), sy(y)];
         fullStation.show(detour.progress, {
