@@ -31,9 +31,9 @@ You head toward one of the many Divvy stations around the city, unlock a bike, a
 For now, you’re still in Lake View, and you spot several other stations on your way.
 {: .ride-there}
 
-Indeed! Divvy started in 2013 and grew into a network of around 600 stations. We combined the historical Divvy trip records from 2013 to 2019 into one big dataset of more than 21 million trips! What do they reveal about Chicago’s neighborhoods?
+Indeed! Divvy started in 2013 and grew into a network of around 600 stations. We combined the historical Divvy trip records from 2013 to 2019 <a class="source-ref" href="#source-1" aria-label="Source 1, Divvy trip records">[1]</a> into one big dataset of more than 21 million trips! What do they reveal about Chicago’s neighborhoods?
 
-We use a dataset mapping Chicago’s 77 community areas, which you’ll see throughout the ride. Only 45 have recorded trip starts in our data, so we focus on those. There are also 28 stations outside the community area boundaries. Filtering out trips without a known community area at both ends removes roughly 110,000 trips, or 0.5% of the total. We group the remaining stations by community area. From now on, these are the areas we mean when we talk about neighborhoods.
+We use a dataset mapping Chicago’s 77 community areas <a class="source-ref" href="#source-2" aria-label="Source 2, Chicago community area boundaries">[2]</a>, which you’ll see throughout the ride. Only 45 have recorded trip starts in our data, so we focus on those. We use historical Divvy station records <a class="source-ref" href="#source-3" aria-label="Source 3, historical Divvy station records">[3]</a> to locate the stations. There are 28 stations outside the community area boundaries. Filtering out trips without a known community area at both ends removes roughly 110,000 trips, or 0.5% of the total. We group the remaining stations by community area. From now on, these are the areas we mean when we talk about neighborhoods.
 
 </section>
 
@@ -101,7 +101,7 @@ The daily commute redistributes bikes across Chicago, but the working day isn’
 About an hour after leaving the Loop, you’ve crossed the Near South Side and reached Douglas. The rain you saw earlier is pouring down, so you stop at a nearby Starbucks to let it pass and grab a bite. As you watch raindrops slide down the window, you spare a thought for the people still riding Divvy bikes in this weather.
 {: .ride-there}
 
-How much does rain affect bike use for Subscribers and Customers? We used weather reports from Chicago Midway Airport covering 2013 to 2019, treating them as representative of conditions across the city. We focused on May through October to reduce the influence of snow, ice and cold weather.
+How much does rain affect bike use for Subscribers and Customers? We used weather reports from Chicago Midway Airport covering 2013 to 2019 <a class="source-ref" href="#source-4" aria-label="Source 4, NOAA weather observations">[4]</a>, treating them as representative of conditions across the city. We focused on May through October to reduce the influence of snow, ice and cold weather.
 
 For each rider type, we compared rides starting in the same neighborhood during rainy and dry hours in the same month and year, on the same day of the week and at the same hour of the day. We then calculated the percentage decrease in average rides per hour, using each rider type’s dry-weather average as the baseline.
 
@@ -138,7 +138,7 @@ Subscribers seem more willing to keep cycling through the rain. Could transport 
 You ride south with the lake on your left, then turn inland. Along the lakefront, you pass green parks and plenty of bikes. Farther inland, the homes look more modest and you see fewer riders. Does shared-bike use vary with neighborhood income?
 {: .ride-there}
 
-We use 2014–2018 American Community Survey estimates for Chicago. The survey reports median household income by census tract, so we assign each tract to a community area. We then estimate household income for each area by weighting each tract’s median by its population.
+We use 2014–2018 American Community Survey estimates for Chicago <a class="source-ref" href="#source-5" aria-label="Source 5, American Community Survey">[5]</a>. The survey reports median household income by census tract. We use the 2018 TIGER/Line boundaries <a class="source-ref" href="#source-6" aria-label="Source 6, TIGER/Line census tract boundaries">[6]</a> to assign each tract to a community area. We then estimate household income for each area by weighting each tract’s median by its population.
 
 <div class="formula" markdown="0">
 <math display="block" aria-label="Estimated household income equals the sum of each tract's population times its median household income, divided by total population">
@@ -272,7 +272,7 @@ When we remove the two groups with the highest medians, the differences are much
 It’s finally time to dock your bike. You stop at a Divvy station in Lake View, but every dock is full. The app shows three other nearby stations are full too. The nearest free dock is a few blocks north on Sheridan Road, in Uptown. How often do riders face a detour like this?
 {: .ride-there}
 
-We look at two situations. Riders arriving at a full station may have to return their bike nearby. Riders arriving at an empty station may have to pick up a bike elsewhere. A station is **empty** if it has no bikes, **full** if it has no free docks, and **available** if it has at least one bike and one free dock. For each hour, we use the latest usable snapshot from the 15 minutes leading up to and including the start of that hour. We skip out-of-service snapshots, records with zero bikes and zero free docks, and local times we can’t resolve during clock changes.
+We look at two situations. Riders arriving at a full station may have to return their bike nearby. Riders arriving at an empty station may have to pick up a bike elsewhere. A station is **empty** if it has no bikes, **full** if it has no free docks, and **available** if it has at least one bike and one free dock. For each hour, we use the latest usable snapshot from the historical station records <a class="source-ref" href="#source-3" aria-label="Source 3, historical Divvy station records">[3]</a> within the 15 minutes leading up to and including the start of that hour. We skip out-of-service snapshots, records with zero bikes and zero free docks, and local times we can’t resolve during clock changes.
 
 We count trips at other stations within 500 metres in a straight line. We compare the same station at the same hour and on the same weekday, within the same month and year. For example, we might compare two Mondays at 08:00 in June 2018, one when the station was empty and one when it was available. We keep groups where both conditions occurred, calculate the difference for each group, and average those differences.
 

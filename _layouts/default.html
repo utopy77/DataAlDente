@@ -54,8 +54,28 @@
   <footer class="site-footer">
     <p>By {{ site.team }}. The methods, code and full analysis are in the
       <a href="{{ site.analysis_repo }}">project repository</a>.</p>
-    <p>Data: Divvy trips and station availability, and community area boundaries (City of Chicago Data Portal);
-      2014–2018 American Community Survey (U.S. Census Bureau); hourly weather at Chicago Midway (NOAA ISD).</p>
+    <section class="data-sources" aria-labelledby="data-sources">
+      <h2 id="data-sources">Data sources</h2>
+      <ol>
+        <li id="source-1">Historical Divvy trip records, 2013–2019.
+          <a href="https://divvybikes.com/system-data">Divvy System Data</a> ·
+          <a href="https://divvy-tripdata.s3.amazonaws.com/index.html">Trip archive</a></li>
+        <li id="source-2">Boundaries of Chicago’s 77 community areas.
+          <a href="https://data.cityofchicago.org/Facilities-Geographic-Boundaries/Boundaries-Community-Areas/igwz-8jzy">Chicago Data Portal</a></li>
+        <li id="source-3">Historical Divvy station locations and snapshots of bike and dock availability.
+          <a href="https://catalog.data.gov/dataset/divvy-bicycle-stations-historical">Divvy Bicycle Stations – Historical</a></li>
+        <li id="source-4">Hourly weather observations at Chicago Midway Airport, station 72534014819, 2013–2019.
+          <a href="https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database">NOAA Global Hourly</a> ·
+          <a href="https://registry.opendata.aws/noaa-isd/">Public archive</a></li>
+        <li id="source-5">Census tract income and population estimates, 2014–2018.
+          <a href="https://www.census.gov/programs-surveys/acs.html">American Community Survey</a> ·
+          <a href="https://www2.census.gov/programs-surveys/acs/summary_file/2018/data/5_year_seq_by_state/Illinois/Tracts_Block_Groups_Only/20185il0059000.zip">Income file</a> ·
+          <a href="https://www2.census.gov/programs-surveys/acs/summary_file/2018/data/5_year_seq_by_state/Illinois/Tracts_Block_Groups_Only/20185il0003000.zip">Population file</a></li>
+        <li id="source-6">Illinois census tract boundaries, 2018.
+          <a href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html">TIGER/Line</a> ·
+          <a href="https://www2.census.gov/geo/tiger/TIGER2018/TRACT/tl_2018_17_tract.zip">Tract shapefile</a></li>
+      </ol>
+    </section>
   </footer>
 
   <canvas class="rain" data-ride-rain aria-hidden="true"></canvas>

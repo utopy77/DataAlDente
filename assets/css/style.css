@@ -709,6 +709,12 @@ html.reduced .rain { display: none; }
   transition: background-color 0.9s ease, border-color 0.9s ease;
 }
 .site-footer p { max-width: 44rem; margin: 0 0 0.6rem; }
+.source-ref { font: 600 0.75em var(--sans); vertical-align: super; }
+.data-sources { max-width: 44rem; margin-top: 1.5rem; }
+.data-sources h2 { font-size: 1rem; color: var(--ink); margin: 0 0 0.5rem; }
+.data-sources ol { margin: 0; padding-inline-start: 1.35rem; }
+.data-sources li + li { margin-top: 0.4rem; }
+.data-sources li:target { color: var(--ink); }
 
 /* ------------------------------------------------------------------ reduced motion */
 
