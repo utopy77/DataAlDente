@@ -22,7 +22,7 @@
     },
     {
       "key": "flow",
-      "time": "10:00",
+      "time": "11:00",
       "place": "The Loop",
       "light": "day",
       "at": [-87.62989, 41.88445],
@@ -70,7 +70,7 @@
     },
     {
       "key": "incomeProfiles",
-      "time": "18:30",
+      "time": "19:00",
       "place": "Near West Side",
       "light": "dusk",
       "at": [-87.6615, 41.87219],
