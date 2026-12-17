@@ -1090,6 +1090,7 @@
     function setOverview(next) {
       clearStationPreview();
       if (overview) {
+        overview.onClose?.();
         overview.button.setAttribute("aria-expanded", "false");
         overview.action.textContent = overview.caption;
       }
@@ -1232,10 +1233,10 @@
       if (overview) {
         const sameStop = stop?.key === overview.key;
         if (!sameStop || (movingDown && overview.end.getBoundingClientRect().top <= line)) {
-          const controlsHadFocus = overviewControls.contains(document.activeElement);
+          const mapHadFocus = overviewControls.contains(document.activeElement) || legendEl.contains(document.activeElement);
           const resume = sameStop ? overview.end : stop?.el.querySelector("h2");
           setOverview(null);
-          if (controlsHadFocus) focusStory(resume);
+          if (mapHadFocus) focusStory(resume);
         } else {
           const mode = overviewOptions.get(overview.key)?.selected.dataset.overviewMode || "city";
           key = `${overview.key}-${mode}`;
@@ -1515,7 +1516,6 @@
       button.hidden = false;
       button.addEventListener("click", () => {
         const closing = overview === entry;
-        if (closing) entry.onClose?.();
         setOverview(closing ? null : entry);
         update();
         if (overview) {
