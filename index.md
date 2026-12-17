@@ -96,7 +96,7 @@ The daily commute redistributes bikes across Chicago, but the working day isn’
 
 ## Riding Through the Rain {#rain-heading}
 
-You left the Loop about an hour ago, crossed the Near South Side, and are now pedaling around Douglas. The rain you saw earlier is pouring down, so you stop at a nearby Starbucks to let it pass and grab a bite. As you watch raindrops slide down the window, you spare a thought for the neighborhoods where people are still riding Divvy bikes in this weather.
+About an hour after leaving the Loop, you’ve crossed the Near South Side and reached Douglas. The rain you saw earlier is pouring down, so you stop at a nearby Starbucks to let it pass and grab a bite. As you watch raindrops slide down the window, you spare a thought for the people still riding Divvy bikes in this weather.
 {: .ride-there}
 
 Now let’s see how much rain affects bike use for Subscribers and Customers. We used weather reports from Chicago Midway Airport covering 2013 to 2019 <a class="source-ref" href="#source-4" aria-label="Source 4, NOAA weather observations">[4]</a>, treating them as representative of conditions across the city. We focused on May through October, when temperatures are generally warmer, to reduce the influence of snow, ice, and cold weather.
