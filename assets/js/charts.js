@@ -888,11 +888,11 @@
       plot.style.setProperty("--chart-delay", `${pi * 75}ms`);
       panel.appendChild(plot);
       const gap = Math.abs(rows[0].drop - rows[1].drop);
-      panel.appendChild(el("p", "panel__foot", `Difference between rider types: ${gap.toFixed(1)} percentage points`));
+      panel.appendChild(el("p", "panel__foot", `${gap.toFixed(1)} <abbr title="percentage points">pp</abbr> gap`));
       panels.appendChild(panel);
 
       return (width, showScale) => {
-        const h = 185, top = 12, bottom = 20;
+        const h = 181, top = 8, bottom = 20;
         const svg = svgIn(d3, plot, width, h, `${titles[period] || period}: ${rows.map((r) => `${r.rider}s ${Math.round(r.drop)}% fewer rides in the rain`).join(", ")}.`);
         const xDry = showScale ? 49 : 17, xRain = width - 40;
         const y = d3.scaleLinear().domain([0, 100]).range([h - bottom, top]);
