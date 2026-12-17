@@ -734,6 +734,7 @@ html.reduced .rain { display: none; }
 .data-sources ol { margin: 0; padding-inline-start: 1.35rem; }
 .data-sources li + li { margin-top: 0.4rem; }
 .data-sources li:target { color: var(--ink); }
+.site-footer .ai-disclosure { margin: 1.25rem 0 0; }
 
 /* ------------------------------------------------------------------ reduced motion */
 
