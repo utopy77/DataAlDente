@@ -541,6 +541,7 @@
     let overview = null;
     let pickedArea = null;
     let selectedProfile = null;
+    const profileCards = [];
     let stationPreviewTimer;
     const stationLifts = new Set();
 
@@ -569,9 +570,13 @@
       legend: `${legend}<p class="map-overview-selection" data-map-overview-selection role="status" hidden></p>`,
     });
 
-    function profileLook(membership, { title = "Mobility profiles", note = "", outline = [], name = profileName } = {}) {
-      const items = [...profiles.values()].map(({ id, color }) =>
-        `<span class="legend-item" data-profile-legend="${id}"><span class="legend-swatch" style="background:${color}"></span>${escapeHtml(name(id))}</span>`);
+    function profileLook(membership, { title = "Mobility profiles", note = "", outline = [], name = profileName, selectable = false } = {}) {
+      const items = [...profiles.values()].map(({ id, color }) => {
+        const label = `<span class="legend-swatch" style="background:${color}"></span>${escapeHtml(name(id))}`;
+        return selectable
+          ? `<button type="button" class="legend-item" data-profile-legend="${id}" aria-pressed="false">${label}</button>`
+          : `<span class="legend-item" data-profile-legend="${id}">${label}</span>`;
+      });
       const look = cityLook(
         (id) => profiles.get(membership.get(id))?.color || "var(--land)",
         (id) => membership.has(id) ? name(membership.get(id)) : "Outside the analysis",
@@ -656,7 +661,7 @@
         );
       },
 
-      groups: (mode) => mode === "city" && profiles.size ? profileLook(areaProfiles) : {},
+      groups: (mode) => mode === "city" && profiles.size ? profileLook(areaProfiles, { selectable: true }) : {},
 
       stations: (mode) => {
         if (!mode) return { stations: true };
@@ -773,14 +778,30 @@
       profileReset.hidden = !focused;
       areaSel.classed("is-profile-muted", (area) => focused && !matches(area));
       if (focused) areaSel.filter(matches).raise();
-      legendEl.querySelectorAll("[data-profile-legend]").forEach((item) => {
+      legendEl.querySelectorAll("button[data-profile-legend]").forEach((item) => {
         const sameProfile = Number(item.dataset.profileLegend) === selectedProfile;
         item.classList.toggle("is-profile-active", focused && sameProfile);
         item.classList.toggle("is-profile-muted", focused && !sameProfile);
+        item.setAttribute("aria-pressed", String(focused && sameProfile));
       });
       if (overview?.key === "groups") {
         svg.attr("aria-label", focused ? `${overview.mapLabel} · ${profileName(selectedProfile)}` : overview.mapLabel);
       }
+    }
+
+    function selectProfile(id) {
+      selectedProfile = id;
+      profileCards.forEach((card) => {
+        const expanded = card.id === id;
+        card.el.classList.toggle("is-open", expanded);
+        card.button.setAttribute("aria-expanded", String(expanded));
+        card.panel.setAttribute("aria-hidden", String(!expanded));
+      });
+      pickedArea = null;
+      areaSel.classed("is-picked", false);
+      tip.hide();
+      showOverviewSelection();
+      paintProfileSelection();
     }
 
     function showOverviewSelection() {
@@ -847,11 +868,20 @@
       .on("pointerleave", tip.hide)
       .on("click.overview", (_, { id }) => {
         if (!overview) return;
+        if (overview.key === "groups") {
+          const profile = areaProfiles.get(id);
+          if (profile == null) return;
+          selectProfile(profile);
+        }
         tip.hide();
         pickedArea = id;
         areaSel.classed("is-picked", (d) => d.id === id).filter((d) => d.id === id).raise();
         showOverviewSelection();
       });
+    legendEl.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-profile-legend]");
+      if (overview?.key === "groups" && button) selectProfile(Number(button.dataset.profileLegend));
+    });
 
     // ---------------------------------------------------------------- camera
 
@@ -1499,22 +1529,6 @@
     if (groupsEntry) {
       const explorer = groupsEntry.button.closest(".stop").querySelector("[data-profile-cards]");
       if (explorer) {
-        const cards = [];
-        function selectProfile(id) {
-          selectedProfile = id;
-          cards.forEach((card) => {
-            const expanded = card.id === id;
-            card.el.classList.toggle("is-open", expanded);
-            card.button.setAttribute("aria-expanded", String(expanded));
-            card.panel.setAttribute("aria-hidden", String(!expanded));
-          });
-          pickedArea = null;
-          areaSel.classed("is-picked", false);
-          tip.hide();
-          showOverviewSelection();
-          paintProfileSelection();
-        }
-
         explorer.querySelectorAll("[data-profile-id]").forEach((el) => {
           const id = Number(el.dataset.profileId);
           const profile = profiles.get(id);
@@ -1541,7 +1555,7 @@
           title.replaceChildren(button);
           el.append(panel);
           el.style.setProperty("--profile-color", profile.color);
-          cards.push({ id, el, button, panel });
+          profileCards.push({ id, el, button, panel });
 
           button.addEventListener("click", () => {
             const next = selectedProfile === id ? null : id;
