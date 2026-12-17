@@ -838,14 +838,6 @@
       { id: "availableRate", label: "When available", color: "blue" },
       { id: "conditionRate", label: "When empty or full", color: "orange" },
     ], { max: 8, format: (value) => value.toFixed(2), axisLabel: "Nearby trips per hour", ticks: [0, 2, 4, 6, 8] });
-
-    const table = el("div", "table-view station-table");
-    table.appendChild(dataTable({
-      columns: [{ label: "Nearby trips" }, { label: "Condition" }, { label: "In condition", num: true }, { label: "When available", num: true }],
-      rows: nearby.map(({ trips, condition, availableRate, conditionRate }) =>
-        [trips, condition === "empty" ? "Empty" : "Full", conditionRate.toFixed(3), availableRate.toFixed(3)]),
-    }));
-    body.appendChild(table);
   };
 
   charts.stationProfiles = function (root, { d3, data }) {
