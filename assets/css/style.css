@@ -600,6 +600,10 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .comparison__row { border-top: 1px solid var(--rule); padding-top: 0.6rem; }
 .comparison__name { display: block; font-size: 0.82rem; margin-bottom: 0.25rem; }
 .comparison__line { display: grid; grid-template-columns: minmax(0, 1fr) 3.4rem; align-items: center; gap: 0.65rem; }
+.comparison__bar-label { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.35rem; font: 0.74rem/1.4 var(--sans); color: var(--ink); }
+.comparison__bar-label::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.comparison__bar-label--blue::before { background: var(--blue); }
+.comparison__bar-label--orange::before { background: var(--orange); }
 .comparison__track { background: var(--land); height: 0.45rem; border-radius: 999px; overflow: hidden; }
 .comparison__bar { display: block; height: 100%; border-radius: inherit; }
 .comparison__bar--blue { background: var(--blue); }

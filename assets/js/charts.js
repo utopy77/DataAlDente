@@ -102,6 +102,7 @@
       .attr("role", "img").attr("aria-label", label);
   }
 
+  // A row may name its own bars with `barLabels` ({ series id: text }) when one legend can't.
   function comparisonBars(body, rows, series, { max, format, axisLabel, ticks }) {
     const list = el("ul", "comparison");
     const marks = rows.map((row) => {
@@ -111,6 +112,13 @@
       item.appendChild(name);
 
       const pairs = series.map(({ id, label, color }) => {
+        const own = row.barLabels?.[id];
+        if (own) {
+          label = own;
+          const caption = el("div", `comparison__bar-label comparison__bar-label--${color}`);
+          caption.textContent = own;
+          item.appendChild(caption);
+        }
         const line = el("div", "comparison__line");
         const track = el("div", "comparison__track");
         track.setAttribute("aria-hidden", "true");
@@ -829,14 +837,19 @@
       title: "Trips at nearby stations",
       sub: "Trips per hour within 500 m, averaged across matched station hours.",
     });
-    body.appendChild(el("div", "chart__legend",
-      '<span class="legend-item"><span class="legend-swatch is-blue"></span>Available</span>' +
-      '<span class="legend-item"><span class="legend-swatch is-orange"></span>Empty or full</span>'));
     const plot = el("div");
     body.appendChild(plot);
-    comparisonBars(plot, nearby.map((row) => ({ ...row, label: `${row.trips} · ${row.condition} station` })), [
-      { id: "availableRate", label: "When available", color: "blue" },
-      { id: "conditionRate", label: "When empty or full", color: "orange" },
+    // Empty and full are different situations, so every bar says which one it shows.
+    comparisonBars(plot, nearby.map((row) => ({
+      ...row,
+      label: `${row.trips} at nearby stations`,
+      barLabels: {
+        availableRate: "When the station is available",
+        conditionRate: `When the station is ${row.condition} · +${row.difference.toFixed(2)} per hour`,
+      },
+    })), [
+      { id: "availableRate", color: "blue" },
+      { id: "conditionRate", color: "orange" },
     ], { max: 8, format: (value) => value.toFixed(2), axisLabel: "Nearby trips per hour", ticks: [0, 2, 4, 6, 8] });
   };
 
