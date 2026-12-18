@@ -3,7 +3,7 @@
   "use strict";
 
   const charts = (window.RideCharts = {});
-  const RIDERS = { Subscriber: "orange", Customer: "blue" };
+  const RIDERS = { Subscriber: "blue", Customer: "orange" };
 
   // ---------------------------------------------------------------- shared pieces
 
@@ -536,8 +536,8 @@
 
   charts.flow = function (root, ride) {
     const series = [
-      { id: "model", label: "Modeled bike share", color: "blue" },
-      { id: "real", label: "Observed arrival share", color: "orange" },
+      { id: "model", label: "Modeled bike share", color: "orange" },
+      { id: "real", label: "Observed arrival share", color: "blue" },
     ];
     const body = frame(root, {
       title: "How much of Chicago’s bike traffic ends up here?",
@@ -861,14 +861,15 @@
     const { d3, data, tip } = ride;
     const titles = { "Overall": "All hours", "Weekday rush": "Weekday rush hours", "Weekend same hours": "The same hours on weekends" };
     const periods = Array.from(new Set(data.rain.map((r) => r.period)));
-    const riders = ["Customer", "Subscriber"];
+    const riderColors = { Customer: "blue", Subscriber: "orange" };
+    const riders = Object.keys(riderColors);
 
     const body = frame(root, {
       title: "Rides per hour when it rains, compared with dry hours",
       sub: "100% is each rider type’s dry-weather rate. The labels at the end of the lines show the drop in rain. May to October, 2013 to 2019.",
     });
     body.appendChild(el("div", "chart__legend", riders.map((r) =>
-      `<span class="legend-item"><span class="legend-swatch is-${RIDERS[r]}"></span>${r}s</span>`).join("")));
+      `<span class="legend-item"><span class="legend-swatch is-${riderColors[r]}"></span>${r}s</span>`).join("")));
     const panels = el("div", "panels");
     body.append(panels, el("p", "rain-shared-axis", "Weather condition"));
 
@@ -893,7 +894,7 @@
         svg.append("text").attr("x", xDry).attr("y", h - 5).attr("text-anchor", "middle").text("Dry");
         svg.append("text").attr("x", xRain).attr("y", h - 5).attr("text-anchor", "middle").text("Rain");
         rows.forEach((r) => {
-          const c = RIDERS[r.rider];
+          const c = riderColors[r.rider];
           const end = 100 - r.drop;
           svg.append("line").attr("class", `line s-${c} chart-trace`).attr("pathLength", 1).attr("x1", xDry).attr("x2", xRain).attr("y1", y(100)).attr("y2", y(end));
           svg.append("circle").attr("class", `f-${c} ring chart-endpoint`).attr("r", 5).attr("cx", xRain).attr("cy", y(end));
