@@ -115,7 +115,7 @@ For each rider type, we compared rides starting in the same neighborhood during 
 
 Here, <var>T̄</var><sub>dry</sub> and <var>T̄</var><sub>rain</sub> are the average numbers of rides per hour in dry and rainy conditions.
 
-In all 45 areas with comparable data for both rider types, we see fewer rides when it rains. **The decrease ranges from 27% to 78% for Customers and from 17% to 52% for Subscribers.**
+In all 45 areas with comparable data for both rider types, we see fewer rides when it rains. **Overall, rides per hour drop by 56% for Customers and 39% for Subscribers.**
 
 <div class="chart" data-chart="rain" data-source="{{ '/assets/figures/rain-rider-types.png' | relative_url }}"></div>
 
