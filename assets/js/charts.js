@@ -3,7 +3,7 @@
   "use strict";
 
   const charts = (window.RideCharts = {});
-  const RIDERS = { Subscriber: "blue", Customer: "orange" };
+  const RIDERS = { Subscriber: "orange", Customer: "blue" };
 
   // ---------------------------------------------------------------- shared pieces
 
