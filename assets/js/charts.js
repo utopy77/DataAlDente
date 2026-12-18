@@ -610,8 +610,8 @@
     const body = frame(root, {
       title: "Do higher-income neighborhoods ride more?",
       sub: rates
-        ? "Each dot is a community area. Ride rates use a logarithmic scale, where each step up is ten times more. Below, a correlation of 0 means no link and 1 a perfect one, and the bars show the range of likely values (95% interval)."
-        : "A correlation of 0 means no link and 1 a perfect one. The bars show the range of likely values (95% interval).",
+        ? "Each dot is a community area. Ride rates use a logarithmic scale, where each step up is ten times more. Below, a Pearson correlation of 0 means no linear relationship and 1 a perfect positive linear relationship, and the bars show the range of likely values (95% interval)."
+        : "A Pearson correlation of 0 means no linear relationship and 1 a perfect positive linear relationship. The bars show the range of likely values (95% interval).",
     });
     let period = periods[0][0];
     let measure = measures[0];
