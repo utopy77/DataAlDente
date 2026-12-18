@@ -123,7 +123,7 @@ In all 45 areas with comparable data for both rider types, we see fewer rides wh
   <button class="btn map-overview-open" type="button" data-map-overview-open aria-controls="map-overview-controls" aria-expanded="false" hidden><span data-map-overview-action>See rain across Chicago</span> <span class="map-overview-open__icon" aria-hidden="true">↗</span></button>
 </div>
 
-We also find that the gap between the two rider types is slightly larger during weekday rush hours (15.1 percentage points) than during the same hours on weekends (11.5 percentage points). This is consistent with our hypothesis that many Subscribers use Divvy to get to work and may therefore be less flexible about cycling when it rains, although we don’t know the purpose of each trip.
+We also find that the gap between the two rider types is slightly larger during weekday rush hours (15.1 percentage points) than during the same hours on weekends (11.5 percentage points). We did not test whether this difference of 3.6 percentage points could arise by chance. The weekday comparison also covers many more hours than the weekend comparison. This pattern is consistent with our hypothesis that many Subscribers use Divvy to get to work and may therefore be less flexible about cycling when it rains, although we don’t know the purpose of each trip.
 {: #rain-map-reading data-map-overview-resume=""}
 
 Subscribers seem more willing to keep cycling through the rain. Could transport costs be part of the reason? As you hop back on your bike, you start to wonder how bike use relates to income across Chicago’s neighborhoods.
@@ -257,9 +257,9 @@ To find out, we compared our mobility clusters using the same income data as bef
 
 <div class="chart" data-chart="incomeProfiles" data-source="{{ '/assets/figures/income-by-cluster.png' | relative_url }}"></div>
 
-Clusters 4 and 2 (of which Near West Side is part) stand out, with median incomes of around $105,000 and $97,000, respectively. Only 0.02% of our random redistributions produce differences at least as pronounced as those observed (p = 0.0002), suggesting a link between income and mobility profiles.
+Clusters 4 and 2 (of which Near West Side is part) stand out, with median incomes of around $105,000 and $97,000, respectively. Approximately 0.01% of our random redistributions produce differences at least as pronounced as those observed (p = 0.0001), suggesting a link between income and mobility profiles.
 
-However, when we remove these two wealthier clusters, the statistical evidence becomes much weaker (p = 0.0399). Given this and the small size of some clusters, our mobility profiles seem to capture socioeconomic differences among the wealthiest neighborhoods, but the relationship is less clear across the rest of the city. We chose which clusters to remove after seeing the results, so this second test is exploratory.
+However, when we remove these two wealthier clusters, the statistical evidence becomes much weaker (p = 0.0398). Given this and the small size of some clusters, our mobility profiles seem to capture socioeconomic differences among the wealthiest neighborhoods, but the relationship is less clear across the rest of the city. We chose which clusters to remove after seeing the results, so this second test is exploratory.
 
 </section>
 
@@ -302,7 +302,7 @@ The day is coming to an end. You’ve cycled about the distance of a marathon th
 
 * **Commuting sets the city’s pulse:** Across more than 21 million trips in 45 active community areas, Subscribers drive sharp weekday morning and evening peaks, moving bikes out of residential areas like Lincoln Park and into the Loop.
 * **Flows concentrate bikes downtown:** Transition-matrix modeling shows how heavily the morning rush pushes bikes toward the Loop (accounting for 30.5% of observed morning arrivals, and 41% in our long-run model).
-* **Weather hits casual riders harder:** Rain reduces trips across all 45 neighborhoods with comparable data, but Customers drop much more sharply (56% overall) than Subscribers (39%). The gap is larger during weekday rush hours than during the same hours on weekends.
+* **Weather hits casual riders harder:** Rain reduces trips across all 45 neighborhoods with comparable data, but Customers drop much more sharply (56% overall) than Subscribers (39%). The observed gap is larger during weekday rush hours than during the same hours on weekends, though we did not test whether that difference could arise by chance.
 * **Usage aligns with income, with caveats:** Neighborhoods with higher median household income show higher bike activity, particularly in trips per station per day (correlation of 0.81 in 2013–2019 and 0.80 in 2017–2019), though factors like distance from downtown may also play a role.
 * **Bike flows reveal five mobility profiles.** The groups show modest separation (silhouette score of 0.301). Two groups stand out for their higher median household incomes and account for much of the apparent link between mobility and income. In our model, bikes concentrate in one group during the morning rush and in the other during the evening rush.
 * **Local dock limits don’t break the bigger picture:** Stations within 500 m see more trips on average (+0.66 departures/hour when a station is empty, +0.67 returns/hour when it is full), yet filtering out those trips barely changes the neighborhood clusters.
