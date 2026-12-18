@@ -1433,5 +1433,749 @@
       "42": 37.3537858093437
     }
   },
-  "hasNumericalChartData": true
+  "hasNumericalChartData": true,
+  "rainIntervals": {
+    "Overall": {
+      "Customer": {
+        "estimate": 55.9,
+        "low": 52.0,
+        "high": 59.8
+      },
+      "Subscriber": {
+        "estimate": 39.2,
+        "low": 36.1,
+        "high": 42.1
+      },
+      "gap": {
+        "estimate": 16.7,
+        "low": 14.5,
+        "high": 19.1
+      }
+    },
+    "Weekday rush": {
+      "Customer": {
+        "estimate": 51.8,
+        "low": 46.3,
+        "high": 57.4
+      },
+      "Subscriber": {
+        "estimate": 36.7,
+        "low": 32.8,
+        "high": 40.5
+      },
+      "gap": {
+        "estimate": 15.1,
+        "low": 10.8,
+        "high": 19.5
+      }
+    },
+    "Weekend same hours": {
+      "Customer": {
+        "estimate": 56.0,
+        "low": 46.1,
+        "high": 65.2
+      },
+      "Subscriber": {
+        "estimate": 44.6,
+        "low": 37.8,
+        "high": 51.5
+      },
+      "gap": {
+        "estimate": 11.5,
+        "low": 5.6,
+        "high": 17.1
+      }
+    },
+    "Weekday rush - Weekend same hours": {
+      "gapDifference": {
+        "estimate": 3.7,
+        "low": -2.0,
+        "high": 9.7
+      }
+    }
+  },
+  "incomeRobustness": {
+    "2013-2019": {
+      "morning": {
+        "pearson": {
+          "estimate": 0.65,
+          "low": 0.48,
+          "high": 0.84
+        },
+        "pearsonDistance": {
+          "estimate": 0.54,
+          "low": 0.36,
+          "high": 0.81
+        },
+        "spearman": {
+          "estimate": 0.64,
+          "low": 0.4,
+          "high": 0.8
+        },
+        "spearmanDistance": {
+          "estimate": 0.68,
+          "low": 0.47,
+          "high": 0.81
+        }
+      },
+      "evening": {
+        "pearson": {
+          "estimate": 0.71,
+          "low": 0.54,
+          "high": 0.86
+        },
+        "pearsonDistance": {
+          "estimate": 0.63,
+          "low": 0.44,
+          "high": 0.83
+        },
+        "spearman": {
+          "estimate": 0.65,
+          "low": 0.41,
+          "high": 0.8
+        },
+        "spearmanDistance": {
+          "estimate": 0.67,
+          "low": 0.46,
+          "high": 0.8
+        }
+      },
+      "station": {
+        "pearson": {
+          "estimate": 0.81,
+          "low": 0.67,
+          "high": 0.91
+        },
+        "pearsonDistance": {
+          "estimate": 0.77,
+          "low": 0.63,
+          "high": 0.88
+        },
+        "spearman": {
+          "estimate": 0.77,
+          "low": 0.6,
+          "high": 0.87
+        },
+        "spearmanDistance": {
+          "estimate": 0.79,
+          "low": 0.65,
+          "high": 0.87
+        }
+      }
+    },
+    "2017-2019": {
+      "morning": {
+        "pearson": {
+          "estimate": 0.66,
+          "low": 0.48,
+          "high": 0.83
+        },
+        "pearsonDistance": {
+          "estimate": 0.55,
+          "low": 0.36,
+          "high": 0.8
+        },
+        "spearman": {
+          "estimate": 0.65,
+          "low": 0.42,
+          "high": 0.8
+        },
+        "spearmanDistance": {
+          "estimate": 0.68,
+          "low": 0.48,
+          "high": 0.81
+        }
+      },
+      "evening": {
+        "pearson": {
+          "estimate": 0.71,
+          "low": 0.54,
+          "high": 0.86
+        },
+        "pearsonDistance": {
+          "estimate": 0.63,
+          "low": 0.44,
+          "high": 0.82
+        },
+        "spearman": {
+          "estimate": 0.66,
+          "low": 0.42,
+          "high": 0.81
+        },
+        "spearmanDistance": {
+          "estimate": 0.68,
+          "low": 0.48,
+          "high": 0.81
+        }
+      },
+      "station": {
+        "pearson": {
+          "estimate": 0.8,
+          "low": 0.66,
+          "high": 0.9
+        },
+        "pearsonDistance": {
+          "estimate": 0.76,
+          "low": 0.61,
+          "high": 0.88
+        },
+        "spearman": {
+          "estimate": 0.77,
+          "low": 0.6,
+          "high": 0.86
+        },
+        "spearmanDistance": {
+          "estimate": 0.78,
+          "low": 0.64,
+          "high": 0.86
+        }
+      }
+    }
+  },
+  "rideRates": {
+    "2013-2019": {
+      "1": {
+        "distance": 14.99,
+        "morning": 301.0,
+        "evening": 426.5,
+        "station": 4.111
+      },
+      "2": {
+        "distance": 14.8,
+        "morning": 56.08,
+        "evening": 80.07,
+        "station": 1.656
+      },
+      "3": {
+        "distance": 9.98,
+        "morning": 1047.0,
+        "evening": 1943.0,
+        "station": 15.47
+      },
+      "4": {
+        "distance": 11.88,
+        "morning": 1054.0,
+        "evening": 1645.0,
+        "station": 10.44
+      },
+      "5": {
+        "distance": 9.07,
+        "morning": 759.4,
+        "evening": 1408.0,
+        "station": 8.779
+      },
+      "6": {
+        "distance": 7.69,
+        "morning": 2232.0,
+        "evening": 4169.0,
+        "station": 22.38
+      },
+      "7": {
+        "distance": 5.27,
+        "morning": 4980.0,
+        "evening": 9504.0,
+        "station": 31.1
+      },
+      "8": {
+        "distance": 2.4,
+        "morning": 6456.0,
+        "evening": 10280.0,
+        "station": 42.39
+      },
+      "13": {
+        "distance": 14.21,
+        "morning": 62.33,
+        "evening": 144.1,
+        "station": 2.274
+      },
+      "14": {
+        "distance": 12.73,
+        "morning": 125.0,
+        "evening": 182.2,
+        "station": 3.044
+      },
+      "15": {
+        "distance": 14.18,
+        "morning": 6.604,
+        "evening": 6.604,
+        "station": 1.154
+      },
+      "16": {
+        "distance": 11.63,
+        "morning": 126.9,
+        "evening": 214.2,
+        "station": 2.766
+      },
+      "20": {
+        "distance": 10.4,
+        "morning": 11.2,
+        "evening": 22.39,
+        "station": 2.118
+      },
+      "21": {
+        "distance": 9.75,
+        "morning": 125.8,
+        "evening": 244.6,
+        "station": 4.248
+      },
+      "22": {
+        "distance": 7.84,
+        "morning": 1514.0,
+        "evening": 2131.0,
+        "station": 13.32
+      },
+      "23": {
+        "distance": 8.28,
+        "morning": 37.23,
+        "evening": 59.83,
+        "station": 2.208
+      },
+      "24": {
+        "distance": 4.92,
+        "morning": 3724.0,
+        "evening": 4847.0,
+        "station": 18.01
+      },
+      "25": {
+        "distance": 11.57,
+        "morning": 8.98,
+        "evening": 8.812,
+        "station": 0.2657
+      },
+      "26": {
+        "distance": 8.72,
+        "morning": 14.22,
+        "evening": 17.77,
+        "station": 0.3017
+      },
+      "27": {
+        "distance": 6.7,
+        "morning": 57.1,
+        "evening": 100.5,
+        "station": 1.388
+      },
+      "28": {
+        "distance": 3.23,
+        "morning": 12720.0,
+        "evening": 15560.0,
+        "station": 27.34
+      },
+      "29": {
+        "distance": 7.91,
+        "morning": 22.54,
+        "evening": 33.2,
+        "station": 1.371
+      },
+      "30": {
+        "distance": 8.59,
+        "morning": 30.65,
+        "evening": 43.7,
+        "station": 1.009
+      },
+      "31": {
+        "distance": 4.74,
+        "morning": 1233.0,
+        "evening": 1550.0,
+        "station": 5.445
+      },
+      "32": {
+        "distance": 0.0,
+        "morning": 12040.0,
+        "evening": 16690.0,
+        "station": 47.06
+      },
+      "33": {
+        "distance": 2.44,
+        "morning": 4505.0,
+        "evening": 8133.0,
+        "station": 28.16
+      },
+      "34": {
+        "distance": 4.15,
+        "morning": 805.5,
+        "evening": 1343.0,
+        "station": 5.376
+      },
+      "35": {
+        "distance": 4.89,
+        "morning": 1276.0,
+        "evening": 2195.0,
+        "station": 9.764
+      },
+      "37": {
+        "distance": 7.77,
+        "morning": 325.4,
+        "evening": 351.7,
+        "station": 0.6457
+      },
+      "38": {
+        "distance": 7.34,
+        "morning": 181.9,
+        "evening": 258.2,
+        "station": 1.687
+      },
+      "39": {
+        "distance": 8.13,
+        "morning": 792.4,
+        "evening": 1012.0,
+        "station": 4.143
+      },
+      "40": {
+        "distance": 9.62,
+        "morning": 266.1,
+        "evening": 329.6,
+        "station": 2.21
+      },
+      "41": {
+        "distance": 9.8,
+        "morning": 2237.0,
+        "evening": 3299.0,
+        "station": 13.64
+      },
+      "42": {
+        "distance": 11.38,
+        "morning": 196.7,
+        "evening": 307.2,
+        "station": 2.833
+      },
+      "43": {
+        "distance": 13.73,
+        "morning": 22.0,
+        "evening": 39.64,
+        "station": 0.6911
+      },
+      "44": {
+        "distance": 15.41,
+        "morning": 5.383,
+        "evening": 13.47,
+        "station": 0.2823
+      },
+      "45": {
+        "distance": 15.3,
+        "morning": 4.088,
+        "evening": 7.665,
+        "station": 0.1493
+      },
+      "46": {
+        "distance": 16.46,
+        "morning": 1.551,
+        "evening": 5.169,
+        "station": 0.2241
+      },
+      "59": {
+        "distance": 6.7,
+        "morning": 77.26,
+        "evening": 144.7,
+        "station": 1.182
+      },
+      "60": {
+        "distance": 5.13,
+        "morning": 515.6,
+        "evening": 718.3,
+        "station": 3.926
+      },
+      "61": {
+        "distance": 8.25,
+        "morning": 26.78,
+        "evening": 25.29,
+        "station": 0.3934
+      },
+      "67": {
+        "distance": 11.94,
+        "morning": 3.152,
+        "evening": 5.702,
+        "station": 0.1195
+      },
+      "68": {
+        "distance": 11.38,
+        "morning": 12.86,
+        "evening": 18.66,
+        "station": 0.233
+      },
+      "69": {
+        "distance": 12.86,
+        "morning": 9.154,
+        "evening": 23.21,
+        "station": 0.2857
+      },
+      "77": {
+        "distance": 12.39,
+        "morning": 409.6,
+        "evening": 881.1,
+        "station": 14.3
+      }
+    },
+    "2017-2019": {
+      "1": {
+        "distance": 14.99,
+        "morning": 221.0,
+        "evening": 303.2,
+        "station": 3.945
+      },
+      "2": {
+        "distance": 14.8,
+        "morning": 39.71,
+        "evening": 56.48,
+        "station": 1.613
+      },
+      "3": {
+        "distance": 9.98,
+        "morning": 540.8,
+        "evening": 1063.0,
+        "station": 16.29
+      },
+      "4": {
+        "distance": 11.88,
+        "morning": 615.2,
+        "evening": 936.7,
+        "station": 10.2
+      },
+      "5": {
+        "distance": 9.07,
+        "morning": 436.0,
+        "evening": 765.6,
+        "station": 8.414
+      },
+      "6": {
+        "distance": 7.69,
+        "morning": 1187.0,
+        "evening": 2203.0,
+        "station": 23.64
+      },
+      "7": {
+        "distance": 5.27,
+        "morning": 2717.0,
+        "evening": 5126.0,
+        "station": 33.18
+      },
+      "8": {
+        "distance": 2.4,
+        "morning": 3709.0,
+        "evening": 5705.0,
+        "station": 44.0
+      },
+      "13": {
+        "distance": 14.21,
+        "morning": 35.72,
+        "evening": 99.02,
+        "station": 2.038
+      },
+      "14": {
+        "distance": 12.73,
+        "morning": 83.33,
+        "evening": 119.3,
+        "station": 2.958
+      },
+      "15": {
+        "distance": 14.18,
+        "morning": 5.68,
+        "evening": 5.788,
+        "station": 1.146
+      },
+      "16": {
+        "distance": 11.63,
+        "morning": 93.62,
+        "evening": 152.7,
+        "station": 2.65
+      },
+      "20": {
+        "distance": 10.4,
+        "morning": 9.111,
+        "evening": 19.92,
+        "station": 1.985
+      },
+      "21": {
+        "distance": 9.75,
+        "morning": 80.3,
+        "evening": 163.9,
+        "station": 4.146
+      },
+      "22": {
+        "distance": 7.84,
+        "morning": 835.9,
+        "evening": 1210.0,
+        "station": 13.18
+      },
+      "23": {
+        "distance": 8.28,
+        "morning": 25.78,
+        "evening": 42.41,
+        "station": 2.262
+      },
+      "24": {
+        "distance": 4.92,
+        "morning": 2090.0,
+        "evening": 2706.0,
+        "station": 18.87
+      },
+      "25": {
+        "distance": 11.57,
+        "morning": 7.872,
+        "evening": 7.883,
+        "station": 0.2783
+      },
+      "26": {
+        "distance": 8.72,
+        "morning": 11.39,
+        "evening": 13.16,
+        "station": 0.2848
+      },
+      "27": {
+        "distance": 6.7,
+        "morning": 37.49,
+        "evening": 66.83,
+        "station": 1.296
+      },
+      "28": {
+        "distance": 3.23,
+        "morning": 6776.0,
+        "evening": 8603.0,
+        "station": 29.84
+      },
+      "29": {
+        "distance": 7.91,
+        "morning": 8.921,
+        "evening": 19.23,
+        "station": 1.266
+      },
+      "30": {
+        "distance": 8.59,
+        "morning": 22.46,
+        "evening": 29.68,
+        "station": 1.02
+      },
+      "31": {
+        "distance": 4.74,
+        "morning": 675.6,
+        "evening": 860.7,
+        "station": 5.813
+      },
+      "32": {
+        "distance": 0.0,
+        "morning": 6731.0,
+        "evening": 8946.0,
+        "station": 47.26
+      },
+      "33": {
+        "distance": 2.44,
+        "morning": 2420.0,
+        "evening": 4287.0,
+        "station": 28.62
+      },
+      "34": {
+        "distance": 4.15,
+        "morning": 425.8,
+        "evening": 733.6,
+        "station": 5.102
+      },
+      "35": {
+        "distance": 4.89,
+        "morning": 769.3,
+        "evening": 1311.0,
+        "station": 11.78
+      },
+      "37": {
+        "distance": 7.77,
+        "morning": 252.2,
+        "evening": 267.7,
+        "station": 0.7338
+      },
+      "38": {
+        "distance": 7.34,
+        "morning": 106.1,
+        "evening": 145.0,
+        "station": 1.709
+      },
+      "39": {
+        "distance": 8.13,
+        "morning": 473.8,
+        "evening": 588.2,
+        "station": 4.154
+      },
+      "40": {
+        "distance": 9.62,
+        "morning": 171.5,
+        "evening": 190.4,
+        "station": 2.056
+      },
+      "41": {
+        "distance": 9.8,
+        "morning": 1411.0,
+        "evening": 2073.0,
+        "station": 15.31
+      },
+      "42": {
+        "distance": 11.38,
+        "morning": 138.8,
+        "evening": 205.9,
+        "station": 2.911
+      },
+      "43": {
+        "distance": 13.73,
+        "morning": 14.02,
+        "evening": 26.12,
+        "station": 0.6807
+      },
+      "44": {
+        "distance": 15.41,
+        "morning": 4.176,
+        "evening": 11.94,
+        "station": 0.2961
+      },
+      "45": {
+        "distance": 15.3,
+        "morning": 3.577,
+        "evening": 6.847,
+        "station": 0.1473
+      },
+      "46": {
+        "distance": 16.46,
+        "morning": 1.516,
+        "evening": 5.031,
+        "station": 0.2719
+      },
+      "59": {
+        "distance": 6.7,
+        "morning": 49.43,
+        "evening": 95.23,
+        "station": 1.018
+      },
+      "60": {
+        "distance": 5.13,
+        "morning": 243.0,
+        "evening": 380.4,
+        "station": 3.697
+      },
+      "61": {
+        "distance": 8.25,
+        "morning": 17.75,
+        "evening": 19.95,
+        "station": 0.4075
+      },
+      "67": {
+        "distance": 11.94,
+        "morning": 2.302,
+        "evening": 5.029,
+        "station": 0.1308
+      },
+      "68": {
+        "distance": 11.38,
+        "morning": 10.72,
+        "evening": 15.38,
+        "station": 0.2459
+      },
+      "69": {
+        "distance": 12.86,
+        "morning": 5.291,
+        "evening": 15.29,
+        "station": 0.2866
+      },
+      "77": {
+        "distance": 12.39,
+        "morning": 261.4,
+        "evening": 560.1,
+        "station": 14.04
+      }
+    }
+  }
 }

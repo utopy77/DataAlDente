@@ -161,7 +161,7 @@ Although we don’t know where riders actually live, we can treat weekday mornin
 
 *Note: We consider both 2013–2019 and 2017–2019 because 24 of the 45 areas only recorded their first departures in 2015 or 2016, so their totals cover fewer years. By 2017, all 45 areas were active.*
 
-<div class="chart" data-chart="income"></div>
+<div class="chart" data-chart="income" data-source="{{ '/assets/figures/income-ride-rates.png' | relative_url }}"></div>
 
 To look at this from another angle, we accounted for the number of stations in each area and how long they had been active by measuring **departures per station per operating day**, and correlated this metric with median income using Pearson correlation. We find a strong positive correlation of 0.81 (2013–2019) and 0.80 (2017–2019). Neighborhoods close to downtown tend to have both higher incomes and more rides, so we repeated the calculation after removing the effect of distance from downtown: the correlation only goes from 0.81 to 0.77. Of course, these results still do not show a causal relationship, as other factors that we did not measure could also play a role. So far, we've looked at how much people ride in each neighborhood. But what if we grouped neighborhoods based on when and where people ride instead?
 {: data-map-overview-end=""}

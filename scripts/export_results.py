@@ -352,6 +352,68 @@ def station_results(cells, mobility):
     return {"nearby": nearby, "summary": summary, "changes": changes}
 
 
+RAIN_QUANTITIES = {
+    "Customer drop (%)": "Customer",
+    "Subscriber drop (%)": "Subscriber",
+    "Customer - Subscriber gap (pp)": "gap",
+    "Difference in gap (pp)": "gapDifference",
+}
+INCOME_MEASURES = {
+    "Morning departures per 1,000 residents": "morning",
+    "Evening arrivals per 1,000 residents": "evening",
+    "Departures per station per day": "station",
+}
+INCOME_STATISTICS = {
+    "Pearson r": "pearson",
+    "Spearman rho": "spearman",
+    "Pearson r, distance controlled": "pearsonDistance",
+    "Spearman rho, distance controlled": "spearmanDistance",
+}
+INCOME_PERIOD_CELLS = {"2013-2019": "d9f20a84", "2017-2019": "e4b76c12"}
+
+
+def rain_interval_results(cells):
+    """Bootstrap intervals of the rain drops, keyed by period then quantity."""
+    intervals = defaultdict(dict)
+    for row in table(cells, "b2d48c06").values():
+        intervals[row["Period"]][RAIN_QUANTITIES[row["Quantity"]]] = {
+            "estimate": float(row["Estimate"]), "low": float(row["CI low"]), "high": float(row["CI high"]),
+        }
+    return dict(intervals)
+
+
+def income_robustness_results(cells):
+    """Correlations between income and each ride rate, with intervals, keyed by period, measure and statistic."""
+    bounds = {"estimate": "estimate", "CI low": "low", "CI high": "high"}
+    results = {}
+    for period, cell_id in INCOME_PERIOD_CELLS.items():
+        html = "".join(output(cells, cell_id, "text/html"))
+        head, *body = re.findall(r"<tr[^>]*>(.*?)</tr>", html, flags=re.S)
+        measures = [unescape(v.strip()) for v in re.findall(r"<th>(.*?)</th>", head) if v.strip()]
+        period_results = {key: defaultdict(dict) for key in INCOME_MEASURES.values()}
+        statistic = None
+        for row in body:
+            labels = [unescape(v.strip()) for v in re.findall(r"<th[^>]*>(.*?)</th>", row)]
+            if len(labels) == 2:  # The statistic's name spans its three rows
+                statistic = INCOME_STATISTICS[labels[0]]
+            values = [float(v) for v in re.findall(r"<td>(.*?)</td>", row)]
+            for measure, value in zip(measures, values, strict=True):
+                period_results[INCOME_MEASURES[measure]][statistic][bounds[labels[-1]]] = value
+        results[period] = {key: dict(value) for key, value in period_results.items()}
+    return results
+
+
+def ride_rate_results(source, area_ids):
+    """Per-area ride rates and distance to downtown for the income scatter, from the numerical export."""
+    rates = json.loads(source.read_text()).get("rideRates")
+    if not rates:
+        return None
+    expected = {str(area_id) for area_id in area_ids}
+    if set(rates) != set(INCOME_PERIOD_CELLS) or any(set(areas) != expected for areas in rates.values()):
+        raise ValueError("Ride rates must cover both periods and every area")
+    return rates
+
+
 def export(notebook, chart_data=None):
     cells = {cell["id"]: cell for cell in json.loads(notebook.read_text())["cells"]}
     boundaries, stations = output(cells, "df91a2bc", "application/vnd.plotly.v1+json")["data"]
@@ -434,6 +496,8 @@ def export(notebook, chart_data=None):
         "flow": flow,
         "rain": rain,
         "income": income,
+        "rainIntervals": rain_interval_results(cells),
+        "incomeRobustness": income_robustness_results(cells),
         "mobility": mobility,
         "incomeProfiles": income_profile_results(cells, mobility),
         "stationAvailability": station_results(cells, mobility),
@@ -444,12 +508,16 @@ def export(notebook, chart_data=None):
         "arrival-shares.png": output(cells, "70f62e61", "image/png"),
         "silhouette-scores.png": output(cells, "c2c1cea2", "image/png"),
         "income-by-cluster.png": output(cells, "a524296c", "image/png"),
+        "income-ride-rates.png": output(cells, "d9f20a84", "image/png"),
     }
     rain_figures = [item["data"]["image/png"] for item in cells["fdcbb7864127a02d"]["outputs"]]
     figures["rain-rider-types.png"], figures["rain-by-area.png"] = rain_figures
     if chart_data:
         data["rhythms"], data["rainAreas"] = numerical_charts(chart_data, area_ids)
         data["hasNumericalChartData"] = True
+        ride_rates = ride_rate_results(chart_data, area_ids)
+        if ride_rates:
+            data["rideRates"] = ride_rates
     else:
         data["rhythms"] = rhythm_results(figures)
         data["rainAreas"] = rain_area_results(figures["rain-by-area.png"], boundaries["geojson"], areas_with_trips)

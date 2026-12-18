@@ -522,6 +522,8 @@ html.reduced .scroll-cue::after { animation: none; }
 .chart .halo { stroke: var(--bg); stroke-width: 3.5px; stroke-linejoin: round; paint-order: stroke fill; }
 .chart .line { fill: none; stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
 .chart .ring { stroke: var(--bg); stroke-width: 2px; }
+.chart .whisker line { stroke-width: 1.5px; stroke-linecap: round; }
+.panel__range { white-space: nowrap; }
 .chart .s-ink { stroke: var(--ink); } .chart .f-ink { fill: var(--ink); }
 .chart .s-blue { stroke: var(--blue); } .chart .f-blue { fill: var(--blue); }
 .chart .s-orange { stroke: var(--orange); } .chart .f-orange { fill: var(--orange); }
@@ -616,6 +618,10 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .comparison__axis-title { grid-column: 1; text-align: center; font: 600 0.74rem/1.25 var(--sans); }
 .chart .axis-title { fill: var(--ink); font-weight: 600; }
 .chart .income-area-dot { stroke: var(--bg); stroke-width: 0.8px; }
+.income-scatter .income-area-dot { opacity: 0.85; cursor: crosshair; }
+.income-scatter .income-area-dot:hover, .income-scatter .income-area-dot:focus { opacity: 1; stroke: var(--ink); stroke-width: 1.5px; outline: none; }
+.income-scatter { margin-bottom: 0.9rem; }
+.chart .income-interval { stroke-width: 3px; stroke-linecap: round; opacity: 0.45; }
 .chart .income-median { stroke: var(--ink); stroke-width: 1.7px; }
 .chart .income-median-label { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
 

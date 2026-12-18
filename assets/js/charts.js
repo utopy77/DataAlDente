@@ -589,29 +589,153 @@
   };
 
   charts.income = function (root, ride) {
+    const { d3, data, displayName, escapeHtml, tip } = ride;
     const periods = [["2013-2019", "2013–2019"], ["2017-2019", "2017–2019"]];
-    const measures = ride.data.income.map((row) => ({
-      ...row, measure: row.measure.replace("7-10", "7–10").replace("4-7", "4–7"),
-    }));
+    const measures = [
+      { key: "morning", short: "Morning departures", axis: "Morning departures per 1,000 residents", unit: "weekday departures, 7–10 AM, per 1,000 residents" },
+      { key: "evening", short: "Evening arrivals", axis: "Evening arrivals per 1,000 residents", unit: "weekday arrivals, 4–7 PM, per 1,000 residents" },
+      { key: "station", short: "Per station", axis: "Departures per station per day", unit: "departures per station per operating day" },
+    ];
+    const statistics = [
+      { key: "pearson", label: "Correlation (Pearson)" },
+      { key: "spearman", label: "Rank correlation (Spearman)" },
+      { key: "pearsonDistance", label: "Distance from downtown removed" },
+    ];
+    // Without the robustness export, fall back to the single correlations from the notebook table
+    const robustness = data.incomeRobustness || Object.fromEntries(periods.map(([period]) => [period,
+      Object.fromEntries(measures.map(({ key }, i) => [key, { pearson: { estimate: data.income[i].periods[period] } }]))]));
+    const rates = data.rideRates;
+    const incomes = new Map(data.areas.map((area) => [String(area.id), area.income]));
+
     const body = frame(root, {
-      title: "How closely do ride rates track household income?",
-      sub: "Pearson correlation across community areas. Positive values mean higher ride rates tend to go with higher income. Morning departures and evening arrivals are measured per 1,000 residents.",
+      title: "Do higher-income neighborhoods ride more?",
+      sub: rates
+        ? "Each dot is a community area. Ride rates use a logarithmic scale, where each step up is ten times more. Below, a correlation of 0 means no link and 1 a perfect one, and the bars show the range of likely values (95% interval)."
+        : "A correlation of 0 means no link and 1 a perfect one. The bars show the range of likely values (95% interval).",
     });
-    let currentPeriod = periods[0][0];
-    const select = segmented(body, "Years included", periods, (period) => {
-      if (currentPeriod === period) return;
-      currentPeriod = period;
-      select(period);
-      updateBars(rowsFor(period));
+    let period = periods[0][0];
+    let measure = measures[0];
+    const selectMeasure = segmented(body, "Ride rate", measures.map((m) => [m.key, m.short]), (key) => {
+      if (measure.key === key) return;
+      measure = measures.find((m) => m.key === key);
+      selectMeasure(key);
+      update(true);
+    });
+    const selectPeriod = segmented(body, "Years included", periods, (next) => {
+      if (period === next) return;
+      period = next;
+      selectPeriod(next);
+      update(true);
     }, { slide: true });
-    const plot = el("div");
-    body.appendChild(plot);
-    const coefficient = (value) => value.toFixed(2);
-    const rowsFor = (period) => measures.map((row) => ({ label: row.measure, value: row.periods[period] }));
-    const updateBars = comparisonBars(plot, rowsFor(currentPeriod), [
-      { id: "value", label: "Pearson r", color: "blue" },
-    ], { max: 1, format: coefficient, axisLabel: "Pearson correlation (r)", ticks: [0, 0.25, 0.5, 0.75, 1] });
-    select(currentPeriod);
+    const scatter = el("div", "income-scatter");
+    const strength = el("div", "income-strength");
+    if (rates) body.appendChild(scatter);
+    body.append(el("p", "panel__title", "How strong is the link with income?"), strength);
+
+    const duration = () => (document.documentElement.classList.contains("reduced") ? 0 : 450);
+    const format = (value) => (value >= 100 ? d3.format(",.0f")(value) : value >= 10 ? value.toFixed(1) : value.toFixed(2));
+    let drawScatter = () => {};
+    let drawStrength = () => {};
+
+    if (rates) responsive(scatter, (width) => {
+      const height = 300, left = 58, right = width - 20, top = 10, bottom = height - 40;
+      const points = (p) => Object.entries(rates[p]).map(([id, row]) => ({ id, income: incomes.get(id), ...row }));
+      const x = d3.scaleLinear().domain([0, 125000]).range([left, right]);
+      const svg = svgIn(d3, scatter, width, height, "");
+      const grid = svg.append("g");
+      [25000, 50000, 75000, 100000, 125000].forEach((value) => {
+        svg.append("line").attr("class", "grid").attr("x1", x(value)).attr("x2", x(value)).attr("y1", top).attr("y2", bottom);
+        svg.append("text").attr("class", "tick-label").attr("text-anchor", "middle").attr("x", x(value)).attr("y", bottom + 15).text(`$${value / 1000}k`);
+      });
+      svg.append("line").attr("class", "axis").attr("x1", left).attr("x2", left).attr("y1", top).attr("y2", bottom);
+      const yTitle = svg.append("text").attr("class", "axis-title").attr("text-anchor", "middle")
+        .attr("transform", `translate(11,${(top + bottom) / 2}) rotate(-90)`);
+      xAxisTitle(svg, "Estimated household income", left, right, bottom, height);
+      const dots = svg.append("g").selectAll("circle").data(points(period), (d) => d.id).join("circle")
+        .attr("class", "f-blue income-area-dot").attr("r", 4.6).attr("tabindex", 0)
+        .on("pointermove focus", (event, d) => {
+          const row = rates[period][d.id];
+          tip.show(`<strong>${escapeHtml(displayName(Number(d.id)))}</strong><br>Income: $${d3.format(",")(d.income)}`
+            + `<br>${format(row[measure.key])} ${measure.unit}<br>${row.distance.toFixed(1)} km from downtown`, event);
+        })
+        .on("pointerleave blur", tip.hide);
+
+      drawScatter = (animate) => {
+        const values = Object.values(rates[period]).map((row) => row[measure.key]);
+        const y = d3.scaleLog().domain([d3.min(values) * 0.7, d3.max(values) * 1.4]).range([bottom, top]);
+        const ticks = y.ticks().filter((value) => Number.isInteger(Math.log10(value)));
+        grid.selectAll("*").remove();
+        ticks.forEach((value) => {
+          grid.append("line").attr("class", "grid").attr("x1", left).attr("x2", right).attr("y1", y(value)).attr("y2", y(value));
+          grid.append("text").attr("class", "tick-label").attr("text-anchor", "end").attr("x", left - 6).attr("y", y(value)).attr("dy", "0.33em")
+            .text(value >= 1 ? d3.format(",")(value) : String(value));
+        });
+        yTitle.text(measure.axis);
+        svg.attr("aria-label", `${measure.axis} against estimated household income for ${values.length} community areas, ${period.replace("-", " to ")}. `
+          + `Correlation ${robustness[period][measure.key].pearson.estimate.toFixed(2)}.`);
+        dots.transition().duration(animate ? duration() : 0)
+          .attr("cx", (d) => x(d.income)).attr("cy", (d) => y(rates[period][d.id][measure.key]));
+      };
+      drawScatter(false);
+    });
+
+    responsive(strength, (width) => {
+      const rowHeight = 40, left = 4, right = width - 10, top = 4;
+      const shown = statistics.filter(({ key }) => robustness[period][measure.key][key]);
+      const height = top + shown.length * rowHeight + 30;
+      const axisY = height - 30;
+      const x = d3.scaleLinear().domain([0, 1]).range([left, right]);
+      const svg = svgIn(d3, strength, width, height, "");
+      [0, 0.25, 0.5, 0.75, 1].forEach((value) => {
+        svg.append("line").attr("class", "grid").attr("x1", x(value)).attr("x2", x(value)).attr("y1", top).attr("y2", axisY);
+        svg.append("text").attr("class", "tick-label").attr("text-anchor", value === 0 ? "start" : value === 1 ? "end" : "middle")
+          .attr("x", x(value)).attr("y", axisY + 13).text(value);
+      });
+      svg.append("line").attr("class", "axis").attr("x1", left).attr("x2", right).attr("y1", axisY).attr("y2", axisY);
+      svg.append("text").attr("class", "axis-title").attr("text-anchor", "middle").attr("x", (left + right) / 2).attr("y", height - 3).text("Correlation with income");
+      const rows = shown.map(({ key, label }, i) => {
+        const y = top + i * rowHeight + 27;
+        svg.append("text").attr("class", "strong").attr("x", left).attr("y", y - 12).text(label);
+        return {
+          key,
+          value: svg.append("text").attr("class", "tick-label").attr("text-anchor", "end").attr("x", right).attr("y", y - 12),
+          bar: svg.append("line").attr("class", "s-blue income-interval").attr("y1", y).attr("y2", y),
+          dot: svg.append("circle").attr("class", "f-blue ring").attr("r", 5).attr("cy", y),
+        };
+      });
+      drawStrength = (animate) => {
+        const ms = animate ? duration() : 0;
+        rows.forEach(({ key, value, bar, dot }) => {
+          const { estimate, low, high } = robustness[period][measure.key][key];
+          value.text(low == null ? estimate.toFixed(2) : `${estimate.toFixed(2)} (${low.toFixed(2)} to ${high.toFixed(2)})`);
+          bar.transition().duration(ms).attr("x1", x(low ?? estimate)).attr("x2", x(high ?? estimate));
+          dot.transition().duration(ms).attr("cx", x(estimate));
+        });
+        svg.attr("aria-label", `${measure.axis}, ${period.replace("-", " to ")}: ` + rows.map(({ key }, i) =>
+          `${shown[i].label} ${robustness[period][measure.key][key].estimate.toFixed(2)}`).join(", ") + ".");
+      };
+      drawStrength(false);
+    });
+
+    function update(animate) {
+      drawScatter(animate);
+      drawStrength(animate);
+    }
+    selectMeasure(measure.key);
+    selectPeriod(period);
+
+    if (data.incomeRobustness) {
+      const cell = (value) => (value ? `${value.estimate.toFixed(2)} (${value.low.toFixed(2)} to ${value.high.toFixed(2)})` : "");
+      tableView(root, periods.map(([key, caption]) => ({
+        caption: `Correlation with income, ${caption}, with 95% intervals`,
+        columns: [{ label: "Ride rate" }, { label: "Pearson", num: true }, { label: "Spearman", num: true },
+          { label: "Pearson, distance removed", num: true }, { label: "Spearman, distance removed", num: true }],
+        rows: measures.map((m) => {
+          const row = data.incomeRobustness[key][m.key];
+          return [m.axis, cell(row.pearson), cell(row.spearman), cell(row.pearsonDistance), cell(row.spearmanDistance)];
+        }),
+      })));
+    }
   };
 
   charts.mobilityPca = function (root, ride) {
@@ -879,8 +1003,9 @@
 
     const body = frame(root, {
       title: "Rides per hour when it rains, compared with dry hours",
-      sub: "100% is each rider type’s dry-weather rate. The labels at the end of the lines show the drop in rain. May to October, 2013 to 2019.",
+      sub: `100% is each rider type’s dry-weather rate. The labels at the end of the lines show the drop in rain${data.rainIntervals ? ", and the vertical bars the range of likely values (95% interval)" : ""}. May to October, 2013 to 2019.`,
     });
+    const range = (interval, unit) => `${interval.low.toFixed(1)}${unit} to ${interval.high.toFixed(1)}${unit}`;
     body.appendChild(el("div", "chart__legend", riders.map((r) =>
       `<span class="legend-item"><span class="legend-swatch is-${riderColors[r]}"></span>${r}s</span>`).join("")));
     const panels = el("div", "panels");
@@ -893,30 +1018,42 @@
       const plot = el("div", "rain-plot");
       plot.style.setProperty("--chart-delay", `${pi * 75}ms`);
       panel.appendChild(plot);
+      const intervals = data.rainIntervals?.[period];
       const gap = Math.abs(rows[0].drop - rows[1].drop);
-      panel.appendChild(el("p", "panel__foot", `${gap.toFixed(1)} <abbr title="percentage points">pp</abbr> gap`));
+      panel.appendChild(el("p", "panel__foot", `${gap.toFixed(1)} <abbr title="percentage points">pp</abbr> gap`
+        + (intervals ? `<br><span class="panel__range">likely ${range(intervals.gap, "")}</span>` : "")));
       panels.appendChild(panel);
 
       return (width, showScale) => {
         const h = 181, top = 8, bottom = 20;
         const svg = svgIn(d3, plot, width, h, `${titles[period] || period}: ${rows.map((r) => `${r.rider}s ${Math.round(r.drop)}% fewer rides in the rain`).join(", ")}.`);
-        const xDry = showScale ? 49 : 17, xRain = width - 40;
+        const xDry = showScale ? 49 : 17, xRain = width - (intervals ? 44 : 40);
         const y = d3.scaleLinear().domain([0, 100]).range([h - bottom, top]);
         horizontalGrid(svg, y, [0, 25, 50, 75, 100], xDry, xRain, showScale ? (value) => `${value}%` : null);
         if (pi === 0) yAxisTitle(svg, "% of dry-weather trips", xDry, top, h - bottom);
         svg.append("text").attr("x", xDry).attr("y", h - 5).attr("text-anchor", "middle").text("Dry");
         svg.append("text").attr("x", xRain).attr("y", h - 5).attr("text-anchor", "middle").text("Rain");
-        rows.forEach((r) => {
+        rows.forEach((r, ri) => {
           const c = riderColors[r.rider];
           const end = 100 - r.drop;
-          svg.append("line").attr("class", `line s-${c} chart-trace`).attr("pathLength", 1).attr("x1", xDry).attr("x2", xRain).attr("y1", y(100)).attr("y2", y(end));
-          svg.append("circle").attr("class", `f-${c} ring chart-endpoint`).attr("r", 5).attr("cx", xRain).attr("cy", y(end));
-          svg.append("text").attr("class", "strong tick-label chart-endpoint").attr("x", xRain + 9).attr("y", y(end)).attr("dy", "0.35em").text(`−${Math.round(r.drop)}%`);
+          const interval = intervals?.[r.rider];
+          // Side by side, so two overlapping intervals stay readable
+          const wx = xRain + (interval ? (ri === 0 ? -3 : 3) : 0);
+          if (interval) {
+            const whisker = svg.append("g").attr("class", `s-${c} whisker chart-endpoint`);
+            whisker.append("line").attr("x1", wx).attr("x2", wx).attr("y1", y(100 - interval.low)).attr("y2", y(100 - interval.high));
+            [interval.low, interval.high].forEach((bound) => whisker.append("line")
+              .attr("x1", wx - 4).attr("x2", wx + 4).attr("y1", y(100 - bound)).attr("y2", y(100 - bound)));
+          }
+          svg.append("line").attr("class", `line s-${c} chart-trace`).attr("pathLength", 1).attr("x1", xDry).attr("x2", wx).attr("y1", y(100)).attr("y2", y(end));
+          svg.append("circle").attr("class", `f-${c} ring chart-endpoint`).attr("r", interval ? 4 : 5).attr("cx", wx).attr("cy", y(end));
+          svg.append("text").attr("class", "strong tick-label chart-endpoint").attr("x", xRain + (interval ? 12 : 9)).attr("y", y(end)).attr("dy", "0.35em").text(`−${Math.round(r.drop)}%`);
         });
         svg.append("circle").attr("class", "f-ink ring").attr("r", 4).attr("cx", xDry).attr("cy", y(100));
         svg.append("rect").attr("class", "hit").attr("width", width).attr("height", h)
           .on("pointermove", (event) => tip.show(`<strong>${titles[period] || period}</strong>` + rows.map((r) =>
-            `<br>${r.rider}s: ${r.dry} rides an hour dry, ${r.rainy} in the rain (−${r.drop.toFixed(2)}%)`).join(""), event))
+            `<br>${r.rider}s: ${r.dry} rides an hour dry, ${r.rainy} in the rain (−${r.drop.toFixed(1)}%`
+            + (intervals ? `, likely ${range(intervals[r.rider], "%")}` : "") + ")").join(""), event))
           .on("pointerleave", tip.hide);
         if (!plot.dataset.revealReady) {
           plot.dataset.revealReady = "true";
@@ -934,9 +1071,19 @@
     });
 
     tableView(root, [{
-      columns: [{ label: "Hours" }, { label: "Rider type" }, { label: "Dry rides/hour", num: true }, { label: "Rainy rides/hour", num: true }, { label: "Drop", num: true }],
-      rows: data.rain.map((r) => [titles[r.period] || r.period, r.rider, r.dry, r.rainy, `${r.drop.toFixed(2)}%`]),
-    }]);
+      columns: [{ label: "Hours" }, { label: "Rider type" }, { label: "Dry rides/hour", num: true }, { label: "Rainy rides/hour", num: true }, { label: "Drop", num: true },
+        ...(data.rainIntervals ? [{ label: "95% interval", num: true }] : [])],
+      rows: data.rain.map((r) => [titles[r.period] || r.period, r.rider, r.dry, r.rainy, `${r.drop.toFixed(2)}%`,
+        ...(data.rainIntervals ? [range(data.rainIntervals[r.period][r.rider], "%")] : [])]),
+    }, ...(data.rainIntervals ? [{
+      caption: "Gap between Customers and Subscribers, in percentage points",
+      columns: [{ label: "Hours" }, { label: "Gap", num: true }, { label: "95% interval", num: true }],
+      rows: [
+        ...periods.map((period) => [titles[period] || period, data.rainIntervals[period].gap.estimate.toFixed(1), range(data.rainIntervals[period].gap, "")]),
+        ...Object.entries(data.rainIntervals).filter(([, v]) => v.gapDifference).map(([, v]) =>
+          ["Weekday rush minus weekend", v.gapDifference.estimate.toFixed(1), range(v.gapDifference, "")]),
+      ],
+    }] : [])]);
   };
 
 })();

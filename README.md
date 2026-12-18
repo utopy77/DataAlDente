@@ -64,6 +64,17 @@ chart_data = {
         }
         for rider in riders
     },
+    # Per-area ride rates for the income scatter (run after the income section)
+    "rideRates": {
+        period: {
+            str(area_id): {
+                "distance": round(row["distance_to_downtown_km"], 2),
+                **{key: float(f"{row[label]:.4g}") for key, label in zip(("morning", "evening", "station"), RIDE_RATE_LABELS)},
+            }
+            for area_id, row in rates.iterrows()
+        }
+        for period, rates in (("2013-2019", ride_rates), ("2017-2019", ride_rates_from_2017))
+    },
 }
 Path("website_chart_data.json").write_text(json.dumps(chart_data, allow_nan=False))
 ```
@@ -72,4 +83,4 @@ Path("website_chart_data.json").write_text(json.dumps(chart_data, allow_nan=Fals
 python3 scripts/export_results.py /path/to/results.ipynb --chart-data /path/to/website_chart_data.json
 ```
 
-With only the saved figures, the two rhythm charts are labeled approximate and the rain map uses estimated colors. The map shows neighborhood percentages when the numerical export is available.
+With only the saved figures, the two rhythm charts are labeled approximate and the rain map uses estimated colors. The income chart shows its scatter only when the numerical export includes `rideRates`; the rain intervals and the income correlations with their intervals always come from the notebook's saved tables. The map shows neighborhood percentages when the numerical export is available.
