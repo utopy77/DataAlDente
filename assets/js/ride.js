@@ -665,13 +665,19 @@
 
       stations: (mode) => {
         if (!mode) return { stations: true };
-        const filtered = mode === "available";
+        // The two availability runs give the same groups (the exporter checks this).
+        const filtered = mode !== "original";
+        const titles = {
+          original: "Original profiles · all trips",
+          known: "Availability known at both ends",
+          available: "Both stations available",
+        };
         const outline = stationChanges.map(([id]) => Number(id));
         const name = (id) => profileTitles.has(id) ? `Cluster ${id} · ${profileName(id)}` : profileName(id);
         const changes = stationChanges.map(([id, { original, available }]) =>
           escapeHtml(`${displayName(Number(id))} · ${name(filtered ? available : original)}`)).join("<br>");
         return profileLook(filtered ? availableProfiles : areaProfiles, {
-          title: filtered ? "Both stations available" : "Original mobility profiles",
+          title: titles[mode] || titles.original,
           note: changes ? `<p class="station-profile-note">${changes}</p>` : "",
           outline,
           name,
@@ -1140,7 +1146,8 @@
       const changes = new Map(stationChanges.map(([id, change]) => [Number(id), change]));
       const lifting = areaSel.filter(({ id }) => !reduced && changes.has(id));
       lifting.classed("is-lifting", true);
-      selectOverviewMode(options, options.buttons.find((button) => button.dataset.overviewMode === "available"));
+      // The only change is between the original profiles and the first availability run.
+      selectOverviewMode(options, options.buttons.find((button) => button.dataset.overviewMode === "known"));
       update();
       if (overview !== entry) {
         lifting.classed("is-lifting", false);

@@ -568,7 +568,7 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
 .segmented button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .segmented--slide {
   display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--segments, 2), minmax(0, 1fr));
   position: relative;
   isolation: isolate;
 }
@@ -576,7 +576,7 @@ html:not(.reduced) .chart-awaiting-reveal .chart-endpoint { opacity: 0; }
   content: "";
   position: absolute;
   inset: 2px auto 2px 2px;
-  width: calc(50% - 2px);
+  width: calc((100% - 4px) / var(--segments, 2));
   border-radius: 999px;
   background: var(--ink);
   transform: translateX(calc(var(--segment-index, 0) * 100%));
@@ -859,6 +859,12 @@ html.reduced, html.reduced *, html.reduced *::before, html.reduced *::after {
   [data-chart="rain"] .table-view .num { padding-inline-start: 0.25rem; }
   .map-overview-controls [data-overview-options="stations"] button { padding-inline: 0.25rem; font-size: 0.71rem; }
   .map[data-map-overview="stations"] ~ .map-overview-controls .map-overview-continue { padding-inline: 0.4rem; }
+}
+
+/* three options don't fit next to the continue button on the smallest phones */
+@media (max-width: 360px) {
+  .map-overview-controls [data-overview-mode] span[data-short] { font-size: 0; }
+  .map-overview-controls [data-overview-mode] span[data-short]::after { content: attr(data-short); font-size: 0.64rem; }
 }
 
 @media print {

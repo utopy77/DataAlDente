@@ -35,9 +35,10 @@
           <button type="button" data-overview-mode="Customer" aria-pressed="true"><span>Customers</span></button>
           <button type="button" data-overview-mode="Subscriber" aria-pressed="false"><span>Subscribers</span></button>
         </div>
-        <div class="segmented segmented--slide" role="group" aria-label="Station availability comparison" data-overview-options="stations" hidden>
+        <div class="segmented segmented--slide" role="group" aria-label="Station availability comparison" data-overview-options="stations" style="--segments: 3" hidden>
           <button type="button" data-overview-mode="original" aria-pressed="true"><span>Original</span></button>
-          <button type="button" data-overview-mode="available" aria-pressed="false"><span>Both available</span></button>
+          <button type="button" data-overview-mode="known" aria-pressed="false" aria-label="Known availability"><span data-short="Known">Known availability</span></button>
+          <button type="button" data-overview-mode="available" aria-pressed="false" aria-label="Both available"><span data-short="Available">Both available</span></button>
         </div>
         <button class="btn" type="button" data-reset-profile hidden>Show all profiles</button>
         <button class="btn map-overview-continue" type="button" data-map-overview-continue><span data-overview-continue-label>Continue ride</span> <span aria-hidden="true">↓</span></button>
