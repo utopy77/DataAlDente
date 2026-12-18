@@ -3,7 +3,7 @@
   "use strict";
 
   const charts = (window.RideCharts = {});
-  const RIDERS = { Subscriber: "blue", Customer: "orange" };
+  const RIDERS = { Subscriber: "orange", Customer: "blue" };
 
   // ---------------------------------------------------------------- shared pieces
 
@@ -861,7 +861,7 @@
     const { d3, data, tip } = ride;
     const titles = { "Overall": "All hours", "Weekday rush": "Weekday rush hours", "Weekend same hours": "The same hours on weekends" };
     const periods = Array.from(new Set(data.rain.map((r) => r.period)));
-    const riderColors = { Customer: "blue", Subscriber: "orange" };
+    const riderColors = { Customer: "orange", Subscriber: "blue" };
     const riders = Object.keys(riderColors);
 
     const body = frame(root, {
