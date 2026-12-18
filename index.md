@@ -163,7 +163,7 @@ Although we don’t know where riders actually live, we can treat weekday mornin
 
 <div class="chart" data-chart="income"></div>
 
-To look at this from another angle, we accounted for the number of stations in each area and how long they had been active by measuring **departures per station per operating day**, and correlated this metric with median income using Pearson correlation. We find a strong positive correlation of 0.81 (2013–2019) and 0.80 (2017–2019). Of course, these results do not show a causal relationship, as other factors, such as distance from downtown, could also play a role. Looking at the map, we observe that a lot of adjacent neighborhoods have a similar median income, so maybe we could group them.
+To look at this from another angle, we accounted for the number of stations in each area and how long they had been active by measuring **departures per station per operating day**, and correlated this metric with median income using Pearson correlation. We find a strong positive correlation of 0.81 (2013–2019) and 0.80 (2017–2019). Of course, these results do not show a causal relationship, as other factors, such as distance from downtown, could also play a role. So far, we've looked at how much people ride in each neighborhood. But what if we grouped neighborhoods based on when and where people ride instead?
 {: data-map-overview-end=""}
 
 </section>
@@ -295,12 +295,12 @@ You find an open dock in Uptown and click the bike into place.
 
 <section class="stop" id="conclusion" data-time="21:00" markdown="1">
 
-## 9. Conclusion {#conclusion-heading}
+## Conclusion {#conclusion-heading}
 
 The day is coming to an end. You’ve cycled about the distance of a marathon through Chicago, and you’re exhausted. As you lock your Divvy bike, you think back on what the ride taught you about the city.
 {: .ride-there}
 
-* **Commuting sets the city’s pulse:** Across more than 21 million trips in 45 active community areas, Subscribers drive sharp weekday morning and evening peaks, moving bikes out of residential areas like Lincoln Park and into the Loop.
+* **Commuting sets the city's pulse:** On weekdays, Subscriber trips peak around 8 AM and 5 PM. Looking at all riders, more bikes leave Lincoln Park than arrive in the morning, while the opposite happens in the Loop. In the evening, the pattern reverses.
 * **Flows concentrate bikes downtown:** Transition-matrix modeling shows how heavily the morning rush pushes bikes toward the Loop (accounting for 30.5% of observed morning arrivals, and 41% in our long-run model).
 * **Weather hits casual riders harder:** Rain reduces trips across all 45 neighborhoods with comparable data, but Customers drop much more sharply (56% overall) than Subscribers (39%). The observed gap is larger during weekday rush hours than during the same hours on weekends, though we did not test whether that difference could arise by chance.
 * **Usage aligns with income, with caveats:** Neighborhoods with higher median household income show higher bike activity, particularly in trips per station per day (correlation of 0.81 in 2013–2019 and 0.80 in 2017–2019), though factors like distance from downtown may also play a role.
